@@ -272,7 +272,7 @@ function shell() {
     '<details class="acct"><summary aria-label="Account"><span class="av">' + esc(initials(who)) + '</span><span class="acct-n">' + esc(S.company ? S.company.name : "") + '</span></summary><div class="acct-m">' +
     '<div class="acct-who"><b>' + esc(who) + '</b><span>' + esc(S.user.email) + '</span></div>' +
     (S.companies.length > 1 ? '<label>Company<select id="cosel">' + S.companies.map(function (c) { return '<option value="' + esc(c.id) + '"' + (c.id === S.cid ? " selected" : "") + ">" + esc(c.name) + "</option>"; }).join("") + "</select></label>" : "") +
-    '<button data-go="settings">Settings</button><button data-go="team">Team</button><a href="/help.html" target="_blank" rel="noopener">Help centre</a><button data-act="signout">Sign out</button></div></details></div></header>' +
+    '<button data-go="settings">Settings</button><button data-go="team">Team</button>' + (S.admin ? '<button data-go="admin">Holdsy admin</button>' : "") + '<a href="/help.html" target="_blank" rel="noopener">Help centre</a><button data-act="signout">Sign out</button></div></details></div></header>' +
     '<main><div class="top"><h1 id="title"></h1><span class="sp"></span><div id="topacts" class="toolbar" style="margin:0"></div></div><div id="page"></div></main>' +
     '<nav class="bnav">' + NAV.filter(function (x) { return x[0] !== "team" && x[0] !== "settings"; }).map(function (x) { return '<button data-go="' + x[0] + '" aria-current="' + (V.view === x[0] || (x[0] === "jobs" && V.view === "job")) + '">' + ICON[x[0]] + esc(x[1]) + (x[0] === "today" && n ? '<span class="count">' + n + "</span>" : "") + "</button>"; }).join("") + "</nav>";
   var cs = $("#cosel"); if (cs) cs.addEventListener("change", function () { S.cid = cs.value; try { localStorage.setItem("holdsy-company", S.cid); } catch (e) { /* storage off */ } refresh(true); });
@@ -280,14 +280,14 @@ function shell() {
 function render() {
   shell();
   var page = $("#page"), title = $("#title"), acts = $("#topacts");
-  var views = { invoices: viewInvoices, today: viewToday, jobs: viewJobs, job: viewJob, crew: viewCrew, clients: viewClients, team: viewTeam, settings: viewSettings };
+  var views = { admin: S.admin ? viewAdmin : viewToday, invoices: viewInvoices, today: viewToday, jobs: viewJobs, job: viewJob, crew: viewCrew, clients: viewClients, team: viewTeam, settings: viewSettings };
   (views[V.view] || viewToday)(page, title, acts);
   if (S.inviteMsg) { toast(S.inviteMsg, S.inviteBad); S.inviteMsg = ""; S.inviteBad = false; }
 }
 function go(h) { location.hash = h; }
 function route() {
   var h = location.hash.replace(/^#/, ""); var p = h.split("/");
-  if (p[0] === "job" && p[1]) { if (V.id !== p[1]) V.jtab = "crew"; V.view = "job"; V.id = p[1]; } else if (["today", "jobs", "crew", "invoices", "clients", "team", "settings"].indexOf(p[0]) > -1) { V.view = p[0]; V.id = ""; } else { V.view = "today"; V.id = ""; }
+  if (p[0] === "job" && p[1]) { if (V.id !== p[1]) V.jtab = "crew"; V.view = "job"; V.id = p[1]; } else if (["today", "jobs", "crew", "invoices", "clients", "team", "settings", "admin"].indexOf(p[0]) > -1) { V.view = p[0]; V.id = ""; } else { V.view = "today"; V.id = ""; }
   if (S.company) render();
 }
 
@@ -299,6 +299,28 @@ function trialLine() {
   var d = Math.ceil((new Date(c.trial_ends_at) - Date.now()) / 864e5);
   return d > 0 ? '<span class="pill s-maybe">' + esc(PLANS[planKey()].name) + " · free trial · " + d + " day" + (d === 1 ? "" : "s") + " left</span>" : '<span class="pill s-declined">Trial ended</span>';
 }
+/* ---------- first-run checklist (3 Dec 2026): ticks itself off from real data ---------- */
+function checklistSteps() {
+  var me = (S.user.email || "").toLowerCase();
+  var draft = S.jobs.find(function (j) { return j.status !== "live"; }) || S.jobs[0];
+  var steps = [
+    { done: S.crew.length > 0, t: "Add your crew", s: "Drop in a spreadsheet, a Google Sheets export or your phone contacts. Holdsy sorts the columns out.", btn: 'data-act="import"', b: "Import crew" },
+    { done: S.crew.some(function (c) { return (c.email || "").toLowerCase() === me; }), t: "Add yourself as crew", s: "Try asks, start forms and call sheets on your own phone before your crew see them.", btn: 'data-act="add-me"', b: "Add me" },
+    { done: S.jobs.length > 0, t: "Add a job", s: "Dates, location and the roles you need, with day rates.", btn: 'data-act="new-job"', b: "Add a job" },
+    { done: S.asks.some(function (a) { return a.status !== "queued"; }), t: "Send your first ask", s: "Put people in the order you'd ring them and press start. Holdsy asks, chases and books the first yes.", btn: draft ? 'data-go="job/' + esc(draft.id) + '"' : 'data-act="new-job"', b: "Pick who to ask" }
+  ];
+  if (isOwner() && planKey() !== "solo") steps.push({ done: S.members.length > 1 || (S.invites || []).length > 0, t: "Invite your team", s: "Bookers share the same crew list, jobs and paperwork.", btn: 'data-go="team"', b: "Invite" });
+  return steps;
+}
+function checklistHidden() { try { return localStorage.getItem("holdsy-checklist-" + S.cid) === "hidden"; } catch (e) { return false; } }
+function checklistHTML() {
+  var st = checklistSteps(), n = st.filter(function (x) { return x.done; }).length;
+  if (n === st.length || checklistHidden()) return "";
+  var next = st.findIndex(function (x) { return !x.done; });
+  return '<section class="card" id="getgoing"><div class="card-h"><h2>Get Holdsy working for you</h2><span class="small muted">' + n + " of " + st.length + ' done</span></div><div class="card-b"><div class="bar" style="margin:0 0 12px"><i style="width:' + Math.round(n / st.length * 100) + '%"></i></div><ul class="rows">' +
+    st.map(function (x, i) { return '<li><span class="av" style="' + (x.done ? "background:#E9FFF4;color:#0B6B43" : "") + '">' + (x.done ? "✓" : i + 1) + '</span><div class="grow"><div class="t"' + (x.done ? ' style="text-decoration:line-through;color:var(--mut)"' : "") + ">" + esc(x.t) + "</div>" + (x.done ? "" : '<div class="small muted">' + esc(x.s) + "</div>") + "</div>" + (x.done ? "" : '<button class="btn btn-sm' + (i === next ? "" : " btn-line") + '" ' + x.btn + ">" + esc(x.b) + "</button>") + "</li>"; }).join("") +
+    '</ul><p class="small" style="margin:10px 0 0"><button class="link" data-act="hide-checklist">Hide this</button></p></div></section>';
+}
 function viewToday(page, title, acts) {
   title.textContent = "Today";
   acts.innerHTML = trialLine() + '<button class="btn" data-act="new-job">+ New job</button>';
@@ -307,7 +329,7 @@ function viewToday(page, title, acts) {
   var fresh = !S.crew.length && !S.jobs.length;
   var booked = S.asks.filter(function (a) { return a.status === "confirmed" && (byId(S.jobs, a.job_id) || {}).status === "live"; }).length;
   var waiting = S.asks.filter(function (a) { return a.status === "asked"; }).length;
-  page.innerHTML = (fresh ? '<section class="card"><div class="card-b"><h2 class="d up" style="font-size:20px;margin-bottom:6px">Welcome to Holdsy</h2><p class="muted" style="margin-top:0">Three steps and Holdsy starts asking crew for you, chasing them and booking the first yes.</p><div class="toolbar" style="margin:0"><button class="btn" data-act="import">1. Import your crew list</button><button class="btn btn-line" data-act="new-job">2. Add a job</button><button class="btn btn-line" data-go="jobs">3. Pick who to ask</button></div></div></section>' : "") +
+  page.innerHTML = checklistHTML() +
     '<div class="stats"><div class="stat hl"><b>' + (mb.length + em.length + newApps.length + dbl.length + pq.length) + '</b><span>Need you</span></div><div class="stat"><b>' + live.length + '</b><span>Jobs asking</span></div><div class="stat"><b>' + waiting + '</b><span>Waiting on replies</span></div><div class="stat"><b>' + booked + "</b><span>Booked on live jobs</span></div></div>" +
     '<div class="cols"><div>' +
     '<section class="card"><div class="card-h"><h2>Needs you</h2></div><div class="card-b">' +
@@ -1112,7 +1134,7 @@ function viewSettings(page, title, acts) {
   var c = S.company, own = isOwner();
   page.innerHTML = '<div class="cols"><section class="card"><div class="card-h"><h2>Company</h2></div><div class="card-b"><form id="sf" novalidate><label>Company name<input name="name" required maxlength="120" value="' + esc(c.name) + '"' + (own ? "" : " disabled") + '></label><label>Replies go to<input name="reply" type="email" value="' + esc(c.reply_to_email) + '"' + (own ? "" : " disabled") + '></label><p class="small muted" style="margin-top:-6px">When crew reply to a Holdsy email, it goes here.</p>' +
     '<div class="f"><label>Currency<select name="cur"' + (own ? "" : " disabled") + ">" + ["GBP", "EUR", "USD"].map(function (x) { return "<option" + (c.currency === x ? " selected" : "") + ">" + x + "</option>"; }).join("") + '</select></label><label>Time zone<input name="tz" value="' + esc(c.timezone) + '"' + (own ? "" : " disabled") + "></label></div><p class=\"err\"></p>" + (own ? '<button class="btn">Save</button>' : '<p class="small muted">Only the owner can change these.</p>') + "</form></div></section>" +
-    '<section class="card"><div class="card-h"><h2>Your plan</h2></div><div class="card-b">' + planCard() + '</div><div class="card-h"><h2>You</h2></div><div class="card-b small">' + esc(S.user.email) + '<p><button class="btn btn-line btn-sm" data-act="signout">Sign out</button></p></div></section></div>' +
+    '<section class="card"><div class="card-h"><h2>Your plan</h2></div><div class="card-b">' + planCard() + '</div><div class="card-h"><h2>You</h2></div><div class="card-b small">' + esc(S.user.email) + '<p><button class="btn btn-line btn-sm" data-act="signout">Sign out</button>' + (checklistHidden() && checklistSteps().some(function (x) { return !x.done; }) ? ' <button class="btn btn-ghost btn-sm" data-act="show-checklist">Show the getting-started list</button>' : "") + '</p></div></section></div>' +
     '<div class="cols">' + appCardHtml() + templatesCard() + "</div>" + '<div class="cols">' + dataCard() + "</div>";
   fillPushBox().catch(function () { });
   if (own) $("#sf").addEventListener("submit", async function (e) {
@@ -1121,6 +1143,43 @@ function viewSettings(page, title, acts) {
   });
 }
 
+/* ---------- Holdsy admin: who signed up and how far they got (platform admins only) ---------- */
+var ADMIN = { data: null, at: 0, err: "" };
+var STAGES = [["signed", "Signed up"], ["crew", "Added crew"], ["job", "Added a job"], ["ask", "Sent asks"], ["booked", "Booked crew"]];
+function adminStage(c) { return +c.booked ? "booked" : +c.asks_sent ? "ask" : +c.jobs ? "job" : +c.crew ? "crew" : "signed"; }
+function viewAdmin(page, title, acts) {
+  title.textContent = "Holdsy admin"; acts.innerHTML = '<button class="btn btn-line" data-act="admin-reload">Refresh</button>';
+  if (!ADMIN.data || Date.now() - ADMIN.at > 60000) {
+    if (!ADMIN.data) page.innerHTML = '<div class="card empty">Loading sign-ups…</div>';
+    sb.rpc("admin_overview").then(function (r) { ADMIN.err = r.error ? (r.error.message || "Couldn't load") : ""; if (!r.error) { ADMIN.data = r.data || []; ADMIN.at = Date.now(); } if (V.view === "admin") adminRender($("#page")); });
+    if (!ADMIN.data) return;
+  }
+  adminRender(page);
+}
+function adminRender(page) {
+  if (ADMIN.err && !ADMIN.data) { page.innerHTML = '<div class="card empty">' + esc(ADMIN.err) + "</div>"; return; }
+  var all = ADMIN.data || [], wk = Date.now() - 7 * 864e5;
+  var real = all.filter(function (c) { return c.status !== "comped"; });
+  var trials = real.filter(function (c) { return c.status === "trialing"; });
+  var newWk = real.filter(function (c) { return new Date(c.created_at) > wk; }).length;
+  var activeWk = real.filter(function (c) { return c.last_activity && new Date(c.last_activity) > wk; }).length;
+  var reached = STAGES.map(function (s, i) { return real.filter(function (c) { return STAGES.findIndex(function (x) { return x[0] === adminStage(c); }) >= i; }).length; });
+  page.innerHTML = '<div class="stats"><div class="stat hl"><b>' + real.length + '</b><span>Companies</span></div><div class="stat"><b>' + trials.length + '</b><span>On a trial</span></div><div class="stat"><b>' + newWk + '</b><span>New this week</span></div><div class="stat"><b>' + activeWk + '</b><span>Active this week</span></div></div>' +
+    '<section class="card"><div class="card-h"><h2>How far they get</h2><span class="small muted">Your own comped company left out</span></div><div class="card-b">' +
+    STAGES.map(function (s, i) { var n = reached[i], pc = real.length ? Math.round(n / real.length * 100) : 0; return '<div style="margin:0 0 10px"><div class="small" style="display:flex;justify-content:space-between"><b>' + esc(s[1]) + "</b><span>" + n + (real.length ? " · " + pc + "%" : "") + '</span></div><div class="bar"><i style="width:' + pc + '%"></i></div></div>'; }).join("") +
+    (real.length ? "" : '<p class="small muted" style="margin:0">No sign-ups yet. They\'ll show here as soon as someone starts a trial.</p>') + "</div></section>" +
+    '<section class="card"><div class="card-h"><h2>Every company</h2><span class="small muted">Newest first</span></div><div class="card-b">' +
+    (all.length ? '<ul class="rows">' + all.map(function (c) {
+      var st = adminStage(c), stl = (STAGES.find(function (x) { return x[0] === st; }) || [])[1];
+      var left = c.status === "trialing" && c.trial_ends_at ? Math.ceil((new Date(c.trial_ends_at) - Date.now()) / 864e5) : null;
+      var stale = c.status === "trialing" && (!c.last_activity || new Date(c.last_activity) < Date.now() - 3 * 864e5);
+      return "<li style=\"align-items:flex-start\">" + av(c.name) + '<div class="grow"><div class="t">' + esc(c.name) + ' <span class="small muted" style="font-weight:400">' + esc((PLANS[c.plan] || { name: c.plan }).name) + " · " + esc(c.status === "trialing" ? (left > 0 ? left + " day" + (left === 1 ? "" : "s") + " left" : "trial ended") : c.status) + "</span></div>" +
+        '<div class="small muted">' + esc(c.owner_name || "") + (c.owner_email ? ' · <a class="link" href="mailto:' + esc(c.owner_email) + '">' + esc(c.owner_email) + "</a>" : "") + " · signed up " + esc(ago(c.created_at)) + "</div>" +
+        '<div class="small">' + [c.crew + " crew", c.jobs + " job" + (+c.jobs === 1 ? "" : "s"), c.asks_sent + " asks sent", c.booked + " booked", c.invoices + " invoice" + (+c.invoices === 1 ? "" : "s"), c.members + " login" + (+c.members === 1 ? "" : "s")].join(" · ") + "</div>" +
+        '<div class="small muted">Last active ' + esc(c.last_activity ? ago(c.last_activity) : "never") + ((c.emails || []).length ? " · tips sent: " + esc(c.emails.map(function (k) { return k.replace("trial_", ""); }).join(", ")) : "") + (c.tips_off ? " · tips off" : "") + "</div></div>" +
+        '<div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">' + pill(st === "booked" ? "confirmed" : st === "signed" ? "queued" : "asked", stl) + (stale ? '<span class="chip bad">Gone quiet</span>' : "") + "</div></li>";
+    }).join("") + "</ul>" : '<div class="empty">No companies yet.</div>') + "</div></section>";
+}
 function planCard() {
   var c = S.company, k = planKey(), P = PLANS[k], cur = c.currency || "GBP", seats = P.seats, out = "";
   out += '<div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><b style="font-size:20px">' + esc(P.name) + '</b><span class="muted">' + priceOf(k, cur) + "/month" + (k === "studio" ? " (from)" : "") + "</span></div>";
@@ -1133,6 +1192,7 @@ function planCard() {
       out += '<p class="small" style="margin:0 0 6px">Free to switch while you\'re trying Holdsy:</p><div class="toolbar" style="margin:0"><button class="btn btn-sm' + (other === "production" ? "" : " btn-line") + '" data-act="set-plan" data-plan="' + other + '">Switch to ' + esc(PLANS[other].name) + " (" + priceOf(other, cur) + '/mo)</button><a class="btn btn-sm btn-ghost" href="mailto:hello@mobbr.co?subject=Holdsy%20Studio">Talk to us about Studio</a></div>';
     }
     out += '<p class="small muted">Checkout is coming soon. You won\'t be charged during your trial.</p>';
+    if (isOwner()) out += '<p class="small" style="margin:8px 0 0">Tips by email from Kieran during your trial: <b>' + (c.tips_off ? "off" : "on") + '</b> <button class="link" data-act="tips">' + (c.tips_off ? "Turn on" : "Turn off") + "</button></p>";
   }
   if (S.admin) {
     var v = viewAs();
@@ -1633,6 +1693,11 @@ document.addEventListener("click", async function (e) {
     else if (a === "edit-crew") crewForm(byId(S.crew, id));
     else if (a === "del-crew") { var cc = byId(S.crew, id); if (!confirm("Remove " + cc.name + " from your crew list? They'll also come off any job lists.")) return; await run(async function () { q(await sb.from("crew").delete().eq("id", id)); closeDrawer(); await refresh(); toast("Removed"); }, b); }
     else if (a === "import") importForm();
+    else if (a === "add-me") { await run(async function () { var nm = (S.member && S.member.name) || (S.user.user_metadata && S.user.user_metadata.name) || S.user.email.split("@")[0]; q(await sb.from("crew").insert({ company_id: S.cid, name: nm, email: S.user.email, role: "Test (me)", notes: "Added to try Holdsy on myself" })); await refresh(); toast("You're on your crew list. Ask yourself for a test role."); }, b).catch(function () { }); }
+    else if (a === "admin-reload") { ADMIN.at = 0; render(); }
+    else if (a === "hide-checklist") { try { localStorage.setItem("holdsy-checklist-" + S.cid, "hidden"); } catch (x) { /* storage off */ } render(); toast("Hidden. It's in Settings if you want it back."); }
+    else if (a === "show-checklist") { try { localStorage.removeItem("holdsy-checklist-" + S.cid); } catch (x) { /* storage off */ } go("today"); }
+    else if (a === "tips") { await run(async function () { q(await sb.rpc("set_tips", { p_company: S.cid, p_off: !S.company.tips_off })); await refresh(); toast(S.company.tips_off ? "Tips emails off" : "Tips emails on"); }, b).catch(function () { }); }
     else if (a === "invite") inviteForm();
     else if (a === "set-plan") { var np = b.getAttribute("data-plan"); if (!confirm("Switch to " + PLANS[np].name + "?")) return; await run(async function () { q(await sb.rpc("set_plan", { p_company: S.cid, p_plan: np })); await refresh(); toast("You're now trying " + PLANS[np].name); }, b); }
     else if (a === "view-as") { try { var vv = b.getAttribute("data-plan"); if (vv) localStorage.setItem("holdsy-view-as", vv); else localStorage.removeItem("holdsy-view-as"); } catch (x) { /* storage off */ } render(); toast(b.getAttribute("data-plan") ? "Previewing " + PLANS[b.getAttribute("data-plan")].name : "Back to your real plan"); }

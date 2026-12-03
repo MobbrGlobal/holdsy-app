@@ -1,0 +1,108 @@
+// Holdsy trial tips: the onboarding emails from Kieran during a free trial. Kept apart from
+// holdsy-mailer so crew emails never depend on this code. Same look as the crew emails.
+export type Tip = { id: number; kind: string; to_email: string; to_name: string | null; data: Record<string, any> };
+export type Rendered = { subject: string; html: string; text: string; fromName: string };
+const ADDRESS = "Holdsy is run by Mobbr Ltd, 23 Broome Way, Huntington, York, YO32 9RL";
+
+export function esc(v: unknown): string {
+  return String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+function first(name: unknown): string { return String(name ?? "").trim().split(/\s+/)[0] || "there"; }
+function shell(company: string, subject: string, preview: string, why: string, body: string, appUrl: string): string {
+  const pad = "&#847;&zwnj;&nbsp;".repeat(40);
+  return `<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(subject)}</title></head>
+<body style="margin:0;padding:0;background:#F6F6F3;font-family:Inter,'Helvetica Neue',Arial,sans-serif;color:#101010">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(preview)}${pad}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F6F6F3;padding:28px 12px"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:540px;background:#FFFFFF;border:1px solid #E6E6E0;border-radius:14px">
+<tr><td style="padding:24px 28px 4px;font-size:16px;font-weight:800;letter-spacing:-.01em">${esc(company)}</td></tr>
+<tr><td style="padding:8px 28px 28px;font-size:15px;line-height:1.6">${body}</td></tr>
+</table>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:540px"><tr><td style="padding:16px 8px 0;font-size:12px;line-height:1.6;color:#6B6B65">
+${esc(why)}<br>Sent with <a href="${esc(appUrl)}" style="color:#6B6B65">Holdsy</a>. ${esc(ADDRESS)}.
+</td></tr></table>
+</td></tr></table></body></html>`;
+}
+function button(href: string, label: string): string {
+  return `<p style="margin:22px 0 6px"><a href="${esc(href)}" style="display:inline-block;background:#101010;color:#FFFFFF;text-decoration:none;font-weight:700;padding:14px 22px;border-radius:10px">${esc(label)}</a></p>
+<p style="margin:8px 0 0;font-size:12px;color:#6B6B65">Or copy this link: <a href="${esc(href)}" style="color:#6B6B65;word-break:break-all">${esc(href)}</a></p>`;
+}
+
+export function render(o: Tip, appUrl: string): Rendered {
+  const d = o.data || {};
+  const company = d.company_name || "Holdsy";
+  const mk = (subject: string, preview: string, why: string, body: string, text: string, co = company) =>
+    ({ subject, html: shell(co, subject, preview, why, body, appUrl), text: text + `\n\n--\n${why}\nSent with Holdsy. ${ADDRESS}.` });
+  switch (o.kind) {
+    case "trial_d1":
+    case "trial_d3":
+    case "trial_d10":
+    case "trial_d13": {
+      // Trial emails from Kieran. What they say depends on how far the company has got.
+      const hi = `Hi ${first(d.owner_name)},`;
+      const app = `${appUrl}/app.html#today`;
+      const settings = `${appUrl}/app.html#settings`;
+      const why = `You got this because you started a Holdsy trial for ${company}. Don't want these? Turn off tips in Settings: ${settings}`;
+      const sign = `Any questions, just reply. It comes straight to me.\n\nKieran\nHoldsy`;
+      const signHtml = `<p>Any questions, just reply. It comes straight to me.</p><p style="margin-bottom:0">Kieran<br><span style="color:#6B6B65">Holdsy</span></p>`;
+      const crew = +d.crew_n || 0, jobs = +d.jobs_n || 0, asks = +d.asks_n || 0, booked = +d.booked_n || 0;
+      let subject = "", preview = "", paras: string[] = [], cta = "", ctaLabel = "";
+      if (o.kind === "trial_d1") {
+        if (!crew) {
+          subject = "Get your crew list into Holdsy in two minutes";
+          preview = "Drop in the spreadsheet you already use. Holdsy sorts the columns out.";
+          paras = ["Kieran here. I built Holdsy after one too many 11pm availability texts.", "The quickest way to see it working is to drop in the crew list you already have: a spreadsheet, a Google Sheets export or your phone contacts. Holdsy works out which column is which, so there's no tidying up first.", "Then add a job, put your crew in the order you'd ask them, and Holdsy does the asking and chasing for you."];
+          cta = app; ctaLabel = "Import my crew list";
+        } else if (!jobs) {
+          subject = "Nice one, your crew's in. Now add a job";
+          preview = "Pick who to ask, in order. Holdsy asks, chases and books the first yes.";
+          paras = ["Kieran here. Good start: your crew list is in.", "Next, add a job and put a few people in the order you'd normally ring them. Holdsy asks the first, chases if they go quiet and moves down the list until someone says yes.", "It's a good one to try on a real job this week."];
+          cta = app; ctaLabel = "Add a job";
+        } else if (!asks) {
+          subject = "Ready when you are: send your first ask";
+          preview = "Your job's set up. Press go and Holdsy starts asking.";
+          paras = ["Kieran here. Your job's set up, so you're one tap away.", "Open it, check the order of who to ask, and press start. Holdsy sends the first ask straight away and keeps going until the role's filled."];
+          cta = app; ctaLabel = "Open Holdsy";
+        } else {
+          subject = "You're up and running";
+          preview = "One tip: add yourself as crew to see what your crew see.";
+          paras = ["Kieran here. Holdsy's already asking crew for you, which is the hard bit done.", `One tip: ${d.me_in_crew ? "you're on your own crew list, so ask yourself for a test role and you'll see exactly what your crew get." : "add yourself to your crew list and ask yourself for a test role. You'll see exactly what your crew get, on your own phone."}`];
+          cta = app; ctaLabel = "Open Holdsy";
+        }
+      } else if (o.kind === "trial_d3") {
+        if (!asks) {
+          subject = "Try Holdsy on yourself (two minutes)";
+          preview = "Add yourself as crew, make a test job and ask yourself. You'll see both sides.";
+          paras = ["Kieran here. The best way to get a feel for Holdsy is to be the crew for a minute.", "Add yourself to your crew list, make a test job and ask yourself for a role. You'll get the email, reply on your phone, and watch Holdsy book you and send your start form.", "Or if it's easier, reply to this and we'll set it up together on a quick call. Bring your crew list."];
+          cta = app; ctaLabel = "Try it on myself";
+        } else {
+          subject = "Three things people miss in their first week";
+          preview = "Start forms on booking, call sheets that track who's confirmed, and crew invoices.";
+          paras = [`Kieran here. You've sent ${asks} ask${asks === 1 ? "" : "s"}${booked ? ` and booked ${booked}` : ""}, so here are three things that save the most time after that:`,
+            "1. Start forms go out automatically when someone's booked: bank, insurance and right to work, in one place.",
+            "2. Call sheets show you who's confirmed they've got them, so you're not chasing the night before.",
+            "3. After the job, ask everyone for their invoice in one tap. Holdsy fills in the agreed rate and flags anything that doesn't match."];
+          cta = app; ctaLabel = "Open Holdsy";
+        }
+      } else if (o.kind === "trial_d10") {
+        subject = `${d.days_left || 4} days left of your Holdsy trial`;
+        preview = "Here's what you've done so far, and how to keep it going.";
+        paras = ["Kieran here. Your trial has a few days left, so here's where you're at:",
+          `${crew} crew on your list, ${jobs} job${jobs === 1 ? "" : "s"}, ${asks} ask${asks === 1 ? "" : "s"} sent and ${booked} booking${booked === 1 ? "" : "s"}.`,
+          "To keep going, pick a plan in Settings. Everything you've set up stays exactly as it is."];
+        cta = settings; ctaLabel = "Choose my plan";
+      } else {
+        subject = "Your Holdsy trial ends tomorrow";
+        preview = "Pick a plan and nothing changes. Your crew list and jobs stay put.";
+        paras = ["Kieran here. Just a heads up that your trial ends tomorrow.", "Pick a plan in Settings and nothing changes: your crew list, jobs and paperwork all stay put.", "If Holdsy isn't right for you, I'd really like to know why. Just reply."];
+        cta = settings; ctaLabel = "Choose my plan";
+      }
+      const html = `<p style="margin:0">${esc(hi)}</p>${paras.map((p) => `<p>${esc(p)}</p>`).join("")}${button(cta, ctaLabel)}${signHtml}`;
+      const text = `${hi}\n\n${paras.join("\n\n")}\n\n${ctaLabel}:\n${cta}\n\n${sign}`;
+      return { ...mk(subject, preview, why, html, text, "Holdsy"), fromName: "Kieran at Holdsy" };
+    }
+    default:
+      throw new Error(`Unknown tip kind: ${o.kind}`);
+  }
+}

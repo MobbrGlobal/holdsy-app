@@ -1,0 +1,44 @@
+// Holdsy trial tips sender. Daily cron queues them in tips_outbox (trial_nudges); this sends them via Resend.
+import { render } from "./tips.ts";
+
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY") ?? "";
+const FROM_EMAIL = Deno.env.get("FROM_EMAIL") ?? "bookings@mail.holdsy.app";
+const REPLY_TO = Deno.env.get("DEFAULT_REPLY_TO") ?? "hello@holdsy.app";
+const APP_URL = (Deno.env.get("APP_URL") ?? "https://holdsy.app").replace(/\/$/, "");
+
+async function rpc(name: string, body: unknown) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, {
+    method: "POST",
+    headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(`${name} failed: ${res.status} ${await res.text()}`);
+  const txt = await res.text();
+  return txt ? JSON.parse(txt) : null;
+}
+
+Deno.serve(async () => {
+  if (!RESEND_API_KEY) return Response.json({ ok: false, reason: "RESEND_API_KEY not set" });
+  const batch = await rpc("claim_tips", { p_limit: 25 });
+  let sent = 0, failed = 0;
+  for (const o of batch ?? []) {
+    try {
+      const m = render(o, APP_URL);
+      const res = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json", "Idempotency-Key": `holdsy-tip-${o.id}` },
+        body: JSON.stringify({ from: `${m.fromName} <${FROM_EMAIL}>`, to: [o.to_email], subject: m.subject, html: m.html, text: m.text, reply_to: REPLY_TO, tags: [{ name: "kind", value: o.kind }] }),
+      });
+      if (!res.ok) throw new Error(`Resend ${res.status}: ${await res.text()}`);
+      await rpc("finish_tip", { p_id: o.id, p_ok: true });
+      sent++;
+    } catch (e) {
+      await rpc("finish_tip", { p_id: o.id, p_ok: false, p_error: String(e) });
+      failed++;
+    }
+    await new Promise((r) => setTimeout(r, 150));
+  }
+  return Response.json({ ok: true, sent, failed });
+});
