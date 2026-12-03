@@ -111,3 +111,8 @@ table.tbl{width:100%;border-collapse:collapse;font-size:14px}.tbl th{text-align:
 .plan-opt>span:nth-child(2){flex:1;display:flex;flex-direction:column;gap:2px;font-size:14px}
 .plan-opt em{font-style:normal;font-size:11px;background:var(--lil);color:var(--ink);border-radius:999px;padding:1px 7px;margin-left:4px;vertical-align:1px}
 .plan-opt .pp{font-weight:700;white-space:nowrap}
+
+.drop{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:2px dashed var(--line);border-radius:14px;padding:26px 14px;text-align:center;cursor:pointer;background:#fff;margin:0!important;transition:border-color .15s,background .15s}
+.drop:hover,.drop.on{border-color:var(--grn);background:var(--lil3)}
+.drop input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.drop b{font-size:16px}

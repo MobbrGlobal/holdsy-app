@@ -207,7 +207,7 @@ function viewToday(page, title, acts) {
   var fresh = !S.crew.length && !S.jobs.length;
   var booked = S.asks.filter(function (a) { return a.status === "confirmed" && (byId(S.jobs, a.job_id) || {}).status === "live"; }).length;
   var waiting = S.asks.filter(function (a) { return a.status === "asked"; }).length;
-  page.innerHTML = (fresh ? '<section class="card"><div class="card-b"><h2 class="d up" style="font-size:20px;margin-bottom:6px">Welcome to Holdsy</h2><p class="muted" style="margin-top:0">Three steps and Holdsy starts asking crew for you, chasing them and booking the first yes.</p><div class="toolbar" style="margin:0"><button class="btn" data-act="add-crew">1. Add your crew</button><button class="btn btn-line" data-act="new-job">2. Add a job</button><button class="btn btn-line" data-go="jobs">3. Pick who to ask</button></div></div></section>' : "") +
+  page.innerHTML = (fresh ? '<section class="card"><div class="card-b"><h2 class="d up" style="font-size:20px;margin-bottom:6px">Welcome to Holdsy</h2><p class="muted" style="margin-top:0">Three steps and Holdsy starts asking crew for you, chasing them and booking the first yes.</p><div class="toolbar" style="margin:0"><button class="btn" data-act="import">1. Import your crew list</button><button class="btn btn-line" data-act="new-job">2. Add a job</button><button class="btn btn-line" data-go="jobs">3. Pick who to ask</button></div></div></section>' : "") +
     '<div class="stats"><div class="stat hl"><b>' + (mb.length + em.length) + '</b><span>Need you</span></div><div class="stat"><b>' + live.length + '</b><span>Jobs asking</span></div><div class="stat"><b>' + waiting + '</b><span>Waiting on replies</span></div><div class="stat"><b>' + booked + "</b><span>Booked on live jobs</span></div></div>" +
     '<div class="cols"><div>' +
     '<section class="card"><div class="card-h"><h2>Needs you</h2></div><div class="card-b">' +
@@ -355,7 +355,7 @@ async function moveRank(a, d) {
 /* ---------- crew ---------- */
 function viewCrew(page, title, acts) {
   title.textContent = "Crew";
-  acts.innerHTML = '<button class="btn btn-line" data-act="import">Import</button><button class="btn" data-act="add-crew">+ Add crew</button>';
+  acts.innerHTML = '<button class="btn btn-line" data-act="import">Import from Excel</button><button class="btn" data-act="add-crew">+ Add crew</button>';
   var v = V.crewQ.toLowerCase();
   var cs = S.crew.filter(function (c) { return !v || [c.name, c.role, c.town, c.email].join(" ").toLowerCase().indexOf(v) > -1; });
   page.innerHTML = '<div class="toolbar"><input id="cq" class="search" placeholder="Search name, role, town" value="' + esc(V.crewQ) + '"><span class="sp"></span><span class="small muted">' + S.crew.length + " on your list</span></div>" +
@@ -378,49 +378,117 @@ function crewForm(c, then) {
     }, document.querySelector('[form="cf"]')).catch(function () { });
   });
 }
-// CSV / spreadsheet paste: name, email, phone, role, town, day rate (headers optional, any order if headers given).
-export function parseCrew(text) {
-  var lines = String(text || "").replace(/\r/g, "").split("\n").filter(function (l) { return l.trim(); });
+// ---- crew import: Excel, CSV, Google Sheets/Numbers exports, phone contacts (.vcf) or pasted text ----
+var XLSX_URL = "https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.mjs";
+function splitLine(l, sep) {
+  var out = [], c = "", qq = false;
+  for (var i = 0; i < l.length; i++) { var ch = l[i]; if (ch === '"') { if (qq && l[i + 1] === '"') { c += '"'; i++; } else qq = !qq; } else if (ch === sep && !qq) { out.push(c); c = ""; } else c += ch; }
+  out.push(c); return out;
+}
+export function textToRows(text) {
+  var lines = String(text || "").replace(/^﻿/, "").replace(/\r/g, "").split("\n").filter(function (l) { return l.trim(); });
   if (!lines.length) return [];
-  var sep = lines[0].indexOf("\t") > -1 ? "\t" : ",";
-  function split(l) { var out = [], cur2 = "", qq = false; for (var i = 0; i < l.length; i++) { var ch = l[i]; if (ch === '"') { if (qq && l[i + 1] === '"') { cur2 += '"'; i++; } else qq = !qq; } else if (ch === sep && !qq) { out.push(cur2); cur2 = ""; } else cur2 += ch; } out.push(cur2); return out.map(function (s) { return s.trim(); }); }
-  var head = split(lines[0]).map(function (h) { return h.toLowerCase(); });
-  var hasHead = head.some(function (h) { return /name|email|mail|phone|mobile|role|job|town|city|rate/.test(h); });
-  var idx = { name: 0, email: 1, phone: 2, role: 3, town: 4, rate: 5 };
-  if (hasHead) {
-    idx = {};
-    head.forEach(function (h, i) {
-      if (/e-?mail/.test(h)) idx.email = i; else if (/phone|mobile|tel/.test(h)) idx.phone = i; else if (/rate|£|day/.test(h)) idx.rate = i;
-      else if (/role|job|position|dept|title/.test(h)) idx.role = i; else if (/town|city|location|based|area/.test(h)) idx.town = i; else if (/name/.test(h) && idx.name == null) idx.name = i;
-    });
-    lines = lines.slice(1);
+  var first = lines.slice(0, 5).join("\n");
+  var sep = first.indexOf("\t") > -1 ? "\t" : (first.split(";").length > first.split(",").length ? ";" : ",");
+  return lines.map(function (l) { return splitLine(l, sep); });
+}
+var HEAD = [
+  ["email", /e-?mail/], ["phone", /phone|mobile|\bmob\b|\btel|cell|whatsapp/], ["rate", /rate|£|\$|€|\bday\b|fee|price/],
+  ["first", /^(first|fore|given)\s*name|^first$/], ["last", /^(last|sur|family)\s*name|^surname$|^last$/],
+  ["role", /role|job|position|dept|department|grade|title|discipline|skill|trade/], ["town", /town|city|location|based|base|area|region|postcode|home/],
+  ["notes", /notes?|comment|kit|credits?|info/], ["name", /name|crew|person|contact|who/]
+];
+function headKey(h) { h = String(h || "").toLowerCase().trim(); if (!h) return ""; for (var i = 0; i < HEAD.length; i++) if (HEAD[i][1].test(h)) return HEAD[i][0]; return ""; }
+var EMAIL_RE = /[^\s,;<>"'()]+@[^\s,;<>"'()]+\.[a-z]{2,}/i;
+export function rowsToCrew(rows) {
+  rows = (rows || []).map(function (r) { return (r || []).map(function (c) { return c == null ? "" : String(c).trim(); }); }).filter(function (r) { return r.some(Boolean); });
+  if (!rows.length) return [];
+  // find the header row in the first 10 rows (sheets often start with a title)
+  var hi = -1, best = 1;
+  for (var i = 0; i < Math.min(10, rows.length); i++) {
+    var keys = rows[i].map(headKey).filter(Boolean), uniq = keys.filter(function (k, j) { return keys.indexOf(k) === j; });
+    if (uniq.length > best && !rows[i].some(function (c) { return EMAIL_RE.test(c); })) { best = uniq.length; hi = i; }
   }
-  return lines.map(function (l) {
-    var c = split(l); function g(k) { return idx[k] != null ? (c[idx[k]] || "").trim() : ""; }
-    var email = g("email"); if (!email) { var m = l.match(/[^\s,;<>"]+@[^\s,;<>"]+\.[^\s,;<>"]+/); email = m ? m[0] : ""; }
+  var idx = {};
+  if (hi > -1) { rows[hi].forEach(function (h, j) { var k = headKey(h); if (k && idx[k] == null) idx[k] = j; }); rows = rows.slice(hi + 1); }
+  else {
+    // no headers: work columns out from what's in them
+    var w = Math.max.apply(null, rows.map(function (r) { return r.length; })), score = function (fn) { var b = -1, bs = 0; for (var j = 0; j < w; j++) { var s = rows.filter(function (r) { return fn(r[j] || ""); }).length; if (s > bs && Object.keys(idx).map(function (k) { return idx[k]; }).indexOf(j) < 0) { bs = s; b = j; } } return bs ? b : -1; };
+    var e = score(function (c) { return EMAIL_RE.test(c); }); if (e > -1) idx.email = e;
+    var ph = score(function (c) { return /^[+0(][\d\s()-]{8,}$/.test(c); }); if (ph > -1) idx.phone = ph;
+    var rt = score(function (c) { return /^[£$€]?\s?\d{2,4}(\.\d+)?$/.test(c); }); if (rt > -1) idx.rate = rt;
+    var nm = score(function (c) { return /^[A-Za-zÀ-ÿ'’.-]+(\s+[A-Za-zÀ-ÿ'’.-]+)+$/.test(c); }); if (nm > -1) idx.name = nm;
+    var rl = score(function (c) { return /^[A-Za-z][A-Za-z &/.-]{1,30}$/.test(c); }); if (rl > -1) idx.role = rl;
+    var tw = score(function (c) { return /^[A-Za-z][A-Za-z .'-]{1,30}$/.test(c); }); if (tw > -1) idx.town = tw;
+  }
+  return rows.map(function (c) {
+    var g = function (k) { return idx[k] != null ? (c[idx[k]] || "").trim() : ""; };
+    var name = [g("first"), g("last")].filter(Boolean).join(" ") || g("name");
+    var email = (g("email").match(EMAIL_RE) || [""])[0]; if (!email) { var m = c.join(" ").match(EMAIL_RE); email = m ? m[0] : ""; }
+    if (!name && email) name = email.split("@")[0].replace(/[._-]+/g, " ").replace(/\b\w/g, function (x) { return x.toUpperCase(); });
     var rate = g("rate").replace(/[^0-9.]/g, "");
-    return { name: g("name"), email: email.toLowerCase(), phone: g("phone") || null, role: g("role") || null, town: g("town") || null, day_rate: rate ? Number(rate) : null };
-  }).filter(function (r) { return r.name; });
+    return { name: name, email: email.toLowerCase(), phone: g("phone") || null, role: g("role") || null, town: g("town") || null, day_rate: rate && isFinite(+rate) ? Math.round(+rate) : null, notes: g("notes") || null };
+  }).filter(function (r) { return (r.name || r.email) && !(!r.email && /^(total|sum|count|subtotal)\b/i.test(r.name)); });
+}
+export function vcfToCrew(text) {
+  return String(text || "").split(/BEGIN:VCARD/i).slice(1).map(function (card) {
+    var un = card.replace(/\r?\n[ \t]/g, ""), get = function (re) { var m = un.match(re); return m ? m[1].trim() : ""; };
+    var name = get(/^FN[^:]*:(.+)$/im) || get(/^N[^:]*:(.+)$/im).split(";").slice(0, 2).reverse().join(" ").trim();
+    return { name: name.replace(/\\,/g, ","), email: get(/^EMAIL[^:]*:(.+)$/im).toLowerCase(), phone: get(/^TEL[^:]*:(.+)$/im) || null, role: get(/^TITLE[^:]*:(.+)$/im) || null, town: get(/^ADR[^:]*:(?:[^;]*;){3}([^;]*)/im) || null, day_rate: null, notes: get(/^NOTE[^:]*:(.+)$/im) || null };
+  }).filter(function (r) { return r.name || r.email; });
+}
+export function parseCrew(text) { return rowsToCrew(textToRows(text)); }
+async function readCrewFile(f) {
+  var n = (f.name || "").toLowerCase();
+  if (/\.(xlsx|xlsm|xls|ods|numbers)$/.test(n)) {
+    var X = await import(XLSX_URL), wb = X.read(new Uint8Array(await f.arrayBuffer()), { type: "array" });
+    var best = [];
+    wb.SheetNames.forEach(function (sn) { var rows = X.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: false, defval: "" }); var crew = rowsToCrew(rows); if (crew.length > best.length) best = crew; });
+    return best;
+  }
+  var t = await f.text();
+  if (/\.vcf$/.test(n) || /BEGIN:VCARD/i.test(t.slice(0, 200))) return vcfToCrew(t);
+  return parseCrew(t);
 }
 function importForm() {
-  openDrawer("Import crew", '<p class="muted" style="margin-top:0">Paste from a spreadsheet, or choose a CSV file. Columns: <b>name, email</b>, and if you have them phone, role, town, day rate. A header row helps but isn\'t needed.</p><label>CSV file<input type="file" id="icsv" accept=".csv,text/csv,.txt"></label><label>Or paste<textarea id="ipaste" style="min-height:160px" placeholder="Name,Email,Phone,Role,Town,Day rate&#10;Jess Hartley,jess@example.com,07700 900123,DoP,Leeds,650"></textarea></label><div id="iprev" class="small"></div><p class="err"></p>',
+  openDrawer("Import crew",
+    '<p class="muted" style="margin-top:0">Drop in the crew list you already use and Holdsy will add everyone for you. Excel, Google Sheets or Numbers (download as .xlsx or .csv), CSV, or contacts exported from your phone (.vcf).</p>' +
+    '<label class="drop" id="idrop"><input type="file" id="ifile" accept=".xlsx,.xlsm,.xls,.ods,.numbers,.csv,.tsv,.txt,.vcf,text/csv,text/vcard"><b>Drop your file here</b><span class="small muted">or tap to choose one</span></label>' +
+    '<details style="margin:10px 0"><summary class="small" style="cursor:pointer;font-weight:700">Or paste from a spreadsheet</summary><textarea id="ipaste" style="min-height:120px;margin-top:8px" placeholder="Name, Email, Phone, Role, Town, Day rate&#10;Jess Hartley, jess@example.com, 07700 900123, DoP, Leeds, 650"></textarea></details>' +
+    '<div id="iprev" class="small"></div><p class="err"></p>',
     '<button class="btn btn-line" data-close>Cancel</button><button class="btn" id="igo" disabled>Import</button>');
   var rows = [];
-  function prev() {
-    rows = parseCrew($("#ipaste").value);
+  function show(list, src) {
     var have = {}; S.crew.forEach(function (c) { have[c.email] = 1; });
-    var ok = rows.filter(function (r) { return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(r.email) && !have[r.email]; });
-    var bad = rows.length - ok.length;
-    rows = ok;
-    $("#iprev").innerHTML = rows.length ? "<b>" + rows.length + " to add</b>" + (bad ? ", " + bad + " skipped (no valid email, or already on your list)" : "") + ': ' + rows.slice(0, 6).map(function (r) { return esc(r.name); }).join(", ") + (rows.length > 6 ? "…" : "") : (bad ? bad + " rows skipped: each person needs a valid email that isn't already on your list." : "");
-    $("#igo").disabled = !rows.length;
+    var seen = {}, add = [], dup = [], noEmail = [];
+    list.forEach(function (r) {
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(r.email)) { noEmail.push(r.name || "(no name)"); return; }
+      if (have[r.email] || seen[r.email]) { dup.push(r.name || r.email); return; }
+      seen[r.email] = 1; add.push(r);
+    });
+    rows = add;
+    var box = $("#iprev");
+    if (!list.length) { box.innerHTML = '<p class="err" style="font-weight:400">Couldn\'t find any crew in ' + esc(src || "that") + '. Check it has a column of names or email addresses.</p>'; $("#igo").disabled = true; return; }
+    box.innerHTML = "<p style=\"margin:8px 0\"><b>" + add.length + " ready to add</b>" + (src ? " from " + esc(src) : "") + "</p>" +
+      (add.length ? '<table class="tbl"><thead><tr><th>Name</th><th>Role</th><th class="hide-m">Town</th><th class="hide-m">Rate</th></tr></thead><tbody>' + add.slice(0, 8).map(function (r) { return "<tr><td><b>" + esc(r.name) + '</b><div class="small muted">' + esc(r.email) + "</div></td><td>" + esc(r.role || "") + '</td><td class="hide-m">' + esc(r.town || "") + '</td><td class="hide-m">' + esc(r.day_rate != null ? money(r.day_rate, cur()) : "") + "</td></tr>"; }).join("") + "</tbody></table>" + (add.length > 8 ? '<p class="small muted">…and ' + (add.length - 8) + " more.</p>" : "") : "") +
+      (dup.length ? '<p class="small muted">' + dup.length + " already on your list (skipped): " + esc(dup.slice(0, 5).join(", ")) + (dup.length > 5 ? "…" : "") + "</p>" : "") +
+      (noEmail.length ? '<p class="small" style="color:var(--warn)">' + noEmail.length + " without an email address, so Holdsy can't ask them yet (skipped): " + esc(noEmail.slice(0, 6).join(", ")) + (noEmail.length > 6 ? "…" : "") + ". Add their emails to the file and import again, or add them one by one.</p>" : "");
+    $("#igo").disabled = !add.length; $("#igo").textContent = add.length ? "Add " + add.length + " crew" : "Import";
   }
-  $("#ipaste").addEventListener("input", prev);
-  $("#icsv").addEventListener("change", function (e) { var f = e.target.files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { $("#ipaste").value = r.result; prev(); }; r.readAsText(f); });
+  async function take(f) {
+    if (!f) return; $("#iprev").innerHTML = '<p><span class="spin"></span> Reading ' + esc(f.name) + "…</p>";
+    try { show(await readCrewFile(f), f.name); } catch (x) { console.warn(x); $("#iprev").innerHTML = '<p class="err" style="font-weight:400">Couldn\'t read ' + esc(f.name) + ". If it's a spreadsheet, try saving it as .xlsx or .csv and dropping it again.</p>"; $("#igo").disabled = true; }
+  }
+  $("#ifile").addEventListener("change", function (e) { take(e.target.files[0]); });
+  var d = $("#idrop");
+  ["dragenter", "dragover"].forEach(function (ev) { d.addEventListener(ev, function (e) { e.preventDefault(); d.classList.add("on"); }); });
+  ["dragleave", "drop"].forEach(function (ev) { d.addEventListener(ev, function (e) { e.preventDefault(); d.classList.remove("on"); }); });
+  d.addEventListener("drop", function (e) { take(e.dataTransfer && e.dataTransfer.files[0]); });
+  $("#ipaste").addEventListener("input", function () { show(parseCrew($("#ipaste").value), ""); });
   $("#igo").addEventListener("click", async function (e) {
     await run(async function () {
       for (var i = 0; i < rows.length; i += 200) q(await sb.from("crew").insert(rows.slice(i, i + 200).map(function (r) { return Object.assign({ company_id: S.cid }, r); })));
-      closeDrawer(); await refresh(); toast(rows.length + " crew imported");
+      closeDrawer(); await refresh(); toast(rows.length + " crew added");
     }, e.target).catch(function () { });
   });
 }
