@@ -217,7 +217,7 @@ function viewToday(page, title, acts) {
     (live.length ? '<ul class="rows">' + live.map(function (j) { var st = jobStats(j); return '<li style="cursor:pointer" data-go="job/' + esc(j.id) + '"><div class="grow"><div class="t">' + esc(j.title) + '</div><div class="small muted">' + esc(dates(j.start_date, j.end_date)) + (j.location ? " · " + esc(j.location) : "") + '</div><div class="bar" style="margin-top:6px"><i style="width:' + st.pct + '%"></i></div></div><span class="small muted">' + st.booked + "/" + st.need + " booked</span></li>"; }).join("") + "</ul>"
       : '<div class="empty">No jobs asking crew right now. <button class="link" data-act="new-job">Add a job</button></div>') + "</div></section></div>" +
     '<section class="card"><div class="card-h"><h2>What Holdsy\'s done</h2></div><div class="card-b">' + activityHTML(S.activity.slice(0, 25)) + "</div></section></div>" +
-    (fresh ? "" : overviewHTML());
+    overviewHTML();
 }
 
 /* ---------- at a glance: charts ---------- */
@@ -291,8 +291,8 @@ function overviewHTML() {
     '<div class="ov-grid">' +
     '<section class="card"><div class="card-h"><h2>Crew on upcoming jobs</h2></div><div class="card-b ov-donut">' + donutSVG(parts, totSlots ? Math.round(D.booked / totSlots * 100) + "%" : "–", totSlots ? "booked" : "no jobs yet") +
       '<ul class="legend">' + parts.map(function (p) { return '<li><i style="background:' + p.c + '"></i>' + esc(p.l) + "<b>" + p.v + "</b></li>"; }).join("") + "</ul></div></section>" +
-    '<section class="card"><div class="card-h"><h2>Jobs by month</h2></div><div class="card-b">' + barsSVG(months, jobsPer, function (v) { return String(v); }, "#1C3019") + "</div></section>" +
-    '<section class="card"><div class="card-h"><h2>Crew spend by month</h2></div><div class="card-b">' + barsSVG(months, spendPer, shortMoney, "#2BB673") + '<p class="small muted" style="margin:6px 0 0">Booked day rates × days on each job.</p></div></section>' +
+    '<section class="card"><div class="card-h"><h2>Jobs by month</h2></div><div class="card-b">' + barsSVG(months, jobsPer, function (v) { return String(v); }, "#1C3019") + (jobsPer.some(Boolean) ? "" : '<p class="small muted" style="margin:6px 0 0">Your jobs will show here by month. <button class="link" data-act="new-job">Add a job</button></p>') + "</div></section>" +
+    '<section class="card"><div class="card-h"><h2>Crew spend by month</h2></div><div class="card-b">' + barsSVG(months, spendPer, shortMoney, "#2BB673") + '<p class="small muted" style="margin:6px 0 0">' + (spendPer.some(Boolean) ? "Booked day rates × days on each job." : "What you spend on crew, once people are booked through Holdsy.") + '</p></div></section>' +
     '<section class="card"><div class="card-h"><h2>Most booked</h2></div><div class="card-b">' + (top.length ? '<ul class="hbars">' + top.map(function (t) { return '<li><span class="grow">' + esc(t.c.name) + '<span class="small muted"> ' + esc(t.c.role || "") + '</span></span><span class="hb"><i style="width:' + Math.round(t.n / maxTop * 100) + '%"></i></span><b>' + t.n + "</b></li>"; }).join("") + "</ul>" : '<p class="small muted">No bookings ' + esc(rg.label) + " yet.</p>") +
       '<div style="font-weight:700;margin:14px 0 6px">Hardest to fill</div>' + (hard.length ? '<ul class="rows">' + hard.map(function (h) { return '<li style="padding:6px 0"><span class="grow">' + esc(h.t) + '</span><span class="small muted">' + h.no + " of " + h.asked + " asked said no or didn't reply</span></li>"; }).join("") + "</ul>" : '<p class="small muted">Nothing tricky ' + esc(rg.label) + ".</p>") + "</div></section>" +
     "</div>";
