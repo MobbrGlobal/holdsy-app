@@ -688,6 +688,75 @@ document.addEventListener("click", async function (e) {
 });
 document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeDrawer(); });
 
+/* ---------- help assistant ---------- */
+var H = { msgs: [], busy: false, open: false };
+try { H.msgs = JSON.parse(sessionStorage.getItem("holdsy-help") || "[]"); } catch (e) { H.msgs = []; }
+function saveHelp() { try { sessionStorage.setItem("holdsy-help", JSON.stringify(H.msgs.slice(-30))); } catch (e) { /* storage off */ } }
+function mdLite(t) {
+  return esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/(^|\n)(\d+)\. /g, "$1<span class=\"hn\">$2.</span> ").replace(/(^|\n)[-•] /g, "$1• ").replace(/\n/g, "<br>");
+}
+var HELP_STARTERS = ["How do I import my crew list?", "How does Holdsy decide who to ask?", "A crew member says they didn't get the email", "How do I add someone to my team?"];
+function helpMount() {
+  if (document.getElementById("helpbtn")) return;
+  var b = document.createElement("button"); b.id = "helpbtn"; b.type = "button"; b.setAttribute("aria-label", "Help"); b.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/><path d="M9.5 9.5a2.5 2.5 0 014.8.8c0 1.7-2.3 2.2-2.3 3.7M12 17h.01"/></svg><span>Help</span>';
+  var p = document.createElement("section"); p.id = "helppanel"; p.setAttribute("role", "dialog"); p.setAttribute("aria-label", "Holdsy help");
+  p.innerHTML = '<div class="hp-h"><span class="brand" style="padding:0;font-size:16px"><i style="width:24px;height:24px"></i>Holdsy help</span><span class="sp"></span><button type="button" class="btn btn-ghost btn-sm" data-help="new" title="Start again">New chat</button><button type="button" class="btn btn-ghost btn-sm" data-help="close" aria-label="Close">✕</button></div>' +
+    '<div class="hp-b" id="hpmsgs" aria-live="polite"></div>' +
+    '<form class="hp-f" id="hpform"><textarea id="hpin" rows="1" maxlength="1500" placeholder="Ask anything about using Holdsy…" aria-label="Your question"></textarea><button class="btn btn-sm" id="hpsend">Send</button></form>' +
+    '<div class="hp-x"><button type="button" class="link" data-help="team">Send this to the Holdsy team</button><span class="small muted" style="margin-left:auto">AI answers can be wrong</span></div>';
+  document.body.appendChild(b); document.body.appendChild(p);
+  b.addEventListener("click", function () { helpToggle(true); });
+  p.addEventListener("click", function (e) { var a = e.target.closest("[data-help]"); if (!a) return; var k = a.getAttribute("data-help");
+    if (k === "close") helpToggle(false); else if (k === "new") { H.msgs = []; saveHelp(); helpDraw(); } else if (k === "team") helpTeam(); else if (k === "ask") helpAsk(a.textContent); });
+  var inp = p.querySelector("#hpin");
+  inp.addEventListener("input", function () { inp.style.height = "auto"; inp.style.height = Math.min(120, inp.scrollHeight) + "px"; });
+  inp.addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); p.querySelector("#hpform").requestSubmit(); } });
+  p.querySelector("#hpform").addEventListener("submit", function (e) { e.preventDefault(); var v = inp.value.trim(); if (!v || H.busy) return; inp.value = ""; inp.style.height = "auto"; helpAsk(v); });
+  helpDraw();
+}
+function helpToggle(on) {
+  H.open = on; var p = document.getElementById("helppanel"); if (!p) return;
+  p.classList.toggle("on", on); document.getElementById("helpbtn").classList.toggle("hide", on);
+  if (on) { helpDraw(); setTimeout(function () { var i = document.getElementById("hpin"); if (i && window.innerWidth > 820) i.focus(); }, 50); }
+}
+function helpDraw() {
+  var box = document.getElementById("hpmsgs"); if (!box) return;
+  var fn = (S.member && S.member.name) ? first(S.member.name) : "";
+  box.innerHTML = '<div class="hm a">Hi' + (fn ? " " + esc(fn) : "") + ", I'm the Holdsy help assistant. Ask me how to do something, or tell me what's not working.</div>" +
+    (H.msgs.length ? "" : '<div class="hp-s">' + HELP_STARTERS.map(function (q) { return '<button type="button" data-help="ask">' + esc(q) + "</button>"; }).join("") + "</div>") +
+    H.msgs.map(function (m) { return '<div class="hm ' + (m.role === "user" ? "u" : "a") + (m.note ? " note" : "") + '">' + (m.role === "user" ? esc(m.content).replace(/\n/g, "<br>") : mdLite(m.content)) + "</div>"; }).join("") +
+    (H.busy ? '<div class="hm a typing"><i></i><i></i><i></i></div>' : "");
+  box.scrollTop = box.scrollHeight;
+  var s = document.getElementById("hpsend"); if (s) s.disabled = H.busy;
+}
+async function helpCall(body) {
+  var r = await sb.functions.invoke("holdsy-support", { body: Object.assign({ page: V.view, company_id: S.cid || null }, body) });
+  if (r.error) { var msg = ""; try { msg = (await r.error.context.json()).error || ""; } catch (e) { /* no body */ } throw new Error(msg || "network"); }
+  return r.data || {};
+}
+async function helpAsk(q) {
+  if (H.busy) return;
+  H.msgs.push({ role: "user", content: q }); H.busy = true; helpDraw();
+  try {
+    var d = await helpCall({ action: "chat", messages: H.msgs.filter(function (m) { return !m.note; }).map(function (m) { return { role: m.role, content: m.content }; }) });
+    H.msgs.push({ role: "assistant", content: d.reply || d.error || "Sorry, I couldn't answer that just now." });
+  } catch (e) {
+    H.msgs.push({ role: "assistant", content: "I couldn't connect just now. Check your internet and try again, or tap **Send this to the Holdsy team**.", note: true });
+  }
+  H.busy = false; saveHelp(); helpDraw();
+}
+async function helpTeam() {
+  if (H.busy) return;
+  var note = prompt("Anything to add for the Holdsy team? They'll see this conversation and reply to " + (S.user ? S.user.email : "your email") + ".", "");
+  if (note === null) return;
+  H.busy = true; helpDraw();
+  try {
+    var d = await helpCall({ action: "escalate", note: note, messages: H.msgs.filter(function (m) { return !m.note; }) });
+    H.msgs.push({ role: "assistant", content: d.emailed ? "Sent. The Holdsy team has this conversation and will reply to **" + S.user.email + "**, usually within a working day." : "Saved for the Holdsy team. They'll pick it up and reply to **" + S.user.email + "**. If it's urgent, email hello@mobbr.co.", note: true });
+  } catch (e) { H.msgs.push({ role: "assistant", content: "That didn't send. Please email **hello@mobbr.co** and we'll help.", note: true }); }
+  H.busy = false; saveHelp(); helpDraw();
+}
+
 /* ---------- boot + live refresh ---------- */
 var busy = false;
 async function refresh(full) {
@@ -708,6 +777,7 @@ async function boot() {
   if (!S.cid) { onboardView(); return; }
   await loadAll();
   route();
+  helpMount();
 }
 window.addEventListener("hashchange", route);
 setInterval(function () { if (document.visibilityState === "visible" && S.company && !$("#drawer.on")) refresh(); }, 20000);
