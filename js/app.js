@@ -461,7 +461,8 @@ function importForm(file) {
   openDrawer("Import crew",
     '<p class="muted" style="margin-top:0">Drop in the crew list you already use and Holdsy will add everyone for you. Excel, Google Sheets or Numbers (download as .xlsx or .csv), CSV, or contacts exported from your phone (.vcf).</p>' +
     '<label class="drop" id="idrop"><input type="file" id="ifile" accept=".xlsx,.xlsm,.xls,.ods,.numbers,.csv,.tsv,.txt,.vcf,text/csv,text/vcard"><b>Drop your file here</b><span class="small muted">or tap to choose one</span></label>' +
-    '<details style="margin:10px 0"><summary class="small" style="cursor:pointer;font-weight:700">Or paste from a spreadsheet</summary><textarea id="ipaste" style="min-height:120px;margin-top:8px" placeholder="Name, Email, Phone, Role, Town, Day rate&#10;Jess Hartley, jess@example.com, 07700 900123, DoP, Leeds, 650"></textarea></details>' +
+    '<div class="or"><span>or type them in</span></div><div id="igrid" class="igrid"></div><button type="button" class="btn btn-sm btn-line" id="iaddrow">+ Add another person</button>' +
+    '<details style="margin:12px 0 10px"><summary class="small" style="cursor:pointer;font-weight:700">Or paste from a spreadsheet</summary><textarea id="ipaste" style="min-height:120px;margin-top:8px" placeholder="Name, Email, Phone, Role, Town, Day rate&#10;Jess Hartley, jess@example.com, 07700 900123, DoP, Leeds, 650"></textarea></details>' +
     '<div id="iprev" class="small"></div><p class="err"></p>',
     '<button class="btn btn-line" data-close>Cancel</button><button class="btn" id="igo" disabled>Import</button>');
   var rows = [];
@@ -475,7 +476,7 @@ function importForm(file) {
     });
     rows = add;
     var box = $("#iprev");
-    if (!list.length) { box.innerHTML = '<p class="err" style="font-weight:400">Couldn\'t find any crew in ' + esc(src || "that") + '. Check it has a column of names or email addresses.</p>'; $("#igo").disabled = true; return; }
+    if (!list.length) { box.innerHTML = src ? '<p class="err" style="font-weight:400">Couldn\'t find any crew in ' + esc(src) + '. Check it has a column of names or email addresses.</p>' : ""; $("#igo").disabled = true; $("#igo").textContent = "Import"; return; }
     box.innerHTML = "<p style=\"margin:8px 0\"><b>" + add.length + " ready to add</b>" + (src ? " from " + esc(src) : "") + "</p>" +
       (add.length ? '<table class="tbl"><thead><tr><th>Name</th><th>Role</th><th class="hide-m">Town</th><th class="hide-m">Rate</th></tr></thead><tbody>' + add.slice(0, 8).map(function (r) { return "<tr><td><b>" + esc(r.name) + '</b><div class="small muted">' + esc(r.email) + "</div></td><td>" + esc(r.role || "") + '</td><td class="hide-m">' + esc(r.town || "") + '</td><td class="hide-m">' + esc(r.day_rate != null ? money(r.day_rate, cur()) : "") + "</td></tr>"; }).join("") + "</tbody></table>" + (add.length > 8 ? '<p class="small muted">…and ' + (add.length - 8) + " more.</p>" : "") : "") +
       (dup.length ? '<p class="small muted">' + dup.length + " already on your list (skipped): " + esc(dup.slice(0, 5).join(", ")) + (dup.length > 5 ? "…" : "") + "</p>" : "") +
@@ -492,6 +493,22 @@ function importForm(file) {
   ["dragleave", "drop"].forEach(function (ev) { d.addEventListener(ev, function (e) { e.preventDefault(); d.classList.remove("on"); }); });
   d.addEventListener("drop", function (e) { take(e.dataTransfer && e.dataTransfer.files[0]); });
   $("#ipaste").addEventListener("input", function () { show(parseCrew($("#ipaste").value), ""); });
+  // typed-in rows
+  var typed = [{}, {}, {}];
+  function drawGrid() {
+    $("#igrid").innerHTML = '<div class="ig-h"><span>Name</span><span>Email</span><span>Role</span><span>Day rate</span><span></span></div>' + typed.map(function (t, i) {
+      return '<div class="ig-r"><input data-ti="' + i + '" data-k="name" placeholder="Name" value="' + esc(t.name) + '" aria-label="Name"><input data-ti="' + i + '" data-k="email" type="email" placeholder="Email" value="' + esc(t.email) + '" aria-label="Email"><input data-ti="' + i + '" data-k="role" list="rolelist" placeholder="Role" value="' + esc(t.role) + '" aria-label="Role"><input data-ti="' + i + '" data-k="rate" type="number" min="0" placeholder="' + SYM[cur()] + '" value="' + esc(t.rate) + '" aria-label="Day rate"><button type="button" class="btn btn-ghost btn-sm" data-tdel="' + i + '" aria-label="Remove">✕</button></div>';
+    }).join("") + roleList();
+  }
+  function fromTyped() {
+    return typed.filter(function (t) { return (t.name || "").trim() || (t.email || "").trim(); }).map(function (t) {
+      return { name: (t.name || "").trim() || (t.email || "").split("@")[0], email: (t.email || "").trim().toLowerCase(), phone: null, role: (t.role || "").trim() || null, town: null, day_rate: t.rate === "" || t.rate == null ? null : Math.round(+t.rate), notes: null };
+    });
+  }
+  drawGrid();
+  $("#igrid").addEventListener("input", function (e) { var t = e.target; if (t.dataset.ti == null) return; typed[+t.dataset.ti][t.dataset.k] = t.value; show(fromTyped(), ""); });
+  $("#igrid").addEventListener("click", function (e) { var b = e.target.closest("[data-tdel]"); if (!b) return; typed.splice(+b.dataset.tdel, 1); if (!typed.length) typed.push({}); drawGrid(); show(fromTyped(), ""); });
+  $("#iaddrow").addEventListener("click", function () { typed.push({}); drawGrid(); var ins = document.querySelectorAll('#igrid [data-k="name"]'); ins[ins.length - 1].focus(); });
   if (file) take(file);
   $("#igo").addEventListener("click", async function (e) {
     await run(async function () {
