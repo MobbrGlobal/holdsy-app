@@ -29,12 +29,12 @@ function form() {
     inp("address", "Address", 'autocomplete="street-address"', true) + inp("postcode", "Postcode", 'autocomplete="postal-code"') + inp("dob", "Date of birth", 'type="date"') +
     sec("How you work", "So they can pay you the right way.") +
     sel("employment", "I work as", [["sole_trader", "Self-employed (sole trader)"], ["ltd", "Through my limited company"], ["paye", "PAYE (on their payroll)"]], d.employment) +
-    inp("utr", "UTR (if self-employed)", 'inputmode="numeric"') +
+    "<label>UTR (if self-employed)" + '<input name="utr" inputmode="numeric" autocomplete="off" placeholder="' + (d.utr_last3 ? "Saved, ends " + esc(d.utr_last3) + ". Leave blank to keep" : "10 digits") + '"></label>' +
     inp("company_name", "Company name (if Ltd)") + inp("company_number", "Company number") + inp("vat_number", "VAT number (if registered)") +
     "<label>National Insurance number" + '<input name="ni_number" autocomplete="off" placeholder="' + (d.ni_last3 ? "Saved, ends " + esc(d.ni_last3) + ". Leave blank to keep" : "e.g. QQ 12 34 56 C") + '"></label>' +
-    sec("Bank details", "For paying you. Saved account numbers are hidden; leave them blank to keep them.") +
+    sec("Bank details", "For paying you. These are stored encrypted. Saved details are hidden; leave them blank to keep them.") +
     inp("bank_name", "Bank") + inp("account_name", "Name on the account") +
-    "<label>Sort code" + '<input name="sort_code" inputmode="numeric" autocomplete="off" placeholder="' + (d.sort_code ? esc(d.sort_code.replace(/(\d\d)(\d\d)(\d\d)/, "$1-$2-$3")) : "12-34-56") + '" value=""></label>' +
+    "<label>Sort code" + '<input name="sort_code" inputmode="numeric" autocomplete="off" placeholder="' + (d.sort_last2 ? "Saved, ends " + esc(d.sort_last2) + ". Leave blank to keep" : d.sort_code ? esc(d.sort_code.replace(/(\d\d)(\d\d)(\d\d)/, "$1-$2-$3")) : "12-34-56") + '" value=""></label>' +
     "<label>Account number" + '<input name="account_number" inputmode="numeric" autocomplete="off" placeholder="' + (d.account_last4 ? "Saved, ends " + esc(d.account_last4) + ". Leave blank to keep" : "8 digits") + '"></label>' +
     sec("Emergency contact") +
     inp("emergency_name", "Name") + inp("emergency_relation", "Relationship") + inp("emergency_phone", "Phone", 'type="tel"') +

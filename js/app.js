@@ -76,7 +76,7 @@ async function loadAll() {
     sb.from("applications").select("*").eq("company_id", S.cid).order("created_at", { ascending: false }),
     sb.from("crew_unavailable").select("crew_id, day").eq("company_id", S.cid).gte("day", todayStr()).order("day"),
     sb.from("files").select("*").eq("company_id", S.cid).order("created_at", { ascending: false }),
-    sb.from("start_forms").select("*").eq("company_id", S.cid),
+    sb.from("start_forms").select("crew_id, company_id, data, insurance_provider, insurance_policy, insurance_expiry, insurance_file, rtw_type, rtw_expiry, rtw_file, rtw_checked_by, rtw_checked_at, declared, submitted_at, updated_at, ins_notice, rtw_notice").eq("company_id", S.cid),
     sb.from("templates").select("*").eq("company_id", S.cid).order("name"),
     sb.from("call_sheets").select("*").eq("company_id", S.cid),
     sb.from("call_sheet_recipients").select("*").eq("company_id", S.cid),
@@ -86,7 +86,9 @@ async function loadAll() {
   S.company = q(res[0]); S.crew = q(res[1]); S.jobs = q(res[2]); S.roles = q(res[3]); S.asks = q(res[4]); S.activity = q(res[5]); S.members = q(res[6]);
   S.clients = res[7].error ? [] : res[7].data; S.enquiries = res[8].error ? [] : res[8].data; S.quotes = res[9].error ? [] : res[9].data; S.posts = res[10].error ? [] : res[10].data; S.apps = res[11].error ? [] : res[11].data; S.off = res[12] && !res[12].error ? res[12].data || [] : [];
   var opt = function (i) { return res[i] && !res[i].error ? res[i].data || [] : []; };
-  S.files = opt(13); S.forms = opt(14); S.templates = opt(15); S.sheets = opt(16); S.recips = opt(17); S.memos = opt(18); S.invoices = opt(19);
+  S.files = opt(13); S.forms = opt(14);
+  // Bank, NI and UTR are encrypted in the database; only this company's signed-in team can get them back.
+  if (S.forms.length) { try { var sec = await sb.rpc("start_form_secrets", { p_company: S.cid }); (sec.data || []).forEach(function (x) { var f = S.forms.find(function (y) { return y.crew_id === x.crew_id; }); if (f) { var cp = Object.assign({}, x); delete cp.crew_id; f.data = Object.assign({}, f.data || {}, cp); } }); } catch (e) { /* older database: details are already in data */ } } S.templates = opt(15); S.sheets = opt(16); S.recips = opt(17); S.memos = opt(18); S.invoices = opt(19);
   S.member = S.members.find(function (m) { return m.user_id === S.user.id; }) || null;
   S.invites = isOwner() ? q(await sb.from("invites").select("*").eq("company_id", S.cid).is("accepted_at", null).order("created_at", { ascending: false })) : [];
 }
@@ -1265,9 +1267,9 @@ function formView(c) {
   var row = function (k, v, secret) { return v ? "<dt>" + esc(k) + "</dt><dd>" + (secret ? '<span class="secret" data-reveal title="Click to show">' + esc(v) + "</span>" : esc(v)) + "</dd>" : ""; };
   var ins = fl(f.insurance_file), rtw = fl(f.rtw_file);
   openDrawer("Start form: " + c.name,
-    '<p class="small muted" style="margin-top:0">Sent ' + esc(ago(f.submitted_at)) + '. Bank and NI details are blurred until you click them.</p><dl class="kv">' +
+    '<p class="small muted" style="margin-top:0">Sent ' + esc(ago(f.submitted_at)) + '. Bank, NI and UTR details are stored encrypted and blurred until you click them.</p><dl class="kv">' +
     row("Legal name", d.legal_name) + row("Mobile", d.phone) + row("Email", d.email) + row("Address", [d.address, d.postcode].filter(Boolean).join(", ")) + row("Date of birth", d.dob ? dates(d.dob) : "") +
-    row("Works as", EMP_LABEL[d.employment]) + row("UTR", d.utr) + row("Company", [d.company_name, d.company_number].filter(Boolean).join(" · ")) + row("VAT", d.vat_number) + row("NI number", d.ni_number, true) +
+    row("Works as", EMP_LABEL[d.employment]) + row("UTR", d.utr, true) + row("Company", [d.company_name, d.company_number].filter(Boolean).join(" · ")) + row("VAT", d.vat_number) + row("NI number", d.ni_number, true) +
     row("Bank", d.bank_name) + row("Account name", d.account_name) + row("Sort code", d.sort_code ? d.sort_code.replace(/(\d\d)(\d\d)(\d\d)/, "$1-$2-$3") : "", true) + row("Account number", d.account_number, true) +
     row("Emergency contact", [d.emergency_name, d.emergency_relation, d.emergency_phone].filter(Boolean).join(" · ")) +
     row("Insurance", [f.insurance_provider, f.insurance_policy, f.insurance_expiry ? "expires " + dates(f.insurance_expiry) : ""].filter(Boolean).join(" · ")) +
