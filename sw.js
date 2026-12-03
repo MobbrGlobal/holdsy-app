@@ -1,7 +1,7 @@
 // Holdsy service worker: makes the team app installable, shows an offline screen, and shows push notifications.
 // It deliberately caches almost nothing. Holdsy's data is live, and crew pages (reply, start form, invoice...) hold
 // private links, so those requests are never touched here: the browser handles them as normal.
-var VERSION = "holdsy-sw-1";
+var VERSION = "holdsy-sw-2";
 var SHELL = ["/offline.html", "/icons/icon-192.png", "/icons/badge-96.png", "/favicon.svg"];
 
 self.addEventListener("install", function (e) {
