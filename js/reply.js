@@ -36,7 +36,7 @@ function form() {
     '<div id="pick" style="display:grid;gap:8px"><button class="btn" data-a="yes">Yes, book me</button><button class="btn btn-line" data-a="maybe">Maybe, I\'ve got a question</button><button class="btn btn-ghost" data-a="no">Sorry, I can\'t</button></div>' +
     '<form id="mf" hidden style="margin-top:12px"><label>Message for them<textarea name="note" maxlength="1000" placeholder="e.g. Free Monday to Wednesday, not Thursday"></textarea></label>' +
     '<label>Your day rate (if different)<input name="rate" type="number" min="0" step="1" inputmode="numeric"></label><p class="err"></p><button class="btn" style="width:100%">Send</button></form>' +
-    '<p class="err" id="perr"></p><p class="small muted" style="margin-top:16px">Sent by Holdsy for ' + esc(a.company_name) + ". Your answer goes straight to them.</p>";
+    '<p class="err" id="perr"></p><p class="small muted" style="margin-top:16px">Sent by Holdsy for ' + esc(a.company_name) + ". Your answer goes straight to them. <a class=\"link\" href=\"/privacy.html\">Privacy</a></p>";
   box.querySelector("#pick").addEventListener("click", function (e) {
     var b = e.target.closest("[data-a]"); if (!b) return;
     if (b.dataset.a === "maybe") { box.querySelector("#mf").hidden = false; box.querySelector("#mf textarea").focus(); return; }
