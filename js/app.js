@@ -3,7 +3,7 @@
 import { sb, esc, money, dates, first, initials, ago, friendly } from "/js/sb.js";
 
 var S = { user: null, member: null, companies: [], cid: "", company: null, crew: [], jobs: [], roles: [], asks: [], activity: [], members: [], invites: [] };
-var V = { view: "today", id: "", crewQ: "", jobsF: "active" };
+var V = { view: "today", id: "", crewQ: "", jobsF: "active", period: "3m" };
 var app = document.getElementById("app");
 var ICON = {
   today: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg>',
@@ -216,7 +216,86 @@ function viewToday(page, title, acts) {
     '<section class="card"><div class="card-h"><h2>Jobs asking now</h2></div><div class="card-b">' +
     (live.length ? '<ul class="rows">' + live.map(function (j) { var st = jobStats(j); return '<li style="cursor:pointer" data-go="job/' + esc(j.id) + '"><div class="grow"><div class="t">' + esc(j.title) + '</div><div class="small muted">' + esc(dates(j.start_date, j.end_date)) + (j.location ? " · " + esc(j.location) : "") + '</div><div class="bar" style="margin-top:6px"><i style="width:' + st.pct + '%"></i></div></div><span class="small muted">' + st.booked + "/" + st.need + " booked</span></li>"; }).join("") + "</ul>"
       : '<div class="empty">No jobs asking crew right now. <button class="link" data-act="new-job">Add a job</button></div>') + "</div></section></div>" +
-    '<section class="card"><div class="card-h"><h2>What Holdsy\'s done</h2></div><div class="card-b">' + activityHTML(S.activity.slice(0, 25)) + "</div></section></div>";
+    '<section class="card"><div class="card-h"><h2>What Holdsy\'s done</h2></div><div class="card-b">' + activityHTML(S.activity.slice(0, 25)) + "</div></section></div>" +
+    (fresh ? "" : overviewHTML());
+}
+
+/* ---------- at a glance: charts ---------- */
+var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+function ymd(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+function monthKey(s) { return s ? String(s).slice(0, 7) : ""; }
+function periodRange() {
+  var n = new Date(), y = n.getFullYear(), m = n.getMonth();
+  if (V.period === "year") return { from: y + "-01-01", to: y + "-12-31", label: "this year" };
+  if (V.period === "3m") return { from: ymd(new Date(y, m - 2, 1)), to: ymd(new Date(y, m + 1, 0)), label: "in the last 3 months" };
+  return { from: ymd(new Date(y, m, 1)), to: ymd(new Date(y, m + 1, 0)), label: "this month" };
+}
+function barMonths() {
+  var n = new Date(), out = [], start, count;
+  if (V.period === "year") { start = new Date(n.getFullYear(), 0, 1); count = 12; } else { start = new Date(n.getFullYear(), n.getMonth() - 2, 1); count = 6; }
+  for (var i = 0; i < count; i++) { var d = new Date(start.getFullYear(), start.getMonth() + i, 1); out.push({ key: ymd(d).slice(0, 7), label: MON[d.getMonth()], now: d.getMonth() === n.getMonth() && d.getFullYear() === n.getFullYear() }); }
+  return out;
+}
+function jobDays(j) { if (!j.start_date) return 1; var a = new Date(j.start_date), b = new Date(j.end_date || j.start_date); return Math.max(1, Math.round((b - a) / 864e5) + 1); }
+function askRate(a) { var r = byId(S.roles, a.role_id) || {}; return a.agreed_rate != null ? +a.agreed_rate : (r.day_rate != null ? +r.day_rate : 0); }
+function inRange(s, rg) { return s && s >= rg.from && s <= rg.to; }
+function dur(ms) { var h = ms / 36e5; return h < 1 ? Math.max(1, Math.round(ms / 6e4)) + " min" : h < 48 ? Math.round(h) + " hr" + (Math.round(h) === 1 ? "" : "s") : (h / 24).toFixed(1).replace(/\.0$/, "") + " days"; }
+function donutSVG(parts, centre, sub) {
+  var tot = parts.reduce(function (n, p) { return n + p.v; }, 0), R = 52, C = 2 * Math.PI * R, off = 0;
+  var arcs = tot ? parts.filter(function (p) { return p.v; }).map(function (p) { var len = p.v / tot * C, el = '<circle r="' + R + '" cx="70" cy="70" fill="none" stroke="' + p.c + '" stroke-width="20" stroke-dasharray="' + len.toFixed(2) + " " + (C - len).toFixed(2) + '" stroke-dashoffset="' + (-off).toFixed(2) + '" transform="rotate(-90 70 70)"><title>' + esc(p.l) + ": " + p.v + "</title></circle>"; off += len; return el; }).join("") : '<circle r="' + R + '" cx="70" cy="70" fill="none" stroke="#ECEBE6" stroke-width="20"/>';
+  return '<svg viewBox="0 0 140 140" class="donut" role="img" aria-label="' + esc(sub) + '">' + arcs + '<text x="70" y="68" text-anchor="middle" class="dn-n">' + esc(centre) + '</text><text x="70" y="86" text-anchor="middle" class="dn-s">' + esc(sub) + "</text></svg>";
+}
+function barsSVG(months, vals, fmt, colour) {
+  var W = 320, H = 150, pad = 18, n = months.length, bw = (W - 8) / n, max = Math.max.apply(null, vals.concat([1]));
+  return '<svg viewBox="0 0 ' + W + " " + H + '" class="bars" role="img">' + months.map(function (m, i) {
+    var v = vals[i], h = v ? Math.max(3, (H - pad * 2 - 4) * v / max) : 0, x = 4 + i * bw + bw * .18, w = bw * .64, y = H - pad - h;
+    return '<g><rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="4" fill="' + (m.now ? colour : colour + "B3") + '"><title>' + m.label + ": " + esc(fmt(v)) + '</title></rect>' +
+      (v ? '<text x="' + (x + w / 2).toFixed(1) + '" y="' + (y - 4).toFixed(1) + '" text-anchor="middle" class="bv">' + esc(fmt(v)) + "</text>" : "") +
+      '<text x="' + (x + w / 2).toFixed(1) + '" y="' + (H - 4) + '" text-anchor="middle" class="bl' + (m.now ? " now" : "") + '">' + m.label + "</text></g>";
+  }).join("") + '<line x1="4" x2="' + (W - 4) + '" y1="' + (H - pad) + '" y2="' + (H - pad) + '" stroke="#E6E6E0"/></svg>';
+}
+function shortMoney(n) { var c = SYM[cur()] || "£"; return n >= 10000 ? c + Math.round(n / 1000) + "k" : n >= 1000 ? c + (n / 1000).toFixed(1).replace(/\.0$/, "") + "k" : c + Math.round(n); }
+function overviewHTML() {
+  var today = ymd(new Date()), rg = periodRange();
+  var active = S.jobs.filter(function (j) { return j.status !== "cancelled"; });
+  // donut: where crew stand on upcoming jobs
+  var up = active.filter(function (j) { return j.status !== "done" && (!j.start_date || (j.end_date || j.start_date) >= today); });
+  var D = { booked: 0, waiting: 0, maybe: 0, toask: 0, none: 0 };
+  up.forEach(function (j) { S.roles.filter(function (r) { return r.job_id === j.id; }).forEach(function (r) {
+    var st = roleStats(r), need = r.positions, b = Math.min(st.booked, need), left = need - b, w = Math.min(st.asked, left); left -= w; var m = Math.min(st.maybe, left); left -= m; var qd = Math.min(st.queued, left); left -= qd;
+    D.booked += b; D.waiting += w; D.maybe += m; D.toask += qd; D.none += left; }); });
+  var parts = [{ l: "Booked", v: D.booked, c: "#1C3019" }, { l: "Waiting on a reply", v: D.waiting, c: "#FFB27A" }, { l: "Said maybe", v: D.maybe, c: "#2BFF9E" }, { l: "Still to ask", v: D.toask, c: "#C9C9C2" }, { l: "Nobody left to ask", v: D.none, c: "#C23A00" }];
+  var totSlots = parts.reduce(function (n, p) { return n + p.v; }, 0);
+  // monthly bars
+  var months = barMonths(), jobsPer = months.map(function (m) { return active.filter(function (j) { return monthKey(j.start_date) === m.key; }).length; });
+  var conf = S.asks.filter(function (a) { return a.status === "confirmed"; });
+  var spendPer = months.map(function (m) { return conf.reduce(function (n, a) { var j = byId(S.jobs, a.job_id); return j && j.status !== "cancelled" && monthKey(j.start_date) === m.key ? n + askRate(a) * jobDays(j) : n; }, 0); });
+  // period numbers
+  var pj = active.filter(function (j) { return inRange(j.start_date, rg); }), pjIds = pj.map(function (j) { return j.id; });
+  var pRoles = S.roles.filter(function (r) { return pjIds.indexOf(r.job_id) > -1; });
+  var need = pRoles.reduce(function (n, r) { return n + r.positions; }, 0), got = pRoles.reduce(function (n, r) { return n + Math.min(r.positions, roleStats(r).booked); }, 0);
+  var pAsks = S.asks.filter(function (a) { return pjIds.indexOf(a.job_id) > -1; });
+  var askedEver = pAsks.filter(function (a) { return a.asked_at; }), replied = askedEver.filter(function (a) { return ["confirmed", "declined", "maybe"].indexOf(a.status) > -1 || (a.status === "released" && a.replied_at); });
+  var yesT = pAsks.filter(function (a) { return a.status === "confirmed" && a.asked_at && a.replied_at; }).map(function (a) { return new Date(a.replied_at) - new Date(a.asked_at); }).sort(function (a, b) { return a - b; });
+  var med = yesT.length ? yesT[Math.floor(yesT.length / 2)] : null;
+  var spend = pAsks.filter(function (a) { return a.status === "confirmed"; }).reduce(function (n, a) { return n + askRate(a) * jobDays(byId(S.jobs, a.job_id) || {}); }, 0);
+  // top crew + hardest roles
+  var tc = {}; pAsks.filter(function (a) { return a.status === "confirmed"; }).forEach(function (a) { tc[a.crew_id] = (tc[a.crew_id] || 0) + 1; });
+  var top = Object.keys(tc).map(function (k) { return { c: byId(S.crew, k) || { name: "Removed crew" }, n: tc[k] }; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 5);
+  var hr = {}; pAsks.forEach(function (a) { var r = byId(S.roles, a.role_id); if (!r) return; var k = r.title.trim().toLowerCase(); hr[k] = hr[k] || { t: r.title, no: 0, asked: 0 }; if (a.asked_at) hr[k].asked++; if (a.status === "declined" || a.status === "no_reply") hr[k].no++; });
+  var hard = Object.keys(hr).map(function (k) { return hr[k]; }).filter(function (x) { return x.no; }).sort(function (a, b) { return b.no - a.no || b.asked - a.asked; }).slice(0, 4);
+  var period = '<div class="tabs" style="margin:0;border:0">' + [["month", "This month"], ["3m", "3 months"], ["year", "This year"]].map(function (p) { return '<button data-act="ov-period" data-p="' + p[0] + '" aria-selected="' + (V.period === p[0]) + '">' + p[1] + "</button>"; }).join("") + "</div>";
+  var maxTop = top.length ? top[0].n : 1;
+  return '<div class="ov-head"><h2>At a glance</h2>' + period + "</div>" +
+    '<div class="stats ov-stats"><div class="stat"><b>' + pj.length + "</b><span>Jobs " + esc(rg.label) + '</span></div><div class="stat"><b>' + (need ? Math.round(got / need * 100) + "%" : "–") + "</b><span>Roles filled (" + got + " of " + need + ')</span></div><div class="stat"><b>' + (med != null ? dur(med) : "–") + '</b><span>Typical time to a yes</span></div><div class="stat"><b>' + (askedEver.length ? Math.round(replied.length / askedEver.length * 100) + "%" : "–") + '</b><span>Crew who replied</span></div><div class="stat"><b>' + esc(shortMoney(spend)) + "</b><span>Crew booked " + esc(rg.label) + "</span></div></div>" +
+    '<div class="ov-grid">' +
+    '<section class="card"><div class="card-h"><h2>Crew on upcoming jobs</h2></div><div class="card-b ov-donut">' + donutSVG(parts, totSlots ? Math.round(D.booked / totSlots * 100) + "%" : "–", totSlots ? "booked" : "no jobs yet") +
+      '<ul class="legend">' + parts.map(function (p) { return '<li><i style="background:' + p.c + '"></i>' + esc(p.l) + "<b>" + p.v + "</b></li>"; }).join("") + "</ul></div></section>" +
+    '<section class="card"><div class="card-h"><h2>Jobs by month</h2></div><div class="card-b">' + barsSVG(months, jobsPer, function (v) { return String(v); }, "#1C3019") + "</div></section>" +
+    '<section class="card"><div class="card-h"><h2>Crew spend by month</h2></div><div class="card-b">' + barsSVG(months, spendPer, shortMoney, "#2BB673") + '<p class="small muted" style="margin:6px 0 0">Booked day rates × days on each job.</p></div></section>' +
+    '<section class="card"><div class="card-h"><h2>Most booked</h2></div><div class="card-b">' + (top.length ? '<ul class="hbars">' + top.map(function (t) { return '<li><span class="grow">' + esc(t.c.name) + '<span class="small muted"> ' + esc(t.c.role || "") + '</span></span><span class="hb"><i style="width:' + Math.round(t.n / maxTop * 100) + '%"></i></span><b>' + t.n + "</b></li>"; }).join("") + "</ul>" : '<p class="small muted">No bookings ' + esc(rg.label) + " yet.</p>") +
+      '<div style="font-weight:700;margin:14px 0 6px">Hardest to fill</div>' + (hard.length ? '<ul class="rows">' + hard.map(function (h) { return '<li style="padding:6px 0"><span class="grow">' + esc(h.t) + '</span><span class="small muted">' + h.no + " of " + h.asked + " asked said no or didn't reply</span></li>"; }).join("") + "</ul>" : '<p class="small muted">Nothing tricky ' + esc(rg.label) + ".</p>") + "</div></section>" +
+    "</div>";
 }
 function maybeRow(a) {
   var c = byId(S.crew, a.crew_id) || {}, r = byId(S.roles, a.role_id) || {}, j = byId(S.jobs, a.job_id) || {};
@@ -582,6 +661,7 @@ document.addEventListener("click", async function (e) {
     if (a === "signout") { await sb.auth.signOut(); location.href = "/app.html"; }
     else if (a === "new-job") jobForm();
     else if (a === "edit-job") jobForm(byId(S.jobs, id));
+    else if (a === "ov-period") { V.period = b.getAttribute("data-p"); render(); }
     else if (a === "jobs-f") { V.jobsF = b.getAttribute("data-f"); render(); }
     else if (a === "del-job") { var jj = byId(S.jobs, id); if (!confirm("Delete \"" + jj.title + "\" and everything on it? Crew won't be told.")) return; await run(async function () { q(await sb.from("jobs").delete().eq("id", id)); closeDrawer(); go("jobs"); await refresh(); toast("Job deleted"); }, b); }
     else if (a === "start-job") { if (!confirm("Start asking crew? Holdsy will email the first person on each role's list now.")) return; await run(async function () { q(await sb.rpc("start_job", { p_job: id })); await refresh(); toast("Live. Holdsy will start asking within a minute."); }, b); }
