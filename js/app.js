@@ -316,19 +316,33 @@ function jobDays(j) { if (!j.start_date) return 1; var a = new Date(j.start_date
 function askRate(a) { var r = byId(S.roles, a.role_id) || {}; return a.agreed_rate != null ? +a.agreed_rate : (r.day_rate != null ? +r.day_rate : 0); }
 function inRange(s, rg) { return s && s >= rg.from && s <= rg.to; }
 function dur(ms) { var h = ms / 36e5; return h < 1 ? Math.max(1, Math.round(ms / 6e4)) + " min" : h < 48 ? Math.round(h) + " hr" + (Math.round(h) === 1 ? "" : "s") : (h / 24).toFixed(1).replace(/\.0$/, "") + " days"; }
+// Chart colours: validated for colour-blind separation (dataviz checks). Legends always show labels and numbers.
+var CH = { blue: "#257DE0", orange: "#F47230", aqua: "#00B894", yellow: "#F2A600", pink: "#EE7FAC", green: "#1F9D63", violet: "#6A4CE2", red: "#EC4647", grey: "#C9C9C2", grey2: "#9C9C95" };
 function donutSVG(parts, centre, sub) {
-  var tot = parts.reduce(function (n, p) { return n + p.v; }, 0), R = 52, C = 2 * Math.PI * R, off = 0;
-  var arcs = tot ? parts.filter(function (p) { return p.v; }).map(function (p) { var len = p.v / tot * C, el = '<circle r="' + R + '" cx="70" cy="70" fill="none" stroke="' + p.c + '" stroke-width="20" stroke-dasharray="' + len.toFixed(2) + " " + (C - len).toFixed(2) + '" stroke-dashoffset="' + (-off).toFixed(2) + '" transform="rotate(-90 70 70)"><title>' + esc(p.l) + ": " + p.v + "</title></circle>"; off += len; return el; }).join("") : '<circle r="' + R + '" cx="70" cy="70" fill="none" stroke="#ECEBE6" stroke-width="20"/>';
-  return '<svg viewBox="0 0 140 140" class="donut" role="img" aria-label="' + esc(sub) + '">' + arcs + '<text x="70" y="68" text-anchor="middle" class="dn-n">' + esc(centre) + '</text><text x="70" y="86" text-anchor="middle" class="dn-s">' + esc(sub) + "</text></svg>";
+  var tot = parts.reduce(function (n, p) { return n + p.v; }, 0), R = 78, SW = 30, C = 2 * Math.PI * R, off = 0, live = parts.filter(function (p) { return p.v; });
+  var gap = live.length > 1 ? 3 : 0;
+  var arcs = tot ? live.map(function (p) {
+    var len = p.v / tot * C, d = Math.max(len - gap, 0.5);
+    var el = '<circle class="seg" r="' + R + '" cx="100" cy="100" fill="none" stroke="' + p.c + '" stroke-width="' + SW + '" stroke-dasharray="' + d.toFixed(2) + " " + (C - d).toFixed(2) + '" stroke-dashoffset="' + (-off).toFixed(2) + '" transform="rotate(-90 100 100)"><title>' + esc(p.l) + ": " + p.v + " (" + Math.round(p.v / tot * 100) + "%)</title></circle>";
+    off += len; return el;
+  }).join("") : '<circle r="' + R + '" cx="100" cy="100" fill="none" stroke="#EFEFEA" stroke-width="' + SW + '"/>';
+  return '<svg viewBox="0 0 200 200" class="donut" role="img" aria-label="' + esc(sub + ": " + parts.map(function (p) { return p.l + " " + p.v; }).join(", ")) + '">' + arcs + '<text x="100" y="98" text-anchor="middle" class="dn-n">' + esc(centre) + '</text><text x="100" y="122" text-anchor="middle" class="dn-s">' + esc(sub) + "</text></svg>";
+}
+function legendHTML(parts) {
+  var tot = parts.reduce(function (n, p) { return n + p.v; }, 0);
+  return '<ul class="legend">' + parts.map(function (p) { return '<li' + (p.v ? "" : ' class="zero"') + '><i style="background:' + p.c + '"></i><span class="grow">' + esc(p.l) + "</span><b>" + p.v + '</b><span class="pc">' + (tot ? Math.round(p.v / tot * 100) + "%" : "") + "</span></li>"; }).join("") + "</ul>";
 }
 function barsSVG(months, vals, fmt, colour) {
-  var W = 320, H = 150, pad = 18, n = months.length, bw = (W - 8) / n, max = Math.max.apply(null, vals.concat([1]));
-  return '<svg viewBox="0 0 ' + W + " " + H + '" class="bars" role="img">' + months.map(function (m, i) {
-    var v = vals[i], h = v ? Math.max(3, (H - pad * 2 - 4) * v / max) : 0, x = 4 + i * bw + bw * .18, w = bw * .64, y = H - pad - h;
-    return '<g><rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="4" fill="' + (m.now ? colour : colour + "B3") + '"><title>' + m.label + ": " + esc(fmt(v)) + '</title></rect>' +
-      (v ? '<text x="' + (x + w / 2).toFixed(1) + '" y="' + (y - 4).toFixed(1) + '" text-anchor="middle" class="bv">' + esc(fmt(v)) + "</text>" : "") +
-      '<text x="' + (x + w / 2).toFixed(1) + '" y="' + (H - 4) + '" text-anchor="middle" class="bl' + (m.now ? " now" : "") + '">' + m.label + "</text></g>";
-  }).join("") + '<line x1="4" x2="' + (W - 4) + '" y1="' + (H - pad) + '" y2="' + (H - pad) + '" stroke="#E6E6E0"/></svg>';
+  var W = 560, H = 240, top = 26, bot = 28, n = months.length, bw = (W - 8) / n, max = Math.max.apply(null, vals.concat([1])), ph = H - top - bot;
+  var nice = function (m) { var p = Math.pow(10, Math.floor(Math.log10(m))), f = m / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; }, cap = nice(max);
+  var grid = [0.5, 1].map(function (f) { var y = top + ph - ph * f; return '<line x1="4" x2="' + (W - 4) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '" class="gl"/>'; }).join("");
+  return '<svg viewBox="0 0 ' + W + " " + H + '" class="bars" role="img">' + grid + months.map(function (m, i) {
+    var v = vals[i], h = v ? Math.max(4, ph * v / cap) : 0, w = Math.min(46, bw * 0.62), x = 4 + i * bw + (bw - w) / 2, y = top + ph - h, r = Math.min(6, h / 2, w / 2);
+    var bar = v ? '<path d="M' + x.toFixed(1) + "," + (top + ph) + "V" + (y + r).toFixed(1) + "q0,-" + r + " " + r + ",-" + r + "H" + (x + w - r).toFixed(1) + "q" + r + ",0 " + r + "," + r + "V" + (top + ph) + 'Z" fill="' + colour + '"' + (m.now ? "" : ' fill-opacity=".55"') + "><title>" + m.label + ": " + esc(fmt(v)) + "</title></path>" : "";
+    return '<g class="bg"><rect x="' + (4 + i * bw).toFixed(1) + '" y="' + top + '" width="' + bw.toFixed(1) + '" height="' + ph + '" fill="transparent"><title>' + m.label + ": " + esc(fmt(v)) + "</title></rect>" + bar +
+      (v ? '<text x="' + (x + w / 2).toFixed(1) + '" y="' + (y - 7).toFixed(1) + '" text-anchor="middle" class="bv">' + esc(fmt(v)) + "</text>" : "") +
+      '<text x="' + (x + w / 2).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" class="bl' + (m.now ? " now" : "") + '">' + m.label + "</text></g>";
+  }).join("") + '<line x1="4" x2="' + (W - 4) + '" y1="' + (top + ph) + '" y2="' + (top + ph) + '" stroke="#D9D9D2"/></svg>';
 }
 function shortMoney(n) { var c = SYM[cur()] || "£"; return n >= 10000 ? c + Math.round(n / 1000) + "k" : n >= 1000 ? c + (n / 1000).toFixed(1).replace(/\.0$/, "") + "k" : c + Math.round(n); }
 function overviewHTML() {
@@ -340,7 +354,7 @@ function overviewHTML() {
   up.forEach(function (j) { S.roles.filter(function (r) { return r.job_id === j.id; }).forEach(function (r) {
     var st = roleStats(r), need = r.positions, b = Math.min(st.booked, need), left = need - b, w = Math.min(st.asked, left); left -= w; var m = Math.min(st.maybe, left); left -= m; var qd = Math.min(st.queued, left); left -= qd;
     D.booked += b; D.waiting += w; D.maybe += m; D.toask += qd; D.none += left; }); });
-  var parts = [{ l: "Booked", v: D.booked, c: "#1C3019" }, { l: "Waiting on a reply", v: D.waiting, c: "#FFB27A" }, { l: "Said maybe", v: D.maybe, c: "#2BFF9E" }, { l: "Still to ask", v: D.toask, c: "#C9C9C2" }, { l: "Nobody left to ask", v: D.none, c: "#C23A00" }];
+  var parts = [{ l: "Booked", v: D.booked, c: CH.green }, { l: "Waiting on a reply", v: D.waiting, c: CH.yellow }, { l: "Said maybe", v: D.maybe, c: CH.violet }, { l: "Still to ask", v: D.toask, c: CH.grey }, { l: "Nobody left to ask", v: D.none, c: CH.red }];
   var totSlots = parts.reduce(function (n, p) { return n + p.v; }, 0);
   // monthly bars
   var months = barMonths(), jobsPer = months.map(function (m) { return active.filter(function (j) { return monthKey(j.start_date) === m.key; }).length; });
@@ -365,10 +379,9 @@ function overviewHTML() {
   return '<div class="ov-head"><h2>At a glance</h2>' + period + "</div>" +
     '<div class="stats ov-stats"><div class="stat"><b>' + pj.length + "</b><span>Jobs " + esc(rg.label) + '</span></div><div class="stat"><b>' + (need ? Math.round(got / need * 100) + "%" : "–") + "</b><span>Roles filled (" + got + " of " + need + ')</span></div><div class="stat"><b>' + (med != null ? dur(med) : "–") + '</b><span>Typical time to a yes</span></div><div class="stat"><b>' + (askedEver.length ? Math.round(replied.length / askedEver.length * 100) + "%" : "–") + '</b><span>Crew who replied</span></div><div class="stat"><b>' + esc(shortMoney(spend)) + "</b><span>Crew booked " + esc(rg.label) + "</span></div></div>" +
     '<div class="ov-grid">' +
-    '<section class="card"><div class="card-h"><h2>Crew on upcoming jobs</h2></div><div class="card-b ov-donut">' + donutSVG(parts, totSlots ? Math.round(D.booked / totSlots * 100) + "%" : "–", totSlots ? "booked" : "no jobs yet") +
-      '<ul class="legend">' + parts.map(function (p) { return '<li><i style="background:' + p.c + '"></i>' + esc(p.l) + "<b>" + p.v + "</b></li>"; }).join("") + "</ul></div></section>" +
-    '<section class="card"><div class="card-h"><h2>Jobs by month</h2></div><div class="card-b">' + barsSVG(months, jobsPer, function (v) { return String(v); }, "#1C3019") + (jobsPer.some(Boolean) ? "" : '<p class="small muted" style="margin:6px 0 0">Your jobs will show here by month. <button class="link" data-act="new-job">Add a job</button></p>') + "</div></section>" +
-    '<section class="card"><div class="card-h"><h2>Crew spend by month</h2></div><div class="card-b">' + barsSVG(months, spendPer, shortMoney, "#2BB673") + '<p class="small muted" style="margin:6px 0 0">' + (spendPer.some(Boolean) ? "Booked day rates × days on each job." : "What you spend on crew, once people are booked through Holdsy.") + '</p></div></section>' +
+    '<section class="card"><div class="card-h"><h2>Crew on upcoming jobs</h2></div><div class="card-b ov-donut">' + donutSVG(parts, totSlots ? Math.round(D.booked / totSlots * 100) + "%" : "–", totSlots ? "booked" : "no jobs yet") + legendHTML(parts) + "</div></section>" +
+    '<section class="card"><div class="card-h"><h2>Jobs by month</h2></div><div class="card-b">' + barsSVG(months, jobsPer, function (v) { return String(v); }, CH.blue) + (jobsPer.some(Boolean) ? "" : '<p class="small muted" style="margin:6px 0 0">Your jobs will show here by month. <button class="link" data-act="new-job">Add a job</button></p>') + "</div></section>" +
+    '<section class="card"><div class="card-h"><h2>Crew spend by month</h2></div><div class="card-b">' + barsSVG(months, spendPer, shortMoney, CH.aqua) + '<p class="small muted" style="margin:6px 0 0">' + (spendPer.some(Boolean) ? "Booked day rates × days on each job." : "What you spend on crew, once people are booked through Holdsy.") + '</p></div></section>' +
     '<section class="card"><div class="card-h"><h2>Most booked</h2></div><div class="card-b">' + (top.length ? '<ul class="hbars">' + top.map(function (t) { return '<li><span class="grow">' + esc(t.c.name) + '<span class="small muted"> ' + esc(t.c.role || "") + '</span></span><span class="hb"><i style="width:' + Math.round(t.n / maxTop * 100) + '%"></i></span><b>' + t.n + "</b></li>"; }).join("") + "</ul>" : '<p class="small muted">No bookings ' + esc(rg.label) + " yet.</p>") +
       '<div style="font-weight:700;margin:14px 0 6px">Hardest to fill</div>' + (hard.length ? '<ul class="rows">' + hard.map(function (h) { return '<li style="padding:6px 0"><span class="grow">' + esc(h.t) + '</span><span class="small muted">' + h.no + " of " + h.asked + " asked said no or didn't reply</span></li>"; }).join("") + "</ul>" : '<p class="small muted">Nothing tricky ' + esc(rg.label) + ".</p>") + "</div></section>" +
     "</div>";
@@ -857,7 +870,7 @@ async function appAdd(x, ask) {
 
 /* ---------- clients: enquiries, clients, quotes, portal ---------- */
 var SOURCES = ["Instagram", "Facebook", "TikTok", "LinkedIn", "Google", "Word of mouth", "Returning client", "Recommended by crew", "Event or festival", "Other", "Not asked"];
-var SRC_COL = { Instagram: "#E1306C", Facebook: "#1877F2", TikTok: "#101010", LinkedIn: "#0A66C2", Google: "#F4B400", "Word of mouth": "#1C3019", "Returning client": "#2BB673", "Recommended by crew": "#2BFF9E", "Event or festival": "#FFB27A", Other: "#8E8E86", "Not asked": "#D6D6CF" };
+var SRC_COL = { Instagram: "#EE7FAC", Facebook: "#257DE0", TikTok: "#00B894", LinkedIn: "#008A17", Google: "#F2A600", "Word of mouth": "#EC4647", "Returning client": "#6A4CE2", "Recommended by crew": "#F47230", "Event or festival": "#9C9C95", Other: "#B9B9B2", "Not asked": "#DADAD3" }; // fixed order, validated for colour-blind separation
 var ENQ_ST = [["new", "New"], ["contacted", "Contacted"], ["quoted", "Quoted"], ["won", "Won"], ["lost", "Lost"]];
 var Q_ST = { draft: "Draft", sent: "Sent", viewed: "Viewed", accepted: "Accepted", declined: "Declined", withdrawn: "Withdrawn" };
 var Q_PILL = { draft: "draft", sent: "asked", viewed: "maybe", accepted: "confirmed", declined: "declined", withdrawn: "cancelled" };
@@ -885,9 +898,9 @@ function viewClients(page, title, acts) {
 function enquiriesTab() {
   var cnt = {}; S.enquiries.forEach(function (e) { cnt[e.source] = (cnt[e.source] || 0) + 1; });
   var won = {}; S.enquiries.filter(function (e) { return e.status === "won"; }).forEach(function (e) { won[e.source] = (won[e.source] || 0) + 1; });
-  var parts = SOURCES.filter(function (s2) { return cnt[s2]; }).map(function (s2) { return { l: s2, v: cnt[s2], c: SRC_COL[s2] }; }).sort(function (a, b) { return b.v - a.v; });
+  var parts = SOURCES.filter(function (s2) { return cnt[s2]; }).map(function (s2) { return { l: s2, v: cnt[s2], c: SRC_COL[s2] }; });
   var chart = '<section class="card"><div class="card-h"><h2>Where your enquiries come from</h2></div><div class="card-b ov-donut">' + donutSVG(parts, String(S.enquiries.length), S.enquiries.length === 1 ? "enquiry" : "enquiries") +
-    (parts.length ? '<ul class="legend">' + parts.map(function (p2) { return '<li><i style="background:' + p2.c + '"></i>' + esc(p2.l) + '<span class="small muted" style="margin-left:6px">' + (won[p2.l] ? won[p2.l] + " won" : "") + "</span><b>" + p2.v + "</b></li>"; }).join("") + "</ul>" : '<div class="small muted" style="flex:1;min-width:200px">Get enquiries in from your website, socials and inbox. Every enquiry records how they found you, and the answers build this chart.<p><button class="btn btn-sm" data-act="share-form">Get enquiries in</button></p></div>') + "</div></section>";
+    (parts.length ? legendHTML(parts.map(function (p2) { return { l: p2.l + (won[p2.l] ? " · " + won[p2.l] + " won" : ""), v: p2.v, c: p2.c }; })) : '<div class="small muted" style="flex:1;min-width:200px">Get enquiries in from your website, socials and inbox. Every enquiry records how they found you, and the answers build this chart.<p><button class="btn btn-sm" data-act="share-form">Get enquiries in</button></p></div>') + "</div></section>";
   var list = S.enquiries.length ? '<section class="card"><div class="card-b" style="padding-top:6px"><ul class="rows">' + S.enquiries.map(function (e) {
     var cl = e.client_id ? byId(S.clients, e.client_id) : null;
     return '<li style="align-items:flex-start">' + av(e.name) + '<div class="grow"><div class="t">' + esc(e.name) + (e.organisation ? ' <span class="small muted" style="font-weight:400">' + esc(e.organisation) + "</span>" : "") + '</div><div class="small muted">' + esc([e.project_type, e.dates, e.budget].filter(Boolean).join(" · ")) + (e.project_type || e.dates || e.budget ? " · " : "") + esc(ago(e.created_at)) + ' · <span title="How it arrived">' + ({ form: "enquiry form", website: "your website", connected: "your website form", email: "email", manual: "added by you" }[e.via] || e.via) + "</span>" + (e.tracking && (e.tracking.page || e.tracking.utm_source || e.tracking.referrer) ? '<br><span class="small muted">' + esc([e.tracking.utm_source ? "utm: " + e.tracking.utm_source + (e.tracking.utm_campaign ? " / " + e.tracking.utm_campaign : "") : "", e.tracking.referrer ? "from " + (function () { try { return new URL(e.tracking.referrer).hostname; } catch (x) { return e.tracking.referrer; } })() : "", e.tracking.page ? "on " + (function () { try { var u = new URL(e.tracking.page); return u.hostname + u.pathname; } catch (x) { return e.tracking.page; } })() : ""].filter(Boolean).join(" · ")) + "</span>" : "") + "</div>" +

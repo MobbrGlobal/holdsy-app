@@ -230,3 +230,21 @@ body.embed .f{grid-template-columns:1fr 1fr}
 details.range{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:6px 0}details.range summary{cursor:pointer;font-weight:600;font-size:14px}
 .savebar{position:sticky;bottom:0;display:flex;align-items:center;gap:10px;justify-content:space-between;background:#fff;padding:12px 0 calc(8px + env(safe-area-inset-bottom));margin-top:12px;border-top:1px solid var(--line)}
 .chip.off{background:#EDEDE8;color:var(--ink)}
+
+/* charts v2: larger, friendlier */
+.ov-donut{display:flex;align-items:center;gap:32px;flex-wrap:wrap}
+.donut{width:210px;height:210px;flex:none}
+.donut .seg{transition:opacity .15s}.donut:hover .seg{opacity:.55}.donut .seg:hover{opacity:1}
+.dn-n{font:800 34px "Inter Tight",Inter,sans-serif;fill:var(--ink);letter-spacing:-.03em}.dn-s{font:500 13px Inter,sans-serif;fill:var(--mut)}
+.legend{list-style:none;margin:0;padding:0;flex:1;min-width:220px}
+.legend li{display:flex;align-items:center;gap:10px;padding:9px 0;font-size:14.5px;border-bottom:1px solid var(--line)}.legend li:last-child{border:0}
+.legend li.zero{color:var(--mut)}.legend li.zero i{opacity:.45}
+.legend i{width:12px;height:12px;border-radius:4px;flex:none}.legend b{margin-left:auto;font-weight:700}.legend .pc{width:42px;text-align:right;color:var(--mut);font-size:13px}
+.bars{width:100%;height:auto;display:block}
+.bars .gl{stroke:#EFEFEA;stroke-dasharray:3 4}
+.bars .bv{font:700 12px Inter,sans-serif;fill:var(--ink)}.bars .bl{font:500 12px Inter,sans-serif;fill:var(--mut)}.bars .bl.now{fill:var(--ink);font-weight:700}
+.bars .bg:hover path{fill-opacity:1}
+.hbars li{padding:8px 0;font-size:14.5px;gap:12px}
+.hb{width:42%;height:12px;background:#F1F1EC;border-radius:99px}.hb i{background:#257DE0;border-radius:99px}
+.ov-grid .card-h h2{font-size:18px}
+.hbars li b{min-width:20px;text-align:right}
