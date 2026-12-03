@@ -103,3 +103,11 @@ table.tbl{width:100%;border-collapse:collapse;font-size:14px}.tbl th{text-align:
 .tabs button[aria-selected=true]{color:var(--grn);border-color:var(--grn)}
 .spin{display:inline-block;width:18px;height:18px;border:3px solid var(--lil2);border-top-color:var(--grn);border-radius:50%;animation:sp .8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
 .loading{display:flex;align-items:center;justify-content:center;gap:10px;min-height:60vh;color:var(--mut)}
+
+.plans-pick{display:grid;gap:8px}
+.plan-opt{display:flex!important;gap:10px;align-items:flex-start;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin:0!important;cursor:pointer;font-weight:400!important}
+.plan-opt:has(input:checked){border-color:var(--grn);background:var(--lil3)}
+.plan-opt input{width:auto;margin:3px 0 0!important}
+.plan-opt>span:nth-child(2){flex:1;display:flex;flex-direction:column;gap:2px;font-size:14px}
+.plan-opt em{font-style:normal;font-size:11px;background:var(--lil);color:var(--ink);border-radius:999px;padding:1px 7px;margin-left:4px;vertical-align:1px}
+.plan-opt .pp{font-weight:700;white-space:nowrap}

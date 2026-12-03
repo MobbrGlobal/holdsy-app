@@ -12,6 +12,21 @@ var ICON = {
   team: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M19 8v6M16 11h6"/></svg>',
   settings: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>'
 };
+var PLANS = {
+  solo: { name: "Solo PM", price: { GBP: 49, USD: 59, EUR: 55 }, seats: 1, blurb: "For one production manager or coordinator." },
+  production: { name: "Production company", price: { GBP: 129, USD: 159, EUR: 149 }, seats: 5, blurb: "For a small team running several jobs at once." },
+  studio: { name: "Studio", price: { GBP: 349, USD: 449, EUR: 399 }, seats: null, blurb: "For bigger teams and broadcasters." }
+};
+var SYM = { GBP: "£", USD: "$", EUR: "€" };
+function priceOf(p, c) { return SYM[c || "GBP"] + PLANS[p].price[c || "GBP"]; }
+function viewAs() { if (!S.admin) return ""; try { var v = localStorage.getItem("holdsy-view-as") || ""; return PLANS[v] ? v : ""; } catch (e) { return ""; } }
+function planKey() { return viewAs() || (S.company && PLANS[S.company.plan] ? S.company.plan : "production"); }
+function seatsUsed() { return S.members.length + S.invites.filter(function (i) { return new Date(i.created_at).getTime() + 14 * 864e5 > Date.now(); }).length; }
+function wantedPlan() {
+  var m = location.hash.match(/^#signup-(solo|production)$/);
+  if (m) { try { localStorage.setItem("holdsy-plan", m[1]); } catch (e) { /* storage off */ } return m[1]; }
+  try { var v = localStorage.getItem("holdsy-plan"); return v === "solo" ? "solo" : "production"; } catch (e) { return "production"; }
+}
 var NAV = [["today", "Today"], ["jobs", "Jobs"], ["crew", "Crew"], ["team", "Team"], ["settings", "Settings"]];
 var ASK_LABEL = { queued: "Waiting", asked: "Asked", maybe: "Maybe", confirmed: "Booked", declined: "Can't", no_reply: "No reply", released: "Released", cancelled: "Removed" };
 var JOB_LABEL = { draft: "Draft", live: "Asking", done: "Done", cancelled: "Cancelled" };
@@ -59,6 +74,7 @@ async function loadCompanies() {
   var rows = q(await sb.from("company_members").select("company_id, role, companies(id, name)").eq("user_id", S.user.id));
   S.companies = rows.map(function (r) { return { id: r.company_id, role: r.role, name: (r.companies || {}).name || "Company" }; });
   var saved = ""; try { saved = localStorage.getItem("holdsy-company") || ""; } catch (e) { /* storage off */ }
+  try { S.admin = !!q(await sb.rpc("is_platform_admin")); } catch (e) { S.admin = false; }
   S.cid = (S.companies.find(function (c) { return c.id === saved; }) || S.companies[0] || {}).id || "";
 }
 function needsYou() { return S.asks.filter(function (a) { return a.status === "maybe"; }); }
@@ -116,13 +132,17 @@ function onboardView() {
   var nm = (S.user.user_metadata && S.user.user_metadata.name) || "";
   app.innerHTML = '<div class="auth"><div class="box"><div class="brand"><i></i>Holdsy</div><h2 class="d up" style="font-size:22px;margin-bottom:6px">Set up your company</h2><p class="muted" style="margin-top:0">This is the name crew see when Holdsy asks them if they\'re free.</p>' +
     '<form id="of"><label>Company name<input name="name" required maxlength="120" placeholder="e.g. Northern Lights Productions"></label><label>Your name<input name="me" required value="' + esc(nm) + '"></label>' +
-    '<label>Currency<select name="cur"><option value="GBP">£ GBP</option><option value="EUR">€ EUR</option><option value="USD">$ USD</option></select></label><p class="err"></p><button class="btn" style="width:100%">Start my free trial</button></form>' +
+    '<label>Currency<select name="cur"><option value="GBP">£ GBP</option><option value="EUR">€ EUR</option><option value="USD">$ USD</option></select></label>' +
+    '<div style="font-weight:700;font-size:13px;margin:4px 0 6px">Which plan do you want to try?</div><div class="plans-pick">' + ["solo", "production"].map(function (k) { return '<label class="plan-opt"><input type="radio" name="plan" value="' + k + '"' + (wantedPlan() === k ? " checked" : "") + '><span><b>' + esc(PLANS[k].name) + (k === "production" ? ' <em>Most teams</em>' : "") + '</b><span class="small muted">' + esc(PLANS[k].blurb) + ' ' + (k === "solo" ? "Just you." : "Up to 5 people.") + '</span></span><span class="pp" data-plan="' + k + '">' + priceOf(k, "GBP") + '/mo</span></label>'; }).join("") + "</div>" +
+    '<p class="small muted" style="margin:6px 0 0">14 days free, no card needed. You can switch plan any time during your trial. Bigger team? <a class="link" href="mailto:hello@mobbr.co?subject=Holdsy%20Studio">Talk to us about Studio</a>.</p><p class="err"></p><button class="btn" style="width:100%">Start my free trial</button></form>' +
     '<p class="small muted" style="text-align:center;margin-top:14px">Been invited to a team? Use the link in your invite email.<br><button class="link" data-act="signout">Sign out</button></p></div></div>';
+  $("#of [name=cur]").addEventListener("change", function (e) { document.querySelectorAll("#of .pp").forEach(function (x) { x.textContent = priceOf(x.dataset.plan, e.target.value) + "/mo"; }); });
   $("#of").addEventListener("submit", async function (e) {
     e.preventDefault(); var el = e.target.elements, b = e.target.querySelector(".btn"); b.disabled = true;
     try {
       var tz = "Europe/London"; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || tz; } catch (x) { /* default */ }
-      var cid = q(await sb.rpc("create_company", { p_name: el.name.value.trim(), p_my_name: el.me.value.trim(), p_currency: el.cur.value, p_timezone: tz }));
+      var cid = q(await sb.rpc("create_company", { p_name: el.name.value.trim(), p_my_name: el.me.value.trim(), p_currency: el.cur.value, p_timezone: tz, p_plan: (e.target.querySelector("[name=plan]:checked") || {}).value || "production" }));
+      try { localStorage.removeItem("holdsy-plan"); } catch (x) { /* storage off */ }
       try { localStorage.setItem("holdsy-company", cid); } catch (x) { /* storage off */ }
       await boot();
     } catch (x) { e.target.querySelector(".err").textContent = friendly(x); b.disabled = false; }
@@ -173,9 +193,11 @@ function route() {
 
 /* ---------- today ---------- */
 function trialLine() {
-  var c = S.company; if (!c || c.plan !== "trial") return "";
+  var c = S.company; if (!c) return "";
+  if (viewAs()) return '<span class="pill s-asked">Previewing ' + esc(PLANS[viewAs()].name) + "</span>";
+  if (c.subscription_status !== "trialing") return "";
   var d = Math.ceil((new Date(c.trial_ends_at) - Date.now()) / 864e5);
-  return d > 0 ? '<span class="pill s-maybe">Free trial · ' + d + " day" + (d === 1 ? "" : "s") + " left</span>" : '<span class="pill s-declined">Trial ended</span>';
+  return d > 0 ? '<span class="pill s-maybe">' + esc(PLANS[planKey()].name) + " · free trial · " + d + " day" + (d === 1 ? "" : "s") + " left</span>" : '<span class="pill s-declined">Trial ended</span>';
 }
 function viewToday(page, title, acts) {
   title.textContent = "Today";
@@ -406,8 +428,11 @@ function importForm() {
 /* ---------- team ---------- */
 function viewTeam(page, title, acts) {
   title.textContent = "Team";
-  acts.innerHTML = isOwner() ? '<button class="btn" data-act="invite">+ Invite someone</button>' : "";
-  page.innerHTML = '<div class="cols"><section class="card"><div class="card-h"><h2>' + esc(S.company.name) + '</h2></div><div class="card-b"><ul class="rows">' +
+  var seats = PLANS[planKey()].seats, used = seatsUsed(), full = seats != null && used >= seats;
+  acts.innerHTML = isOwner() && !full ? '<button class="btn" data-act="invite">+ Invite someone</button>' : "";
+  var seatLine = '<p class="small muted" style="margin:0 0 8px">' + (seats == null ? "Unlimited team logins on " + esc(PLANS[planKey()].name) + "." : used + " of " + seats + " team login" + (seats === 1 ? "" : "s") + " used on " + esc(PLANS[planKey()].name) + " (invites waiting count too).") + "</p>" +
+    (full && isOwner() ? '<div class="note" style="margin:0 0 10px">' + (planKey() === "solo" ? "Solo PM is just you. Switch to <b>Production company</b> to add up to 5 people." + (S.company.subscription_status === "trialing" ? ' <button class="link" data-act="set-plan" data-plan="production">Try Production free</button>' : "") : "All your team logins are in use. Remove someone or cancel an invite to add someone new.") + "</div>" : "");
+  page.innerHTML = '<div class="cols"><section class="card"><div class="card-h"><h2>' + esc(S.company.name) + '</h2></div><div class="card-b">' + seatLine + '<ul class="rows">' +
     S.members.map(function (m) { var me = m.user_id === S.user.id; return "<li>" + av(m.name || m.email) + '<div class="grow"><div class="t">' + esc(m.name || m.email) + (me ? ' <span class="small muted">(you)</span>' : "") + '</div><div class="small muted">' + esc(m.email) + "</div></div>" + pill(m.role === "owner" ? "confirmed" : "asked", m.role === "owner" ? "Owner" : "Booker") + (isOwner() && !me ? '<button class="btn btn-sm btn-ghost danger" data-act="remove-member" data-id="' + esc(m.user_id) + '">Remove</button>' : "") + "</li>"; }).join("") + "</ul>" +
     (S.invites.length ? '<div style="font-weight:800;margin-top:14px">Invites waiting</div><ul class="rows">' + S.invites.map(function (i) { var exp = new Date(i.created_at).getTime() + 14 * 864e5 < Date.now(); return '<li><div class="grow">' + esc(i.email) + '<div class="small muted">' + (exp ? "Expired" : "Sent " + ago(i.created_at)) + '</div></div><button class="btn btn-sm btn-ghost danger" data-act="cancel-invite" data-id="' + esc(i.id) + '">Cancel</button></li>'; }).join("") + "</ul>" : "") +
     (isOwner() ? "" : '<p class="small muted">Only the owner can invite or remove people.</p>') + "</div></section>" +
@@ -424,11 +449,33 @@ function viewSettings(page, title, acts) {
   var c = S.company, own = isOwner();
   page.innerHTML = '<div class="cols"><section class="card"><div class="card-h"><h2>Company</h2></div><div class="card-b"><form id="sf" novalidate><label>Company name<input name="name" required maxlength="120" value="' + esc(c.name) + '"' + (own ? "" : " disabled") + '></label><label>Replies go to<input name="reply" type="email" value="' + esc(c.reply_to_email) + '"' + (own ? "" : " disabled") + '></label><p class="small muted" style="margin-top:-6px">When crew reply to a Holdsy email, it goes here.</p>' +
     '<div class="f"><label>Currency<select name="cur"' + (own ? "" : " disabled") + ">" + ["GBP", "EUR", "USD"].map(function (x) { return "<option" + (c.currency === x ? " selected" : "") + ">" + x + "</option>"; }).join("") + '</select></label><label>Time zone<input name="tz" value="' + esc(c.timezone) + '"' + (own ? "" : " disabled") + "></label></div><p class=\"err\"></p>" + (own ? '<button class="btn">Save</button>' : '<p class="small muted">Only the owner can change these.</p>') + "</form></div></section>" +
-    '<section class="card"><div class="card-h"><h2>Your plan</h2></div><div class="card-b">' + trialLine() + '<p class="small muted">Plans and checkout are coming next. Everything is switched on while you try Holdsy.</p></div><div class="card-h"><h2>You</h2></div><div class="card-b small">' + esc(S.user.email) + '<p><button class="btn btn-line btn-sm" data-act="signout">Sign out</button></p></div></section></div>';
+    '<section class="card"><div class="card-h"><h2>Your plan</h2></div><div class="card-b">' + planCard() + '</div><div class="card-h"><h2>You</h2></div><div class="card-b small">' + esc(S.user.email) + '<p><button class="btn btn-line btn-sm" data-act="signout">Sign out</button></p></div></section></div>';
   if (own) $("#sf").addEventListener("submit", async function (e) {
     e.preventDefault(); var el = e.target.elements;
     await run(async function () { q(await sb.from("companies").update({ name: el.name.value.trim(), reply_to_email: el.reply.value.trim() || null, currency: el.cur.value, timezone: el.tz.value.trim() || "Europe/London" }).eq("id", S.cid)); await loadCompanies(); await refresh(); toast("Saved"); }, e.target.querySelector(".btn")).catch(function () { });
   });
+}
+
+function planCard() {
+  var c = S.company, k = planKey(), P = PLANS[k], cur = c.currency || "GBP", seats = P.seats, out = "";
+  out += '<div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><b style="font-size:20px">' + esc(P.name) + '</b><span class="muted">' + priceOf(k, cur) + "/month" + (k === "studio" ? " (from)" : "") + "</span></div>";
+  out += '<p class="small muted" style="margin:4px 0 10px">' + esc(P.blurb) + " " + (seats == null ? "Unlimited team logins." : seats + " team login" + (seats === 1 ? "" : "s") + ", " + seatsUsed() + " in use.") + "</p>";
+  if (c.subscription_status === "comped" && !viewAs()) out += '<p class="small">Complimentary account. No billing.</p>';
+  if (c.subscription_status === "trialing") {
+    out += '<p style="margin:0 0 8px">' + trialLine() + "</p>";
+    if (isOwner()) {
+      var other = k === "solo" ? "production" : "solo";
+      out += '<p class="small" style="margin:0 0 6px">Free to switch while you\'re trying Holdsy:</p><div class="toolbar" style="margin:0"><button class="btn btn-sm' + (other === "production" ? "" : " btn-line") + '" data-act="set-plan" data-plan="' + other + '">Switch to ' + esc(PLANS[other].name) + " (" + priceOf(other, cur) + '/mo)</button><a class="btn btn-sm btn-ghost" href="mailto:hello@mobbr.co?subject=Holdsy%20Studio">Talk to us about Studio</a></div>';
+    }
+    out += '<p class="small muted">Checkout is coming soon. You won\'t be charged during your trial.</p>';
+  }
+  if (S.admin) {
+    var v = viewAs();
+    out += '<div style="border-top:1px solid var(--line);margin-top:14px;padding-top:12px"><div class="small" style="font-weight:700;margin-bottom:6px">Holdsy admin · preview the app as</div><div class="toolbar" style="margin:0">' +
+      [["", "My real plan"], ["solo", "Solo PM"], ["production", "Production"], ["studio", "Studio"]].map(function (x) { return '<button class="btn btn-sm' + (v === x[0] ? "" : " btn-line") + '" data-act="view-as" data-plan="' + x[0] + '">' + x[1] + "</button>"; }).join("") +
+      '</div><p class="small muted" style="margin:6px 0 0">Only changes what you see. Your company stays on ' + esc(PLANS[S.company.plan] ? PLANS[S.company.plan].name : S.company.plan) + ".</p></div>";
+  }
+  return out;
 }
 
 /* ---------- actions ---------- */
@@ -460,6 +507,8 @@ document.addEventListener("click", async function (e) {
     else if (a === "del-crew") { var cc = byId(S.crew, id); if (!confirm("Remove " + cc.name + " from your crew list? They'll also come off any job lists.")) return; await run(async function () { q(await sb.from("crew").delete().eq("id", id)); closeDrawer(); await refresh(); toast("Removed"); }, b); }
     else if (a === "import") importForm();
     else if (a === "invite") inviteForm();
+    else if (a === "set-plan") { var np = b.getAttribute("data-plan"); if (!confirm("Switch to " + PLANS[np].name + "?")) return; await run(async function () { q(await sb.rpc("set_plan", { p_company: S.cid, p_plan: np })); await refresh(); toast("You're now trying " + PLANS[np].name); }, b); }
+    else if (a === "view-as") { try { var vv = b.getAttribute("data-plan"); if (vv) localStorage.setItem("holdsy-view-as", vv); else localStorage.removeItem("holdsy-view-as"); } catch (x) { /* storage off */ } render(); toast(b.getAttribute("data-plan") ? "Previewing " + PLANS[b.getAttribute("data-plan")].name : "Back to your real plan"); }
     else if (a === "cancel-invite") await run(async function () { q(await sb.from("invites").delete().eq("id", id)); await refresh(); }, b);
     else if (a === "remove-member") { var m = S.members.find(function (x) { return x.user_id === id; }); if (!confirm("Remove " + (m.name || m.email) + " from the team?")) return; await run(async function () { q(await sb.from("company_members").delete().eq("company_id", S.cid).eq("user_id", id)); await refresh(); toast("Removed"); }, b); }
   } catch (x) { /* shown by run() */ }
@@ -477,8 +526,9 @@ async function refresh(full) {
 async function boot() {
   var s = (await sb.auth.getSession()).data.session;
   if (location.hash === "#reset" && s) { resetView(); return; }
-  if (!s) { authView(pendingInvite() || location.hash === "#signup" ? "up" : "in"); return; }
-  if (location.hash === "#signup") history.replaceState(null, "", "/app.html");
+  var su = /^#signup/.test(location.hash); if (su) wantedPlan();
+  if (!s) { authView(pendingInvite() || su ? "up" : "in"); return; }
+  if (su) history.replaceState(null, "", "/app.html");
   S.user = s.user;
   await handleInvite();
   await loadCompanies();
