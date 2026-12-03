@@ -1,5 +1,7 @@
 // Public crew call page (/job.html?p=<post token>) and company jobs board (/jobs.html?c=<company key>).
 import { sb, esc, money, dates, friendly } from "/js/sb.js";
+var EMBEDJ = new URLSearchParams(location.search).get("embed") === "1";
+if (EMBEDJ) { document.body.classList.add("embed"); if (window.ResizeObserver) new ResizeObserver(function () { window.parent.postMessage({ holdsy: "height", h: Math.ceil(document.body.getBoundingClientRect().height) + 12 }, "*"); }).observe(document.body); }
 var box = document.getElementById("r"), Q = new URLSearchParams(location.search), ptok = Q.get("p") || "", ckey = Q.get("c") || "", uuid = /^[0-9a-f-]{36}$/i;
 var SOURCES = ["Instagram", "Facebook", "LinkedIn", "TikTok", "X / Twitter", "WhatsApp group", "Their website", "Mobbr", "A friend or colleague", "Google", "Other"];
 function top(o) { return '<header class="ptop">' + (o.company_logo ? '<img src="' + esc(o.company_logo) + '" alt="' + esc(o.company_name) + '">' : '<span class="pco">' + esc(o.company_name) + "</span>") + "</header>"; }
@@ -90,7 +92,7 @@ async function board() {
   var r = await sb.rpc("list_posts_public", { p_key: ckey }); if (r.error) throw r.error; var o = r.data; if (!o) return gone("This page isn't available");
   document.title = "Work with " + o.company_name;
   box.innerHTML = top(o) + '<h1 class="ph1">Work with ' + esc(o.company_name) + '</h1><p class="muted" style="margin-top:0">Open freelance roles. Tap one to apply.</p>' +
-    (o.posts.length ? '<div class="jobs">' + o.posts.map(function (p) { var rt = rate(p); return '<a class="job" style="text-decoration:none;color:inherit" href="/job.html?p=' + esc(p.token) + '"><h3>' + esc(p.title) + '</h3><div class="small muted">' + esc(meta(p).join(" · ")) + "</div>" + (rt ? '<div class="small" style="font-weight:700">' + esc(rt) + "</div>" : "") + (p.closes_on ? '<div class="small muted">Closes ' + esc(dates(p.closes_on)) + "</div>" : "") + '<span class="btn btn-sm" style="align-self:flex-start;margin-top:6px">View and apply</span></a>'; }).join("") + "</div>"
+    (o.posts.length ? '<div class="jobs">' + o.posts.map(function (p) { var rt = rate(p); return '<a class="job" style="text-decoration:none;color:inherit" ' + (EMBEDJ ? 'target="_blank" rel="noopener" ' : "") + 'href="/job.html?p=' + esc(p.token) + '"><h3>' + esc(p.title) + '</h3><div class="small muted">' + esc(meta(p).join(" · ")) + "</div>" + (rt ? '<div class="small" style="font-weight:700">' + esc(rt) + "</div>" : "") + (p.closes_on ? '<div class="small muted">Closes ' + esc(dates(p.closes_on)) + "</div>" : "") + '<span class="btn btn-sm" style="align-self:flex-start;margin-top:6px">View and apply</span></a>'; }).join("") + "</div>"
       : '<div class="card empty">No open roles right now. Check back soon.</div>') + foot();
 }
 (ptok && uuid.test(ptok) ? post() : ckey && uuid.test(ckey) ? board() : Promise.resolve(gone())).catch(function (e) { console.warn(e); gone("Something went wrong"); });

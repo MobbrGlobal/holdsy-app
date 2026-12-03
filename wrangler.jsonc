@@ -2,12 +2,16 @@
   // Holdsy front end: a static site served by Cloudflare Workers.
   "name": "holdsy-app",
   "compatibility_date": "2026-12-01",
+  "main": "worker/index.js",
+  // Anything not addressed to an enquiries.* address is passed on here (must be a verified Email Routing destination).
+  "vars": { "FORWARD_TO": "hello@mobbr.co" },
   "routes": [
     { "pattern": "holdsy.app", "custom_domain": true },
     { "pattern": "www.holdsy.app", "custom_domain": true }
   ],
   "assets": {
     "directory": "./",
+    "binding": "ASSETS",
     "not_found_handling": "404-page"
   }
 }

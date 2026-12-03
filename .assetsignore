@@ -3,3 +3,9 @@
 wrangler.jsonc
 .assetsignore
 README.md
+worker
+worker/**
+supabase
+supabase/**
+scripts
+scripts/**
