@@ -72,10 +72,18 @@ async function loadAll() {
     sb.from("quotes").select("*").eq("company_id", S.cid).order("created_at", { ascending: false }),
     sb.from("job_posts").select("*").eq("company_id", S.cid).order("created_at", { ascending: false }),
     sb.from("applications").select("*").eq("company_id", S.cid).order("created_at", { ascending: false }),
-    sb.from("crew_unavailable").select("crew_id, day").eq("company_id", S.cid).gte("day", todayStr()).order("day")
+    sb.from("crew_unavailable").select("crew_id, day").eq("company_id", S.cid).gte("day", todayStr()).order("day"),
+    sb.from("files").select("*").eq("company_id", S.cid).order("created_at", { ascending: false }),
+    sb.from("start_forms").select("*").eq("company_id", S.cid),
+    sb.from("templates").select("*").eq("company_id", S.cid).order("name"),
+    sb.from("call_sheets").select("*").eq("company_id", S.cid),
+    sb.from("call_sheet_recipients").select("*").eq("company_id", S.cid),
+    sb.from("memos").select("*").eq("company_id", S.cid).order("created_at", { ascending: false })
   ]);
   S.company = q(res[0]); S.crew = q(res[1]); S.jobs = q(res[2]); S.roles = q(res[3]); S.asks = q(res[4]); S.activity = q(res[5]); S.members = q(res[6]);
   S.clients = res[7].error ? [] : res[7].data; S.enquiries = res[8].error ? [] : res[8].data; S.quotes = res[9].error ? [] : res[9].data; S.posts = res[10].error ? [] : res[10].data; S.apps = res[11].error ? [] : res[11].data; S.off = res[12] && !res[12].error ? res[12].data || [] : [];
+  var opt = function (i) { return res[i] && !res[i].error ? res[i].data || [] : []; };
+  S.files = opt(13); S.forms = opt(14); S.templates = opt(15); S.sheets = opt(16); S.recips = opt(17); S.memos = opt(18);
   S.member = S.members.find(function (m) { return m.user_id === S.user.id; }) || null;
   S.invites = isOwner() ? q(await sb.from("invites").select("*").eq("company_id", S.cid).is("accepted_at", null).order("created_at", { ascending: false })) : [];
 }
@@ -150,6 +158,17 @@ function doubleBooked() {
   return S.asks.filter(function (a) { var j = byId(S.jobs, a.job_id); return a.status === "confirmed" && j && j.status !== "done" && j.status !== "cancelled"; })
     .map(function (a) { var j = byId(S.jobs, a.job_id); var o = clashes(a.crew_id, j).filter(function (x) { return x.ask.status === "confirmed" && (x.ask.updated_at || x.ask.created_at) <= (a.updated_at || a.created_at) && x.ask.id !== a.id; })[0]; return o ? { ask: a, job: j, other: o.job } : null; })
     .filter(Boolean);
+}
+// Paperwork that needs a person: questions on deal memos, and expired insurance / right to work for crew booked on upcoming jobs.
+function paperIssues() {
+  var out = [], today = todayStr(), seen = {};
+  (S.memos || []).filter(function (m) { return m.status === "declined"; }).forEach(function (m) { var c = byId(S.crew, m.crew_id) || {}; out.push({ t: (c.name || "Someone") + " has a question about " + m.title, s: m.decline_note || "They didn't sign it", b: "Open", btn: 'data-act="memo-open" data-id="' + esc(m.id) + '"' }); });
+  S.asks.filter(function (a) { var j = byId(S.jobs, a.job_id); return a.status === "confirmed" && j && j.status !== "done" && j.status !== "cancelled" && (!j.start_date || (j.end_date || j.start_date) >= today); }).forEach(function (a) {
+    if (seen[a.crew_id]) return; var f = formOf(a.crew_id); if (!f) return; var j = byId(S.jobs, a.job_id), c = byId(S.crew, a.crew_id) || {};
+    var bad = [["insurance", f.insurance_expiry], ["right to work", f.rtw_expiry]].filter(function (x) { return x[1] && x[1] < (j.end_date || j.start_date || today); });
+    if (bad.length) { seen[a.crew_id] = 1; out.push({ t: c.name + "'s " + bad.map(function (x) { return x[0]; }).join(" and ") + (bad[0][1] < today ? " has expired" : " runs out before the job"), s: j.title + " · " + dates(j.start_date, j.end_date), b: "Ask to update", btn: 'data-act="sf-send" data-id="' + esc(c.id) + '"' }); }
+  });
+  return out;
 }
 function jobClashCount(j) {
   return S.asks.filter(function (a) { return a.job_id === j.id && a.status === "confirmed"; })
@@ -239,7 +258,7 @@ async function handleInvite() {
 
 /* ---------- shell ---------- */
 function shell() {
-  var n = needsYou().length + emptyRoles().length + doubleBooked().length + S.apps.filter(function (x) { return x.status === "new"; }).length + (bizOn() ? S.enquiries.filter(function (e) { return e.status === "new"; }).length : 0);
+  var n = needsYou().length + emptyRoles().length + doubleBooked().length + paperIssues().length + S.apps.filter(function (x) { return x.status === "new"; }).length + (bizOn() ? S.enquiries.filter(function (e) { return e.status === "new"; }).length : 0);
   var nav = NAV.map(function (x) { return '<button data-go="' + x[0] + '" aria-current="' + (V.view === x[0] || (x[0] === "jobs" && V.view === "job")) + '">' + ICON[x[0]] + esc(x[1]) + (x[0] === "today" && n ? '<span class="count">' + n + "</span>" : "") + "</button>"; }).join("");
   var who = (S.member && S.member.name) || S.user.email;
   var navTop = NAV.map(function (x) { return '<button data-go="' + x[0] + '" aria-current="' + (V.view === x[0] || (x[0] === "jobs" && V.view === "job")) + '">' + esc(x[1]) + (x[0] === "today" && n ? '<span class="count">' + n + "</span>" : "") + "</button>"; }).join("");
@@ -263,7 +282,7 @@ function render() {
 function go(h) { location.hash = h; }
 function route() {
   var h = location.hash.replace(/^#/, ""); var p = h.split("/");
-  if (p[0] === "job" && p[1]) { V.view = "job"; V.id = p[1]; } else if (["today", "jobs", "crew", "clients", "team", "settings"].indexOf(p[0]) > -1) { V.view = p[0]; V.id = ""; } else { V.view = "today"; V.id = ""; }
+  if (p[0] === "job" && p[1]) { if (V.id !== p[1]) V.jtab = "crew"; V.view = "job"; V.id = p[1]; } else if (["today", "jobs", "crew", "clients", "team", "settings"].indexOf(p[0]) > -1) { V.view = p[0]; V.id = ""; } else { V.view = "today"; V.id = ""; }
   if (S.company) render();
 }
 
@@ -279,15 +298,15 @@ function viewToday(page, title, acts) {
   title.textContent = "Today";
   acts.innerHTML = trialLine() + '<button class="btn" data-act="new-job">+ New job</button>';
   var live = S.jobs.filter(function (j) { return j.status === "live"; });
-  var mb = needsYou(), em = emptyRoles(), dbl = doubleBooked(), newApps = S.posts.filter(function (p) { return S.apps.some(function (x) { return x.post_id === p.id && x.status === "new"; }); });
+  var mb = needsYou(), em = emptyRoles(), dbl = doubleBooked(), pq = paperIssues(), newApps = S.posts.filter(function (p) { return S.apps.some(function (x) { return x.post_id === p.id && x.status === "new"; }); });
   var fresh = !S.crew.length && !S.jobs.length;
   var booked = S.asks.filter(function (a) { return a.status === "confirmed" && (byId(S.jobs, a.job_id) || {}).status === "live"; }).length;
   var waiting = S.asks.filter(function (a) { return a.status === "asked"; }).length;
   page.innerHTML = (fresh ? '<section class="card"><div class="card-b"><h2 class="d up" style="font-size:20px;margin-bottom:6px">Welcome to Holdsy</h2><p class="muted" style="margin-top:0">Three steps and Holdsy starts asking crew for you, chasing them and booking the first yes.</p><div class="toolbar" style="margin:0"><button class="btn" data-act="import">1. Import your crew list</button><button class="btn btn-line" data-act="new-job">2. Add a job</button><button class="btn btn-line" data-go="jobs">3. Pick who to ask</button></div></div></section>' : "") +
-    '<div class="stats"><div class="stat hl"><b>' + (mb.length + em.length + newApps.length + dbl.length) + '</b><span>Need you</span></div><div class="stat"><b>' + live.length + '</b><span>Jobs asking</span></div><div class="stat"><b>' + waiting + '</b><span>Waiting on replies</span></div><div class="stat"><b>' + booked + "</b><span>Booked on live jobs</span></div></div>" +
+    '<div class="stats"><div class="stat hl"><b>' + (mb.length + em.length + newApps.length + dbl.length + pq.length) + '</b><span>Need you</span></div><div class="stat"><b>' + live.length + '</b><span>Jobs asking</span></div><div class="stat"><b>' + waiting + '</b><span>Waiting on replies</span></div><div class="stat"><b>' + booked + "</b><span>Booked on live jobs</span></div></div>" +
     '<div class="cols"><div>' +
     '<section class="card"><div class="card-h"><h2>Needs you</h2></div><div class="card-b">' +
-    (mb.length || em.length || newApps.length || dbl.length ? '<ul class="rows">' + dbl.map(function (d) { var c = byId(S.crew, d.ask.crew_id) || {}; var r = byId(S.roles, d.ask.role_id) || {}; return '<li><span class="av" style="background:#FDE7E2;color:#9B2A0E">!</span><div class="grow"><div class="t">' + esc(c.name || "Someone") + " is double-booked</div><div class=\"small muted\">" + esc(r.title || "") + " on " + esc(d.job.title) + " and on " + esc(d.other.title) + " · " + esc(dates(d.job.start_date, d.job.end_date)) + '</div></div><button class="btn btn-sm" data-go="job/' + esc(d.job.id) + '">Sort it</button></li>'; }).join("") + newApps.map(function (p) { var n2 = S.apps.filter(function (x) { return x.post_id === p.id && x.status === "new"; }).length; return '<li><span class="av" style="background:#E9FFF4">📣</span><div class="grow"><div class="t">' + n2 + " new application" + (n2 === 1 ? "" : "s") + '</div><div class="small muted">' + esc(p.title) + (p.production ? " · " + esc(p.production) : "") + '</div></div><button class="btn btn-sm" data-act="open-post" data-id="' + esc(p.id) + '">Review</button></li>'; }).join("") + mb.map(maybeRow).join("") + em.map(function (r) { var j = byId(S.jobs, r.job_id) || {}; return '<li>' + '<span class="av" style="background:#FFF1D6">!</span><div class="grow"><div class="t">' + esc(r.title) + " list has run out</div><div class=\"small muted\">" + esc(j.title) + '</div></div><button class="btn btn-sm" data-go="job/' + esc(j.id) + '">Add crew</button></li>'; }).join("") + "</ul>"
+    (mb.length || em.length || newApps.length || dbl.length || pq.length ? '<ul class="rows">' + pq.map(function (x) { return '<li><span class="av" style="background:#FFF1D6">!</span><div class="grow"><div class="t">' + esc(x.t) + '</div><div class="small muted">' + esc(x.s) + '</div></div><button class="btn btn-sm" ' + x.btn + ">" + esc(x.b) + "</button></li>"; }).join("") + dbl.map(function (d) { var c = byId(S.crew, d.ask.crew_id) || {}; var r = byId(S.roles, d.ask.role_id) || {}; return '<li><span class="av" style="background:#FDE7E2;color:#9B2A0E">!</span><div class="grow"><div class="t">' + esc(c.name || "Someone") + " is double-booked</div><div class=\"small muted\">" + esc(r.title || "") + " on " + esc(d.job.title) + " and on " + esc(d.other.title) + " · " + esc(dates(d.job.start_date, d.job.end_date)) + '</div></div><button class="btn btn-sm" data-go="job/' + esc(d.job.id) + '">Sort it</button></li>'; }).join("") + newApps.map(function (p) { var n2 = S.apps.filter(function (x) { return x.post_id === p.id && x.status === "new"; }).length; return '<li><span class="av" style="background:#E9FFF4">📣</span><div class="grow"><div class="t">' + n2 + " new application" + (n2 === 1 ? "" : "s") + '</div><div class="small muted">' + esc(p.title) + (p.production ? " · " + esc(p.production) : "") + '</div></div><button class="btn btn-sm" data-act="open-post" data-id="' + esc(p.id) + '">Review</button></li>'; }).join("") + mb.map(maybeRow).join("") + em.map(function (r) { var j = byId(S.jobs, r.job_id) || {}; return '<li>' + '<span class="av" style="background:#FFF1D6">!</span><div class="grow"><div class="t">' + esc(r.title) + " list has run out</div><div class=\"small muted\">" + esc(j.title) + '</div></div><button class="btn btn-sm" data-go="job/' + esc(j.id) + '">Add crew</button></li>'; }).join("") + "</ul>"
       : '<div class="empty"><div class="big">✓</div>Nothing waiting on you. Holdsy is doing the asking.</div>') + "</div></section>" +
     '<section class="card"><div class="card-h"><h2>Jobs asking now</h2></div><div class="card-b">' +
     (live.length ? '<ul class="rows">' + live.map(function (j) { var st = jobStats(j); return '<li style="cursor:pointer" data-go="job/' + esc(j.id) + '"><div class="grow"><div class="t">' + esc(j.title) + '</div><div class="small muted">' + esc(dates(j.start_date, j.end_date)) + (j.location ? " · " + esc(j.location) : "") + '</div><div class="bar" style="margin-top:6px"><i style="width:' + st.pct + '%"></i></div></div><span class="small muted">' + st.booked + "/" + st.need + " booked</span></li>"; }).join("") + "</ul>"
@@ -411,7 +430,7 @@ function jobForm(j) {
   j = j || {};
   var rs = j.id ? S.roles.filter(function (r) { return r.job_id === j.id; }) : [];
   openDrawer(j.id ? "Edit job" : "New job",
-    '<form id="jf" novalidate><div class="f"><label class="full">Job name<input name="title" required maxlength="160" value="' + esc(j.title) + '" placeholder="e.g. Spring campaign, Leeds"></label>' +
+    '<form id="jf" novalidate><div class="f">' + (!j.id && (S.templates || []).some(function (t) { return t.kind === "job"; }) ? '<label class="full">Start from a template<select id="jtpl"><option value="">No template</option>' + S.templates.filter(function (t) { return t.kind === "job"; }).map(function (t) { return '<option value="' + esc(t.id) + '">' + esc(t.name) + "</option>"; }).join("") + "</select></label>" : "") + '<label class="full">Job name<input name="title" required maxlength="160" value="' + esc(j.title) + '" placeholder="e.g. Spring campaign, Leeds"></label>' +
     '<label>Starts<input name="start" type="date" value="' + esc(j.start_date) + '"></label><label>Ends<input name="end" type="date" value="' + esc(j.end_date) + '"></label>' +
     '<label class="full">Location<input name="location" value="' + esc(j.location) + '" placeholder="e.g. Leeds"></label>' +
     '<label class="full">Notes for crew<textarea name="notes" placeholder="Call time, parking, kit, anything crew should know before saying yes">' + esc(j.notes) + "</textarea></label></div>" +
@@ -426,6 +445,18 @@ function jobForm(j) {
     box.innerHTML = roles.map(function (r, i) { return '<div class="f" style="grid-template-columns:2fr 1fr 1fr auto;align-items:end"><label>Role<input data-ri="' + i + '" data-k="title" list="rolelist" value="' + esc(r.title) + '" placeholder="e.g. Gaffer"></label><label>How many<input data-ri="' + i + '" data-k="positions" type="number" min="1" max="50" value="' + esc(r.positions) + '"></label><label>Day rate<input data-ri="' + i + '" data-k="day_rate" type="number" min="0" step="1" value="' + esc(r.day_rate) + '"></label><button type="button" class="btn btn-ghost btn-sm" data-rdel="' + i + '" style="margin-bottom:12px" aria-label="Remove">✕</button></div>'; }).join("") + roleList();
   }
   drawRoles();
+  var jt = $("#jtpl");
+  if (jt) jt.addEventListener("change", function () {
+    var t = (S.templates || []).find(function (x) { return x.id === jt.value; }); if (!t) return;
+    var el = $("#jf").elements, d = t.data || {};
+    if (!el.title.value.trim()) el.title.value = t.name;
+    el.location.value = d.location || ""; el.notes.value = d.notes || "";
+    if (d.chase) el.chase.value = d.chase; if (d.giveup) el.giveup.value = d.giveup;
+    if (d.auto != null) el.auto.checked = !!d.auto; if (d.release != null) el.release.checked = !!d.release;
+    roles = (d.roles || []).map(function (r) { return { title: r.title || "", positions: r.positions || 1, day_rate: r.day_rate == null ? "" : r.day_rate }; });
+    if (!roles.length) roles = [{ title: "", positions: 1, day_rate: "" }];
+    drawRoles();
+  });
   var jr = $("#jroles");
   if (jr) {
     jr.addEventListener("input", function (e) { var t = e.target; if (t.dataset.ri != null) roles[+t.dataset.ri][t.dataset.k] = t.value; });
@@ -457,21 +488,23 @@ function viewJob(page, title, acts) {
   title.innerHTML = esc(j.title) + " " + pill(j.status, JOB_LABEL[j.status]);
   var rs = S.roles.filter(function (r) { return r.job_id === j.id; });
   var hasAsks = S.asks.some(function (a) { return a.job_id === j.id; });
-  acts.innerHTML = '<button class="btn btn-line" data-act="edit-job" data-id="' + esc(j.id) + '">Edit</button>' +
+  acts.innerHTML = '<button class="btn btn-ghost" data-act="save-tpl" data-id="' + esc(j.id) + '">Save as template</button><button class="btn btn-line" data-act="edit-job" data-id="' + esc(j.id) + '">Edit</button>' +
     (j.status === "draft" ? '<button class="btn btn-ora" data-act="start-job" data-id="' + esc(j.id) + '"' + (hasAsks ? "" : " disabled title=\"Add crew to a role first\"") + ">Start asking crew</button>" : "") +
     (j.status === "live" ? '<button class="btn btn-line" data-act="pause-job" data-id="' + esc(j.id) + '">Pause</button>' : "") +
     (j.status === "done" || j.status === "cancelled" ? '<button class="btn btn-line" data-act="reopen-job" data-id="' + esc(j.id) + '">Reopen</button>' : "");
   var jact = S.activity.filter(function (x) { return x.job_id === j.id; });
   page.innerHTML = '<p class="muted" style="margin-top:-8px">' + esc(dates(j.start_date, j.end_date)) + (j.location ? " · " + esc(j.location) : "") + " · chases after " + j.chase_after_hours + "h, moves on after " + j.give_up_after_hours + "h" + (j.auto_next ? "" : " · asks one at a time only when you say") + "</p>" +
     (j.status === "draft" ? '<div class="card" style="background:var(--lil3);border-color:var(--lil2)"><div class="card-b"><b>Next:</b> add people to each role in the order you\'d like them asked, then press <b>Start asking crew</b>. Holdsy emails the first person, chases, and moves down the list until each role is full.</div></div>' : "") +
+    jobTabs(j) + (V.jtab === "callsheet" ? callsheetHTML(j) : V.jtab === "paperwork" ? paperworkHTML(j) :
     '<div class="cols"><div>' + (rs.length ? rs.map(function (r) { return roleCard(j, r); }).join("") : '<div class="card empty">No roles yet.</div>') +
     '<button class="btn btn-line" data-act="add-role" data-id="' + esc(j.id) + '">+ Add a role</button></div>' +
-    '<section class="card"><div class="card-h"><h2>Activity</h2></div><div class="card-b">' + activityHTML(jact) + "</div>" + (j.notes ? '<div class="card-b" style="border-top:1px solid var(--line)"><div class="small muted" style="font-weight:800">Notes for crew</div><div style="white-space:pre-wrap">' + esc(j.notes) + "</div></div>" : "") + "</section></div>";
+    '<section class="card"><div class="card-h"><h2>Activity</h2></div><div class="card-b">' + activityHTML(jact) + "</div>" + (j.notes ? '<div class="card-b" style="border-top:1px solid var(--line)"><div class="small muted" style="font-weight:800">Notes for crew</div><div style="white-space:pre-wrap">' + esc(j.notes) + "</div></div>" : "") + "</section></div>");
+  if (V.jtab === "callsheet") bindCallsheet(j);
 }
 function roleCard(j, r) {
   var st = roleStats(r);
   var as = S.asks.filter(function (a) { return a.role_id === r.id; }).sort(function (a, b) { return a.rank - b.rank || (a.created_at < b.created_at ? -1 : 1); });
-  return '<div class="role card"><div class="role-h"><h3>' + esc(r.title) + "</h3>" + pill(r.status, r.status === "filled" ? "Full" : st.booked + "/" + r.positions + " booked") + '<span class="small muted">' + (r.day_rate != null ? esc(money(r.day_rate, cur())) + "/day" : "No rate set") + (r.positions > 1 ? " · needs " + r.positions : "") + '</span><button class="btn btn-sm btn-ghost" data-act="edit-role" data-id="' + esc(r.id) + '">Edit</button></div>' +
+  return '<div class="role card"><div class="role-h"><h3>' + esc(r.title) + (r.urgent ? ' <span class="chip warn">Urgent</span>' : "") + "</h3>" + pill(r.status, r.status === "filled" ? "Full" : st.booked + "/" + r.positions + " booked") + '<span class="small muted">' + (r.day_rate != null ? esc(money(r.day_rate, cur())) + "/day" : "No rate set") + (r.positions > 1 ? " · needs " + r.positions : "") + '</span><button class="btn btn-sm btn-ghost" data-act="edit-role" data-id="' + esc(r.id) + '">Edit</button></div>' +
     (as.length ? '<ul class="rows">' + as.map(function (a, i) {
       var c = byId(S.crew, a.crew_id) || {};
       var when = a.status === "asked" ? "asked " + ago(a.asked_at) + (a.chased_at ? ", chased" : "") : a.replied_at ? "replied " + ago(a.replied_at) : "";
@@ -481,7 +514,7 @@ function roleCard(j, r) {
       else if (a.status === "no_reply" && j.status === "live") btns = '<button class="btn btn-sm btn-line" data-act="ask-now" data-id="' + esc(a.id) + '">Ask again</button>';
       return '<li style="align-items:flex-start"><span class="rank">' + (i + 1) + "</span>" + av(c.name) + '<div class="grow"><div class="t">' + esc(c.name || "Removed crew") + ' <span class="small muted" style="font-weight:400">' + esc(c.role || "") + "</span></div><div class=\"small muted\">" + esc(when) + (a.agreed_rate != null && a.status === "confirmed" ? " · " + esc(money(a.agreed_rate, cur())) + "/day" : "") + (a.counter_rate != null && a.status === "maybe" ? " · asked for " + esc(money(a.counter_rate, cur())) + "/day" : "") + "</div>" + (a.reply_note ? '<div class="note">“' + esc(a.reply_note) + '”</div>' : "") + (["queued", "asked", "maybe", "confirmed", "no_reply"].indexOf(a.status) > -1 ? clashNote(a, j) : "") + "</div>" + pill(a.status, ASK_LABEL[a.status]) + '<div class="acts">' + btns + "</div></li>";
     }).join("") + "</ul>" : '<p class="muted small" style="margin:6px 0">Nobody on the list yet.</p>') +
-    '<div class="toolbar" style="margin:8px 0 0"><button class="btn btn-sm btn-line" data-act="add-ask" data-id="' + esc(r.id) + '">+ Add people to ask</button>' + rolePostBtn(r) + "</div></div>";
+    '<div class="toolbar" style="margin:8px 0 0"><button class="btn btn-sm btn-line" data-act="add-ask" data-id="' + esc(r.id) + '">+ Add people to ask</button>' + (bizOn() && r.status !== "filled" && j.status !== "done" && j.status !== "cancelled" ? '<button class="btn btn-sm btn-line" data-act="urgent" data-id="' + esc(r.id) + '">Urgent call-out</button>' : "") + rolePostBtn(r) + "</div></div>";
 }
 function roleForm(jobId, r) {
   r = r || {};
@@ -530,8 +563,8 @@ function viewCrew(page, title, acts) {
   var v = V.crewQ.toLowerCase();
   var cs = S.crew.filter(function (c) { return !v || [c.name, c.role, c.town, c.email].join(" ").toLowerCase().indexOf(v) > -1; });
   page.innerHTML = '<div class="toolbar"><input id="cq" class="search" placeholder="Search name, role, town" value="' + esc(V.crewQ) + '"><span class="sp"></span><span class="small muted">' + S.crew.length + " on your list</span></div>" +
-    (S.crew.length ? '<section class="card"><div class="card-b" style="padding-top:6px"><table class="tbl"><thead><tr><th>Name</th><th>Role</th><th class="hide-m">Town</th><th class="hide-m">Day rate</th><th class="hide-m">Booked</th><th class="hide-m">Availability</th></tr></thead><tbody>' +
-      cs.map(function (c) { var n = S.asks.filter(function (a) { return a.crew_id === c.id && a.status === "confirmed"; }).length; return '<tr data-act="edit-crew" data-id="' + esc(c.id) + '"><td><b>' + esc(c.name) + '</b><div class="small muted">' + esc(c.email) + "</div></td><td>" + esc(c.role) + '</td><td class="hide-m">' + esc(c.town) + '</td><td class="hide-m">' + esc(money(c.day_rate, cur())) + '</td><td class="hide-m">' + (n ? n + " job" + (n === 1 ? "" : "s") : "") + '</td><td class="hide-m small">' + availSummary(c) + "</td></tr>"; }).join("") + "</tbody></table>" + (cs.length ? "" : '<div class="empty">No matches.</div>') + "</div></section>"
+    (S.crew.length ? '<section class="card"><div class="card-b" style="padding-top:6px"><table class="tbl"><thead><tr><th>Name</th><th>Role</th><th class="hide-m">Town</th><th class="hide-m">Day rate</th><th class="hide-m">Booked</th><th class="hide-m">Availability</th><th class="hide-m">Paperwork</th></tr></thead><tbody>' +
+      cs.map(function (c) { var n = S.asks.filter(function (a) { return a.crew_id === c.id && a.status === "confirmed"; }).length; return '<tr data-act="edit-crew" data-id="' + esc(c.id) + '"><td><b>' + esc(c.name) + '</b><div class="small muted">' + esc(c.email) + "</div></td><td>" + esc(c.role) + '</td><td class="hide-m">' + esc(c.town) + '</td><td class="hide-m">' + esc(money(c.day_rate, cur())) + '</td><td class="hide-m">' + (n ? n + " job" + (n === 1 ? "" : "s") : "") + '</td><td class="hide-m small">' + availSummary(c) + '</td><td class="hide-m"><div class="pw">' + paperChips(c.id) + "</div></td></tr>"; }).join("") + "</tbody></table>" + (cs.length ? "" : '<div class="empty">No matches.</div>') + "</div></section>"
       : '<div class="card empty"><div class="big">👥</div><p>Your crew list is empty. Add the people you book, or import a spreadsheet.</p><div class="toolbar" style="justify-content:center"><button class="btn" data-act="add-crew">+ Add crew</button><button class="btn btn-line" data-act="import">Import a list</button></div></div>');
   var cq = $("#cq"); if (cq) cq.addEventListener("input", function () { V.crewQ = cq.value; var p = cq.selectionStart; render(); var n = $("#cq"); n.focus(); n.setSelectionRange(p, p); });
 }
@@ -556,8 +589,13 @@ function availAllForm() {
 }
 function crewForm(c, then) {
   c = c || {};
-  openDrawer(c.id ? "Edit crew" : "Add crew", (c.id ? availBlock(c) : '<label class="drop drop-sm" id="cdrop"><input type="file" id="cfile" accept=".xlsx,.xlsm,.xls,.ods,.numbers,.csv,.tsv,.txt,.vcf,text/csv,text/vcard"><b>Got a list? Drop your spreadsheet here</b><span class="small muted">Excel, Google Sheets, CSV or phone contacts. Holdsy adds everyone for you.</span></label><div class="or"><span>or add one person</span></div>') + '<form id="cf" novalidate><div class="f"><label class="full">Name<input name="name" required maxlength="120" value="' + esc(c.name) + '"></label><label>Email<input name="email" type="email" required value="' + esc(c.email) + '"></label><label>Mobile<input name="phone" type="tel" value="' + esc(c.phone) + '"></label><label>Role<input name="role" list="rolelist" value="' + esc(c.role) + '"></label><label>Town<input name="town" value="' + esc(c.town) + '"></label><label>Day rate<input name="rate" type="number" min="0" value="' + esc(c.day_rate) + '"></label><label class="full">Notes<textarea name="notes" placeholder="Kit, credits, anything to remember">' + esc(c.notes) + "</textarea></label></div>" + roleList() + '<p class="small muted">Holdsy emails crew to ask if they\'re free, so an email address is needed.</p><p class="err"></p></form>',
+  openDrawer(c.id ? c.name : "Add crew", (c.id ? paperBlock(c) + availBlock(c) + '<div style="font-weight:800;margin:4px 0 8px">Details</div>' : '<label class="drop drop-sm" id="cdrop"><input type="file" id="cfile" accept=".xlsx,.xlsm,.xls,.ods,.numbers,.csv,.tsv,.txt,.vcf,text/csv,text/vcard"><b>Got a list? Drop your spreadsheet here</b><span class="small muted">Excel, Google Sheets, CSV or phone contacts. Holdsy adds everyone for you.</span></label><div class="or"><span>or add one person</span></div>') + '<form id="cf" novalidate><div class="f"><label class="full">Name<input name="name" required maxlength="120" value="' + esc(c.name) + '"></label><label>Email<input name="email" type="email" required value="' + esc(c.email) + '"></label><label>Mobile<input name="phone" type="tel" value="' + esc(c.phone) + '"></label><label>Role<input name="role" list="rolelist" value="' + esc(c.role) + '"></label><label>Town<input name="town" value="' + esc(c.town) + '"></label><label>Day rate<input name="rate" type="number" min="0" value="' + esc(c.day_rate) + '"></label><label class="full">Notes<textarea name="notes" placeholder="Kit, credits, anything to remember">' + esc(c.notes) + "</textarea></label></div>" + roleList() + '<p class="small muted">Holdsy emails crew to ask if they\'re free, so an email address is needed.</p><p class="err"></p></form>',
     (c.id ? '<button class="btn btn-ghost danger" data-act="del-crew" data-id="' + esc(c.id) + '">Delete</button>' : "") + '<button class="btn btn-line" data-close>Cancel</button><button class="btn" type="submit" form="cf">Save</button>');
+  var upi = $("#dbody [data-up]");
+  if (upi) upi.addEventListener("change", async function () {
+    var f = upi.files[0]; if (!f) return;
+    await run(async function () { await uploadFile(f, c.id, ($("#upkind") || {}).value || "other"); await refresh(); crewForm(byId(S.crew, c.id)); toast("Uploaded"); }).catch(function () { });
+  });
   var cd = $("#cdrop");
   if (cd) {
     $("#cfile").addEventListener("change", function (e) { if (e.target.files[0]) importForm(e.target.files[0]); });
@@ -864,6 +902,7 @@ async function appAdd(x, ask) {
     q(await sb.from("asks").insert({ role_id: role.id, crew_id: c.id, rank: max + 1 }));
   }
   q(await sb.from("applications").update({ status: "added", crew_id: c.id }).eq("id", x.id));
+  if (x.cv_path) { var kc = await sb.rpc("keep_applicant_cv", { p_app: x.id }); if (kc.error) console.warn(kc.error); }
   await refresh(); openPost(byId(S.posts, x.post_id));
   toast(ask && role ? x.name + " added to the " + role.title + " list" : x.name + " added to your crew");
 }
@@ -1068,7 +1107,8 @@ function viewSettings(page, title, acts) {
   var c = S.company, own = isOwner();
   page.innerHTML = '<div class="cols"><section class="card"><div class="card-h"><h2>Company</h2></div><div class="card-b"><form id="sf" novalidate><label>Company name<input name="name" required maxlength="120" value="' + esc(c.name) + '"' + (own ? "" : " disabled") + '></label><label>Replies go to<input name="reply" type="email" value="' + esc(c.reply_to_email) + '"' + (own ? "" : " disabled") + '></label><p class="small muted" style="margin-top:-6px">When crew reply to a Holdsy email, it goes here.</p>' +
     '<div class="f"><label>Currency<select name="cur"' + (own ? "" : " disabled") + ">" + ["GBP", "EUR", "USD"].map(function (x) { return "<option" + (c.currency === x ? " selected" : "") + ">" + x + "</option>"; }).join("") + '</select></label><label>Time zone<input name="tz" value="' + esc(c.timezone) + '"' + (own ? "" : " disabled") + "></label></div><p class=\"err\"></p>" + (own ? '<button class="btn">Save</button>' : '<p class="small muted">Only the owner can change these.</p>') + "</form></div></section>" +
-    '<section class="card"><div class="card-h"><h2>Your plan</h2></div><div class="card-b">' + planCard() + '</div><div class="card-h"><h2>You</h2></div><div class="card-b small">' + esc(S.user.email) + '<p><button class="btn btn-line btn-sm" data-act="signout">Sign out</button></p></div></section></div>';
+    '<section class="card"><div class="card-h"><h2>Your plan</h2></div><div class="card-b">' + planCard() + '</div><div class="card-h"><h2>You</h2></div><div class="card-b small">' + esc(S.user.email) + '<p><button class="btn btn-line btn-sm" data-act="signout">Sign out</button></p></div></section></div>' +
+    '<div class="cols">' + templatesCard() + dataCard() + "</div>";
   if (own) $("#sf").addEventListener("submit", async function (e) {
     e.preventDefault(); var el = e.target.elements;
     await run(async function () { q(await sb.from("companies").update({ name: el.name.value.trim(), reply_to_email: el.reply.value.trim() || null, currency: el.cur.value, timezone: el.tz.value.trim() || "Europe/London" }).eq("id", S.cid)); await loadCompanies(); await refresh(); toast("Saved"); }, e.target.querySelector(".btn")).catch(function () { });
@@ -1097,6 +1137,311 @@ function planCard() {
   return out;
 }
 
+
+/* ======================================================================
+   Paperwork: files, start forms, deal memos, call sheets, templates,
+   urgent call-outs, your data. (3 Dec 2026)
+   ====================================================================== */
+var FILE_KIND = { cv: "CV", portfolio: "Portfolio", insurance: "Insurance", rtw: "Right to work", contract: "Contract", certificate: "Certificate", other: "File" };
+var RTW_LABEL = { passport_uk_irish: "UK or Irish passport", share_code: "Share code (eVisa)", visa_permit: "Visa or residence permit", other: "Other" };
+var EMP_LABEL = { sole_trader: "Self-employed", ltd: "Limited company", paye: "PAYE" };
+function crewFiles(id) { return (S.files || []).filter(function (f) { return f.crew_id === id; }); }
+function formOf(id) { return (S.forms || []).find(function (f) { return f.crew_id === id; }) || null; }
+function formLink(c) { return location.origin + "/startform.html?t=" + encodeURIComponent(c.avail_token || ""); }
+function daysTo(d) { if (!d) return null; var p = d.split("-"); return Math.round((new Date(+p[0], +p[1] - 1, +p[2]) - new Date(new Date().toDateString())) / 864e5); }
+function expChip(label, d) {
+  var n = daysTo(d); if (n == null) return "";
+  if (n < 0) return '<span class="chip bad">' + esc(label) + " expired " + esc(dates(d)) + "</span>";
+  if (n <= 30) return '<span class="chip warn">' + esc(label) + " expires " + esc(dates(d)) + "</span>";
+  return "";
+}
+// Short paperwork status for a crew member: start form + expiry warnings.
+function paperChips(crewId) {
+  var f = formOf(crewId);
+  if (!f || !f.submitted_at) return '<span class="chip warn">No start form</span>';
+  return '<span class="chip ok">Start form ✓</span>' + expChip("Insurance", f.insurance_expiry) + expChip("Right to work", f.rtw_expiry);
+}
+async function openFile(f) {
+  var r = await sb.storage.from(f.bucket || "docs").createSignedUrl(f.path, 600);
+  if (r.error) { toast(friendly(r.error), true); return; }
+  window.open(r.data.signedUrl, "_blank", "noopener");
+}
+async function uploadFile(file, crewId, kind) {
+  if (!/\.(pdf|docx?|jpe?g|png|heic|heif)$/i.test(file.name)) throw new Error("Upload a PDF, Word document or photo.");
+  if (file.size > 10 * 1024 * 1024) throw new Error("That file is over 10MB.");
+  var ext = file.name.split(".").pop().toLowerCase(), path = S.cid + "/" + crypto.randomUUID() + "." + ext;
+  var up = await sb.storage.from("docs").upload(path, file, { contentType: file.type || undefined, upsert: false });
+  if (up.error) throw up.error;
+  return q(await sb.from("files").insert({ company_id: S.cid, crew_id: crewId || null, kind: kind || "other", name: file.name.slice(0, 200), bucket: "docs", path: path, size: file.size }).select().single());
+}
+
+/* --- crew profile: paperwork block --- */
+function paperBlock(c) {
+  var f = formOf(c.id), fl = crewFiles(c.id), ms = (S.memos || []).filter(function (m) { return m.crew_id === c.id; });
+  var form = f && f.submitted_at
+    ? '<p class="small" style="margin:4px 0 8px">Sent ' + esc(ago(f.submitted_at)) + (f.data && f.data.employment ? " · " + esc(EMP_LABEL[f.data.employment] || "") : "") + "</p>" + '<div class="pw">' + paperChips(c.id) + "</div>"
+    : '<p class="small muted" style="margin:4px 0 8px">' + (c.form_sent_at ? "Sent " + esc(ago(c.form_sent_at)) + ", not filled in yet." : "Not sent yet.") + " Contact, bank, insurance and right to work in one form.</p>";
+  return '<div class="card" style="margin:0 0 16px"><div class="card-b" style="padding:14px 16px">' +
+    '<div style="display:flex;align-items:center;gap:8px"><b class="grow">Start form</b>' + (f && f.submitted_at ? '<button type="button" class="btn btn-sm btn-line" data-act="sf-view" data-id="' + esc(c.id) + '">View</button>' : "") + "</div>" + form +
+    '<div class="toolbar" style="margin:10px 0 0"><button type="button" class="btn btn-sm" data-act="sf-send" data-id="' + esc(c.id) + '">' + (f && f.submitted_at ? "Ask them to update it" : "Email them the form") + '</button><button type="button" class="btn btn-sm btn-ghost" data-act="sf-copy" data-id="' + esc(c.id) + '">Copy link</button></div></div>' +
+    '<div class="card-b" style="padding:14px 16px;border-top:1px solid var(--line)"><div style="display:flex;align-items:center;gap:8px"><b class="grow">CV and files</b><select class="mini-sel" id="upkind" aria-label="File type"><option value="cv">CV</option><option value="portfolio">Portfolio</option><option value="certificate">Certificate</option><option value="contract">Contract</option><option value="other">Other</option></select><label class="btn btn-sm btn-line" style="margin:0">Upload<input type="file" data-up="' + esc(c.id) + '" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.heic" hidden></label></div>' +
+    (fl.length ? '<ul class="flist">' + fl.map(function (x) { return '<li><span class="chip">' + esc(FILE_KIND[x.kind] || "File") + '</span><button type="button" class="link grow" style="text-align:left" data-act="file-open" data-id="' + esc(x.id) + '">' + esc(x.name) + '</button><span class="small muted">' + esc(ago(x.created_at)) + '</span><button type="button" class="btn btn-ghost btn-sm" data-act="file-del" data-id="' + esc(x.id) + '" aria-label="Delete ' + esc(x.name) + '">✕</button></li>'; }).join("") + "</ul>" : '<p class="small muted" style="margin:6px 0 0">No files yet. Upload their CV, showreel notes, certificates or anything else.</p>') + "</div>" +
+    '<div class="card-b" style="padding:14px 16px;border-top:1px solid var(--line)"><div style="display:flex;align-items:center;gap:8px"><b class="grow">Deal memos and contracts</b><button type="button" class="btn btn-sm btn-line" data-act="memo-new" data-id="' + esc(c.id) + '">+ New</button></div>' +
+    (ms.length ? '<ul class="flist">' + ms.map(memoRow).join("") + "</ul>" : '<p class="small muted" style="margin:6px 0 0">Nothing sent yet.</p>') + "</div></div>";
+}
+var MEMO_LABEL = { draft: "Draft", sent: "Sent", viewed: "Opened", signed: "Signed", declined: "Has a question", void: "Withdrawn" };
+var MEMO_CLS = { draft: "draft", sent: "asked", viewed: "asked", signed: "confirmed", declined: "declined", void: "cancelled" };
+function memoRow(m) { return '<li><button type="button" class="link grow" style="text-align:left" data-act="memo-open" data-id="' + esc(m.id) + '">' + esc(m.title) + "</button>" + pill(MEMO_CLS[m.status], MEMO_LABEL[m.status]) + "</li>"; }
+
+function formView(c) {
+  var f = formOf(c.id); if (!f) return;
+  var d = f.data || {}, fl = function (id) { return (S.files || []).find(function (x) { return x.id === id; }); };
+  var row = function (k, v, secret) { return v ? "<dt>" + esc(k) + "</dt><dd>" + (secret ? '<span class="secret" data-reveal title="Click to show">' + esc(v) + "</span>" : esc(v)) + "</dd>" : ""; };
+  var ins = fl(f.insurance_file), rtw = fl(f.rtw_file);
+  openDrawer("Start form: " + c.name,
+    '<p class="small muted" style="margin-top:0">Sent ' + esc(ago(f.submitted_at)) + '. Bank and NI details are blurred until you click them.</p><dl class="kv">' +
+    row("Legal name", d.legal_name) + row("Mobile", d.phone) + row("Email", d.email) + row("Address", [d.address, d.postcode].filter(Boolean).join(", ")) + row("Date of birth", d.dob ? dates(d.dob) : "") +
+    row("Works as", EMP_LABEL[d.employment]) + row("UTR", d.utr) + row("Company", [d.company_name, d.company_number].filter(Boolean).join(" · ")) + row("VAT", d.vat_number) + row("NI number", d.ni_number, true) +
+    row("Bank", d.bank_name) + row("Account name", d.account_name) + row("Sort code", d.sort_code ? d.sort_code.replace(/(\d\d)(\d\d)(\d\d)/, "$1-$2-$3") : "", true) + row("Account number", d.account_number, true) +
+    row("Emergency contact", [d.emergency_name, d.emergency_relation, d.emergency_phone].filter(Boolean).join(" · ")) +
+    row("Insurance", [f.insurance_provider, f.insurance_policy, f.insurance_expiry ? "expires " + dates(f.insurance_expiry) : ""].filter(Boolean).join(" · ")) +
+    row("Right to work", [RTW_LABEL[f.rtw_type], f.rtw_expiry ? "expires " + dates(f.rtw_expiry) : ""].filter(Boolean).join(" · ")) +
+    row("Dietary", d.dietary) + row("Access", d.access) + row("Notes", d.notes) + "</dl>" +
+    '<div class="pw" style="margin:12px 0">' + paperChips(c.id) + "</div>" +
+    '<div class="toolbar">' + (ins ? '<button class="btn btn-sm btn-line" data-act="file-open" data-id="' + esc(ins.id) + '">Insurance certificate</button>' : "") + (rtw ? '<button class="btn btn-sm btn-line" data-act="file-open" data-id="' + esc(rtw.id) + '">Right to work document</button>' : "") + "</div>" +
+    '<div class="note">' + (f.rtw_checked_at ? "Right to work checked by " + esc(f.rtw_checked_by || "your team") + " " + esc(ago(f.rtw_checked_at)) + '. <button class="link" data-act="rtw-check" data-id="' + esc(c.id) + '" data-v="0">Undo</button>' : 'Right to work not checked yet. Check the original document, then <button class="link" data-act="rtw-check" data-id="' + esc(c.id) + '" data-v="1">mark it as checked</button>.') + "</div>",
+    '<button class="btn btn-line" data-act="edit-crew" data-id="' + esc(c.id) + '">Back</button>');
+  $("#dbody").addEventListener("click", function (e) { var s = e.target.closest("[data-reveal]"); if (s) s.classList.toggle("on"); });
+}
+
+/* --- deal memos --- */
+var MEMO_DEFAULT = "Deal memo\n\nBetween {company} and {crew_name}.\n\nRole: {role}\nJob: {job}\nDates: {dates} ({days} days)\nLocation: {location}\nRate: {day_rate} per day ({total} in total)\n\nOvertime, kit hire and expenses only if agreed in writing before the shoot.\nInvoices paid within 30 days of receipt.\nCancellation within 48 hours of the first shoot day is paid at 50%.\n\nBy signing you confirm you're available for these dates and agree to these terms.";
+function memoFill(txt, c, job, ask) {
+  var role = ask ? byId(S.roles, ask.role_id) : null, rate = ask ? askRate(ask) : null, days = job && job.start_date ? jobDays(job) : null;
+  var map = { company: S.company.name, crew_name: c.name, role: role ? role.title : (c.role || ""), job: job ? job.title : "", dates: job ? dates(job.start_date, job.end_date) : "", days: days || "", location: job && job.location ? job.location : "To be confirmed", day_rate: rate != null ? money(rate, cur()) : "To be agreed", total: rate != null && days ? money(rate * days, cur()) : "To be agreed" };
+  return String(txt).replace(/\{(\w+)\}/g, function (m, k) { return map[k] != null ? String(map[k]) : m; });
+}
+function memoForm(crewId, jobId) {
+  var c = byId(S.crew, crewId); if (!c) return;
+  var mine = S.asks.filter(function (a) { return a.crew_id === c.id && a.status === "confirmed"; }).map(function (a) { return { a: a, j: byId(S.jobs, a.job_id) }; }).filter(function (x) { return x.j; });
+  var tpls = (S.templates || []).filter(function (t) { return t.kind === "memo"; });
+  var pick = mine.find(function (x) { return x.j.id === jobId; }) || mine[0] || null;
+  openDrawer("New deal memo for " + c.name,
+    '<form id="mf" novalidate>' +
+    '<label>Booking<select name="ask"><option value="">Not linked to a job</option>' + mine.map(function (x) { var r = byId(S.roles, x.a.role_id) || {}; return '<option value="' + esc(x.a.id) + '"' + (pick && pick.a.id === x.a.id ? " selected" : "") + ">" + esc(x.j.title + " · " + (r.title || "") + " · " + dates(x.j.start_date, x.j.end_date)) + "</option>"; }).join("") + "</select></label>" +
+    '<label>Wording<select name="tpl"><option value="">Holdsy standard deal memo</option>' + tpls.map(function (t) { return '<option value="' + esc(t.id) + '">' + esc(t.name) + "</option>"; }).join("") + "</select></label>" +
+    '<label>Title<input name="title" maxlength="200" value="Deal memo"></label>' +
+    '<label>What they\'ll sign<textarea name="body" style="min-height:300px"></textarea></label>' +
+    '<label class="drop drop-sm" id="mdrop"><input type="file" id="mfile" accept=".pdf,.doc,.docx"><b>Attach your own contract (optional)</b><span class="small muted">PDF or Word. They read it and sign the memo above to agree to it.</span></label>' +
+    '<p class="small muted">It\'s your contract: Holdsy records who signed, when, and a fingerprint of exactly what they saw, but doesn\'t check the wording. Get anything important checked by a solicitor.</p><p class="err"></p></form>',
+    '<button class="btn btn-line" data-close>Cancel</button><button class="btn btn-line" type="submit" form="mf" data-mode="draft">Save draft</button><button class="btn" type="submit" form="mf" data-mode="send">Send to sign</button>');
+  var fm = $("#mf"), E = fm.elements, file = null;
+  function fill() {
+    var t = tpls.find(function (x) { return x.id === E.tpl.value; }), ask = S.asks.find(function (a) { return a.id === E.ask.value; }) || null, job = ask ? byId(S.jobs, ask.job_id) : null;
+    E.body.value = memoFill(t ? t.data.body || "" : MEMO_DEFAULT, c, job, ask);
+    if (t && t.data.title) E.title.value = t.data.title;
+  }
+  fill(); E.ask.addEventListener("change", fill); E.tpl.addEventListener("change", fill);
+  $("#mfile").addEventListener("change", function (e) { file = e.target.files[0] || null; $("#mdrop b").textContent = file ? file.name + " ✓" : "Attach your own contract (optional)"; });
+  fm.addEventListener("submit", async function (e) {
+    e.preventDefault(); var mode = (e.submitter && e.submitter.dataset.mode) || "draft", err = fm.querySelector(".err"); err.textContent = "";
+    if (!E.title.value.trim() || !E.body.value.trim()) { err.textContent = "Add a title and the wording."; return; }
+    var ask = S.asks.find(function (a) { return a.id === E.ask.value; }) || null;
+    await run(async function () {
+      var fid = null; if (file) fid = (await uploadFile(file, c.id, "contract")).id;
+      var m = q(await sb.from("memos").insert({ company_id: S.cid, crew_id: c.id, job_id: ask ? ask.job_id : null, ask_id: ask ? ask.id : null, title: E.title.value.trim(), body: E.body.value.trim(), file_id: fid }).select().single());
+      if (mode === "send") q(await sb.rpc("memo_send", { p_memo: m.id }));
+      closeDrawer(); await refresh(); toast(mode === "send" ? "Sent to " + c.name + " to sign" : "Draft saved");
+    }, e.submitter).catch(function () { });
+  });
+}
+function memoView(m) {
+  var c = byId(S.crew, m.crew_id) || {}, f = m.file_id ? (S.files || []).find(function (x) { return x.id === m.file_id; }) : null;
+  var link = location.origin + "/memo.html?t=" + m.token;
+  openDrawer(m.title + ": " + (c.name || ""),
+    '<div class="pw" style="margin:0 0 10px">' + pill(MEMO_CLS[m.status], MEMO_LABEL[m.status]) + (m.sent_at ? '<span class="small muted" style="margin-left:6px">Sent ' + esc(ago(m.sent_at)) + "</span>" : "") + (m.viewed_at ? '<span class="small muted" style="margin-left:6px">· opened ' + esc(ago(m.viewed_at)) + "</span>" : "") + "</div>" +
+    (m.status === "declined" ? '<div class="note" style="margin-bottom:10px"><b>Their question:</b> ' + esc(m.decline_note || "No message") + "</div>" : "") +
+    '<div class="memo-body" style="white-space:pre-wrap">' + esc(m.body) + "</div>" +
+    (f ? '<p><button class="btn btn-sm btn-line" data-act="file-open" data-id="' + esc(f.id) + '">Attached: ' + esc(f.name) + "</button></p>" : "") +
+    (m.status === "signed" ? '<div class="memo-sig"><div class="small muted">Signed electronically by</div><div class="memo-name">' + esc(m.signed_name) + '</div><div class="small">' + esc(new Date(m.signed_at).toLocaleString("en-GB")) + '</div><div class="small muted" style="word-break:break-all;margin-top:6px">Fingerprint: ' + esc(m.sign_hash) + "</div></div>" : ""),
+    (m.status === "draft" ? '<button class="btn btn-ghost danger" data-act="memo-del" data-id="' + esc(m.id) + '">Delete</button><button class="btn" data-act="memo-send" data-id="' + esc(m.id) + '">Send to sign</button>' : "") +
+    (["sent", "viewed"].indexOf(m.status) > -1 ? '<button class="btn btn-ghost danger" data-act="memo-void" data-id="' + esc(m.id) + '">Withdraw</button><button class="btn btn-line" data-act="memo-send" data-id="' + esc(m.id) + '">Send a reminder</button>' : "") +
+    (m.status === "signed" ? '<a class="btn btn-line" href="' + esc(link) + '" target="_blank" rel="noopener">Open signed copy</a>' : "") +
+    (m.status === "declined" || m.status === "void" ? '<button class="btn btn-ghost danger" data-act="memo-del" data-id="' + esc(m.id) + '">Delete</button><button class="btn" data-act="memo-new" data-id="' + esc(m.crew_id) + '">Send a new one</button>' : ""));
+}
+
+/* --- job page tabs: call sheet + paperwork --- */
+function jobTabs(j) {
+  var n = (S.memos || []).filter(function (m) { return m.job_id === j.id && m.status === "declined"; }).length;
+  return '<div class="tabs jtabs">' + [["crew", "Crew"], ["callsheet", "Call sheet"], ["paperwork", "Paperwork" + (n ? " (" + n + ")" : "")]].map(function (t) { return '<button data-act="jtab" data-p="' + t[0] + '" aria-selected="' + ((V.jtab || "crew") === t[0]) + '">' + esc(t[1]) + "</button>"; }).join("") + "</div>";
+}
+function bookedOn(j) {
+  var seen = {}; return S.asks.filter(function (a) { return a.job_id === j.id && a.status === "confirmed"; }).filter(function (a) { if (seen[a.crew_id]) return false; seen[a.crew_id] = 1; return true; });
+}
+function paperworkHTML(j) {
+  var bk = bookedOn(j);
+  if (!bk.length) return '<div class="card empty">Nobody\'s booked on this job yet. Once crew say yes, their start forms and deal memos show here.</div>';
+  var missing = bk.filter(function (a) { var f = formOf(a.crew_id); return !f || !f.submitted_at; }).length;
+  return '<section class="card"><div class="card-h"><h2>Booked crew</h2>' + (missing ? '<button class="btn btn-sm btn-line" data-act="sf-send-job" data-id="' + esc(j.id) + '">Send start form to ' + missing + " without one</button>" : "") + '</div><div class="card-b"><ul class="rows">' +
+    bk.map(function (a) {
+      var c = byId(S.crew, a.crew_id) || {}, r = byId(S.roles, a.role_id) || {}, ms = (S.memos || []).filter(function (m) { return m.crew_id === c.id && m.job_id === j.id && m.status !== "void"; });
+      var m = ms[0];
+      return '<li style="align-items:flex-start">' + av(c.name) + '<div class="grow"><div class="t">' + esc(c.name) + ' <span class="small muted" style="font-weight:400">' + esc(r.title || "") + '</span></div><div class="pw">' + paperChips(c.id) + (m ? pill(MEMO_CLS[m.status], "Memo: " + MEMO_LABEL[m.status]) : '<span class="chip">No deal memo</span>') + "</div></div>" +
+        '<div class="acts">' + (m ? '<button class="btn btn-sm btn-line" data-act="memo-open" data-id="' + esc(m.id) + '">Memo</button>' : '<button class="btn btn-sm" data-act="memo-new" data-id="' + esc(c.id) + '" data-job="' + esc(j.id) + '">Send deal memo</button>') + '<button class="btn btn-sm btn-ghost" data-act="edit-crew" data-id="' + esc(c.id) + '">Profile</button></div></li>';
+    }).join("") + "</ul></div></section>";
+}
+var CS_FIELDS = [["shoot_date", "Shoot date", "date"], ["call_time", "Unit call", "text", "e.g. 07:30"], ["location", "Location", "text"], ["address", "Address", "text"], ["parking", "Parking", "textarea"], ["hospital", "Nearest A&E", "textarea"], ["weather", "Weather", "text"], ["contacts", "Contacts on the day", "textarea", "e.g. Producer: Sam 07700 900123"], ["schedule", "Schedule", "textarea", "e.g. 07:30 Crew call\n08:30 First shot\n13:00 Lunch\n18:00 Wrap"], ["notes", "Notes", "textarea", "Kit, dress, safety, anything else"]];
+function callsheetHTML(j) {
+  var s = (S.sheets || []).find(function (x) { return x.job_id === j.id; }), bk = bookedOn(j);
+  var def = s || Object.assign({ shoot_date: j.start_date, location: j.location }, (((S.templates || []).find(function (t) { return t.kind === "callsheet"; }) || {}).data) || {});
+  var rec = s ? (S.recips || []).filter(function (x) { return x.sheet_id === s.id; }) : [];
+  var status = function (cid) {
+    var x = rec.find(function (r) { return r.crew_id === cid; });
+    if (!x || !x.sent_at) return pill("queued", "Not sent");
+    if ((x.confirmed_version || 0) >= s.version) return pill("confirmed", "Confirmed ✓");
+    if (x.viewed_at) return pill("maybe", "Opened");
+    return pill("asked", "Sent");
+  };
+  var conf = s ? bk.filter(function (a) { var x = rec.find(function (r) { return r.crew_id === a.crew_id; }); return x && (x.confirmed_version || 0) >= s.version; }).length : 0;
+  return '<div class="cols"><section class="card"><div class="card-h"><h2>Call sheet</h2>' + (s && s.version ? '<span class="small muted">Version ' + s.version + ", sent " + esc(ago(s.sent_at)) + "</span>" : "") + '</div><div class="card-b"><form id="csf" novalidate><div class="f">' +
+    CS_FIELDS.map(function (f) { var val = def[f[0]] || ""; return '<label class="' + (f[2] === "textarea" || f[0] === "address" ? "full" : "") + '">' + esc(f[1]) + (f[2] === "textarea" ? '<textarea name="' + f[0] + '" placeholder="' + esc(f[3] || "") + '">' + esc(val) + "</textarea>" : '<input name="' + f[0] + '" type="' + f[2] + '" value="' + esc(val) + '" placeholder="' + esc(f[3] || "") + '">') + "</label>"; }).join("") +
+    '</div><p class="err"></p><div class="toolbar" style="margin:0"><button class="btn btn-line" data-mode="save">Save</button><button class="btn" data-mode="send"' + (bk.length ? "" : " disabled") + ">" + (s && s.version ? "Save and send update" : "Save and send to " + bk.length + " booked") + '</button><button type="button" class="btn btn-ghost btn-sm" data-act="cs-tpl">Save as my default</button></div></form></div></section>' +
+    '<section class="card"><div class="card-h"><h2>Who\'s got it</h2>' + (s && s.version ? '<span class="small muted">' + conf + " of " + bk.length + " confirmed</span>" : "") + '</div><div class="card-b">' +
+    (bk.length ? '<ul class="rows">' + bk.map(function (a) { var c = byId(S.crew, a.crew_id) || {}, r = byId(S.roles, a.role_id) || {}, x = rec.find(function (z) { return z.crew_id === a.crew_id; }); return "<li>" + av(c.name) + '<div class="grow"><div class="t">' + esc(c.name) + '</div><div class="small muted">' + esc(r.title || "") + "</div></div>" + (x ? '<input class="mini-sel" style="width:76px" data-ct="' + esc(x.id) + '" value="' + esc(x.call_time || "") + '" placeholder="Call" aria-label="Call time for ' + esc(c.name) + '">' : "") + status(a.crew_id) + "</li>"; }).join("") + "</ul>" : '<p class="small muted">Nobody\'s booked yet. Only booked crew get the call sheet.</p>') +
+    (s && s.version && conf < bk.length ? '<p><button class="btn btn-sm btn-line" data-act="cs-remind" data-id="' + esc(s.id) + '">Remind people who haven\'t confirmed</button></p>' : "") +
+    (s && s.version ? '<p class="small muted">Set someone\'s own call time in the box next to their name, then send an update.</p>' : "") + "</div></section></div>";
+}
+function bindCallsheet(j) {
+  var fm = $("#csf"); if (!fm) return;
+  fm.addEventListener("submit", async function (e) {
+    e.preventDefault(); var mode = (e.submitter && e.submitter.dataset.mode) || "save";
+    var data = {}; CS_FIELDS.forEach(function (f) { var v = fm.elements[f[0]].value.trim(); data[f[0]] = v || null; });
+    data.updated_at = new Date().toISOString();
+    var s = (S.sheets || []).find(function (x) { return x.job_id === j.id; });
+    await run(async function () {
+      var sid = s ? s.id : null;
+      if (s) q(await sb.from("call_sheets").update(data).eq("id", s.id));
+      else sid = q(await sb.from("call_sheets").insert(Object.assign({ company_id: S.cid, job_id: j.id }, data)).select().single()).id;
+      var n = mode === "send" ? q(await sb.rpc("callsheet_send", { p_sheet: sid, p_only_unconfirmed: false })) : null;
+      await refresh(); toast(mode === "send" ? "Call sheet sent to " + n + (n === 1 ? " person" : " people") : "Saved");
+    }, e.submitter).catch(function () { });
+  });
+  $("#page").querySelectorAll("[data-ct]").forEach(function (inp) {
+    inp.addEventListener("change", async function () { await run(async function () { q(await sb.from("call_sheet_recipients").update({ call_time: inp.value.trim() || null }).eq("id", inp.dataset.ct)); toast("Call time saved. Send an update to let them know"); }).catch(function () { }); });
+  });
+}
+
+/* --- urgent call-out --- */
+function urgentForm(r) {
+  var job = byId(S.jobs, r.job_id) || {}, norm = function (s) { return String(s || "").toLowerCase().trim(); };
+  var fits = function (c) { var x = norm(c.role), t = norm(r.title); return !!x && !!t && (x.indexOf(t) > -1 || t.indexOf(x) > -1); };
+  var asked = S.asks.filter(function (a) { return a.role_id === r.id && ["asked", "maybe", "confirmed", "declined"].indexOf(a.status) > -1; }).map(function (a) { return a.crew_id; });
+  var onJob = S.asks.filter(function (a) { return a.job_id === job.id && a.status === "confirmed"; }).map(function (a) { return a.crew_id; });
+  var ok = S.crew.filter(function (c) { return asked.indexOf(c.id) < 0 && onJob.indexOf(c.id) < 0 && !awayOn(c.id, job) && !clashes(c.id, job).some(function (o) { return o.ask.status === "confirmed"; }); })
+    .sort(function (a, b) { return (fits(b) - fits(a)) || String(a.name).localeCompare(b.name); });
+  openDrawer("Urgent call-out: " + r.title,
+    '<p style="margin-top:0">Holdsy emails everyone you tick <b>at the same time</b>. The first to say yes gets it and everyone else is told it\'s filled.</p>' +
+    (ok.length ? '<p><button type="button" class="link" id="uall">Tick everyone who does this role</button></p><ul class="rows" id="ulist">' + ok.map(function (c) { return '<li><label class="inline grow" style="margin:0;cursor:pointer"><input type="checkbox" value="' + esc(c.id) + '"' + (fits(c) ? ' data-fit="1"' : "") + ">" + av(c.name) + '<span class="grow"><b>' + esc(c.name) + '</b><br><span class="small muted">' + esc([c.role, c.town, c.day_rate != null ? money(c.day_rate, cur()) + "/day" : ""].filter(Boolean).join(" · ")) + "</span></span></label></li>"; }).join("") + "</ul>" : '<div class="empty">Everyone free on these dates has already been asked.</div>') +
+    '<p class="small muted">People booked elsewhere or away those dates aren\'t shown.</p><p class="err"></p>',
+    '<button class="btn btn-line" data-close>Cancel</button><button class="btn btn-ora" id="ugo" disabled>Ask now</button>');
+  var ul = $("#ulist"), go2 = $("#ugo"); if (!ul) return;
+  var upd = function () { var n = ul.querySelectorAll("input:checked").length; go2.disabled = !n; go2.textContent = n ? "Ask " + n + " now" : "Ask now"; };
+  ul.addEventListener("change", upd);
+  $("#uall").addEventListener("click", function () { ul.querySelectorAll("input[data-fit]").forEach(function (i) { i.checked = true; }); upd(); });
+  go2.addEventListener("click", async function () {
+    var ids = Array.prototype.map.call(ul.querySelectorAll("input:checked"), function (i) { return i.value; });
+    await run(async function () { var n = q(await sb.rpc("urgent_callout", { p_role: r.id, p_crew: ids })); closeDrawer(); await refresh(); toast("Asked " + n + " at once. First yes gets it"); }, go2).catch(function () { });
+  });
+}
+
+/* --- templates --- */
+function saveJobTemplate(j) {
+  var rs = S.roles.filter(function (r) { return r.job_id === j.id; });
+  openDrawer("Save as a template", '<form id="tf" novalidate><label>Template name<input name="name" maxlength="120" value="' + esc(j.title) + '"></label><p class="small muted">Saves the location, notes, how Holdsy asks, and these roles: ' + esc(rs.map(function (r) { return r.title; }).join(", ") || "none yet") + ". Dates and crew aren't saved.</p><p class=\"err\"></p></form>",
+    '<button class="btn btn-line" data-close>Cancel</button><button class="btn" type="submit" form="tf">Save template</button>');
+  $("#tf").addEventListener("submit", async function (e) {
+    e.preventDefault(); var nm = e.target.elements.name.value.trim(); if (!nm) return;
+    await run(async function () { q(await sb.from("templates").insert({ company_id: S.cid, kind: "job", name: nm, data: { location: j.location, notes: j.notes, chase: j.chase_after_hours, giveup: j.give_up_after_hours, auto: j.auto_next, release: j.release_when_full, roles: rs.map(function (r) { return { title: r.title, positions: r.positions, day_rate: r.day_rate }; }) } })); closeDrawer(); await refresh(); toast("Template saved. Use it from + New job"); }, document.querySelector('[form="tf"]')).catch(function () { });
+  });
+}
+function memoTemplateForm(t) {
+  t = t || { data: {} };
+  openDrawer(t.id ? "Edit deal memo wording" : "New deal memo wording",
+    '<form id="mtf" novalidate><label>Name<input name="name" maxlength="120" value="' + esc(t.name || "") + '" placeholder="e.g. Commercial crew deal memo"></label><label>Title they see<input name="title" maxlength="200" value="' + esc(t.data.title || "Deal memo") + '"></label>' +
+    '<label>Wording<textarea name="body" style="min-height:320px">' + esc(t.data.body || MEMO_DEFAULT) + "</textarea></label>" +
+    '<p class="small muted">These fill in automatically: {crew_name} {role} {job} {dates} {days} {location} {day_rate} {total} {company}</p><p class="err"></p></form>',
+    (t.id ? '<button class="btn btn-ghost danger" data-act="tpl-del" data-id="' + esc(t.id) + '">Delete</button>' : "") + '<button class="btn btn-line" data-close>Cancel</button><button class="btn" type="submit" form="mtf">Save</button>');
+  $("#mtf").addEventListener("submit", async function (e) {
+    e.preventDefault(); var el = e.target.elements; if (!el.name.value.trim() || !el.body.value.trim()) { e.target.querySelector(".err").textContent = "Add a name and the wording."; return; }
+    var row = { name: el.name.value.trim(), data: { title: el.title.value.trim() || "Deal memo", body: el.body.value }, updated_at: new Date().toISOString() };
+    await run(async function () { if (t.id) q(await sb.from("templates").update(row).eq("id", t.id)); else q(await sb.from("templates").insert(Object.assign({ company_id: S.cid, kind: "memo" }, row))); closeDrawer(); await refresh(); toast("Saved"); }, document.querySelector('[form="mtf"]')).catch(function () { });
+  });
+}
+function templatesCard() {
+  var ts = S.templates || [], jt = ts.filter(function (t) { return t.kind === "job"; }), mt = ts.filter(function (t) { return t.kind === "memo"; }), ct = ts.find(function (t) { return t.kind === "callsheet"; });
+  return '<section class="card"><div class="card-h"><h2>Templates</h2></div><div class="card-b">' +
+    '<b class="small">Job templates</b>' + (jt.length ? '<ul class="flist">' + jt.map(function (t) { return '<li><span class="grow">' + esc(t.name) + ' <span class="small muted">' + ((t.data.roles || []).length) + " roles</span></span><button class=\"btn btn-ghost btn-sm\" data-act=\"tpl-del\" data-id=\"" + esc(t.id) + '" aria-label="Delete ' + esc(t.name) + '">✕</button></li>'; }).join("") + "</ul>" : '<p class="small muted" style="margin:4px 0 12px">Open a job and press <b>Save as template</b> to reuse its roles and settings.</p>') +
+    '<b class="small" style="display:block;margin-top:12px">Deal memo wording</b>' + (mt.length ? '<ul class="flist">' + mt.map(function (t) { return '<li><button class="link grow" style="text-align:left" data-act="tpl-memo" data-id="' + esc(t.id) + '">' + esc(t.name) + "</button></li>"; }).join("") + "</ul>" : '<p class="small muted" style="margin:4px 0 6px">Holdsy\'s standard deal memo is used until you add your own.</p>') + '<button class="btn btn-sm btn-line" data-act="tpl-memo">+ Add deal memo wording</button>' +
+    '<b class="small" style="display:block;margin-top:16px">Call sheet defaults</b><p class="small muted" style="margin:4px 0 0">' + (ct ? "Saved. New call sheets start with your usual parking, contacts and notes." : "On a job's call sheet, press <b>Save as my default</b> to reuse your usual details.") + (ct ? ' <button class="link" data-act="tpl-del" data-id="' + esc(ct.id) + '">Clear</button>' : "") + "</p></div></section>";
+}
+
+/* --- your data --- */
+function dataCard() {
+  var own = isOwner();
+  return '<section class="card"><div class="card-h"><h2>Your data</h2></div><div class="card-b">' +
+    '<p class="small" style="margin-top:0">' + (own ? "Download everything Holdsy holds for " + esc(S.company.name) + ": crew, jobs, bookings, start forms, enquiries, quotes and more." : "Download what Holdsy holds about you.") + "</p>" +
+    '<div class="toolbar" style="margin:0 0 16px"><button class="btn btn-sm btn-line" data-act="export-json">Download all data (JSON)</button>' + (own ? '<button class="btn btn-sm btn-line" data-act="export-crew">Crew list (CSV)</button>' : "") + "</div>" +
+    (own ? '<p class="small muted" style="margin:0 0 6px">Deleting the company removes all its crew, jobs, files and history for everyone on the team. It can\'t be undone.</p><button class="btn btn-sm btn-ghost danger" data-act="del-company">Delete ' + esc(S.company.name) + "</button>" : "") +
+    '<p class="small muted" style="margin:14px 0 6px">Deleting your account removes your login. Companies where you\'re the only person are deleted too.</p><button class="btn btn-sm btn-ghost danger" data-act="del-account">Delete my account</button></div></section>';
+}
+function download(name, text, type) {
+  var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: type })); a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+function csvCell(v) { v = v == null ? "" : String(v); if (/^[=+\-@]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+function exportJSON() {
+  var stamp = new Date().toISOString().slice(0, 10), slug = String(S.company.name).toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  var out = isOwner() ? { exported_at: new Date().toISOString(), company: S.company, team: S.members, crew: S.crew, availability: S.off, start_forms: S.forms, files: (S.files || []).map(function (f) { return { name: f.name, kind: f.kind, crew_id: f.crew_id, created_at: f.created_at }; }), jobs: S.jobs, roles: S.roles, bookings_and_asks: S.asks, call_sheets: S.sheets, call_sheet_recipients: S.recips, deal_memos: S.memos, templates: S.templates, clients: S.clients, enquiries: S.enquiries, quotes: S.quotes, job_posts: S.posts, applications: (S.apps || []).map(function (x) { var y = Object.assign({}, x); delete y.cv_text; return y; }), activity: S.activity }
+    : { exported_at: new Date().toISOString(), you: { email: S.user.email, name: S.member && S.member.name, role: S.member && S.member.role, joined: S.member && S.member.created_at }, company: { name: S.company.name } };
+  download("holdsy-" + slug + "-" + stamp + ".json", JSON.stringify(out, null, 2), "application/json");
+}
+function exportCrewCSV() {
+  var cols = ["name", "email", "phone", "role", "town", "day_rate", "notes", "created_at"];
+  var rows = [cols.join(",")].concat(S.crew.map(function (c) { return cols.map(function (k) { return csvCell(c[k]); }).join(","); }));
+  download("holdsy-crew-" + new Date().toISOString().slice(0, 10) + ".csv", rows.join("\n"), "text/csv");
+}
+async function clearCompanyStorage(cid) {
+  var p = q(await sb.rpc("company_storage_paths", { p_company: cid })) || { docs: [], cvs: [] };
+  for (var i = 0; i < p.docs.length; i += 100) await sb.storage.from("docs").remove(p.docs.slice(i, i + 100));
+  for (var k = 0; k < p.cvs.length; k += 100) await sb.storage.from("cvs").remove(p.cvs.slice(k, k + 100));
+}
+function deleteCompanyForm() {
+  openDrawer("Delete " + S.company.name, '<p style="margin-top:0">This deletes <b>' + esc(S.company.name) + "</b> for everyone on the team: " + S.crew.length + " crew, " + S.jobs.length + " jobs, all files, start forms, deal memos, enquiries and quotes. It can't be undone.</p><p>Download your data first if you might need it.</p>" +
+    '<form id="dcf" novalidate><label>Type the company name to confirm<input name="c" autocomplete="off" placeholder="' + esc(S.company.name) + '"></label><p class="err"></p></form>',
+    '<button class="btn btn-line" data-close>Cancel</button><button class="btn" style="background:var(--warn);border-color:var(--warn)" type="submit" form="dcf">Delete for good</button>');
+  $("#dcf").addEventListener("submit", async function (e) {
+    e.preventDefault(); var v = e.target.elements.c.value, err = e.target.querySelector(".err");
+    if (v.trim().toLowerCase() !== String(S.company.name).trim().toLowerCase()) { err.textContent = "That doesn't match the company name."; return; }
+    await run(async function () { await clearCompanyStorage(S.cid); q(await sb.rpc("delete_company", { p_company: S.cid, p_confirm: v })); try { localStorage.removeItem("holdsy-company"); } catch (x) { /* storage off */ } closeDrawer(); location.href = "/app.html"; }, document.querySelector('[form="dcf"]')).catch(function () { });
+  });
+}
+function deleteAccountForm() {
+  openDrawer("Delete my account", '<p style="margin-top:0">This deletes your login (' + esc(S.user.email) + "). Any company where you're the only person is deleted with everything in it. Companies with other people stay, but you'll be removed.</p><p>If you're the only owner of a company with other people in it, remove them or delete that company first.</p>" +
+    '<form id="daf" novalidate><label>Type DELETE to confirm<input name="c" autocomplete="off"></label><p class="err"></p></form>',
+    '<button class="btn btn-line" data-close>Cancel</button><button class="btn" style="background:var(--warn);border-color:var(--warn)" type="submit" form="daf">Delete my account</button>');
+  $("#daf").addEventListener("submit", async function (e) {
+    e.preventDefault(); var v = e.target.elements.c.value, err = e.target.querySelector(".err");
+    if (v.trim().toUpperCase() !== "DELETE") { err.textContent = "Type DELETE to confirm."; return; }
+    await run(async function () {
+      var mine = S.companies.filter(function (c) { return c.role === "owner"; });
+      for (var i = 0; i < mine.length; i++) { var mem = q(await sb.from("company_members").select("user_id").eq("company_id", mine[i].id)); if (mem.length === 1) await clearCompanyStorage(mine[i].id); }
+      q(await sb.rpc("delete_my_account", { p_confirm: v }));
+      try { localStorage.clear(); } catch (x) { /* storage off */ }
+      await sb.auth.signOut(); location.href = "/?deleted=1";
+    }, document.querySelector('[form="daf"]')).catch(function () { });
+  });
+}
+
 /* ---------- actions ---------- */
 document.addEventListener("click", async function (e) {
   if (e.target.closest("[data-close]") || e.target.id === "scrim") { closeDrawer(); return; }
@@ -1106,6 +1451,42 @@ document.addEventListener("click", async function (e) {
   var b = e.target.closest("[data-act]"); if (!b) return;
   var a = b.getAttribute("data-act"), id = b.getAttribute("data-id");
   try {
+    if (a === "jtab") { V.jtab = b.getAttribute("data-p"); render(); return; }
+    if (a === "sf-view") { formView(byId(S.crew, id)); return; }
+    if (a === "sf-send") { await run(async function () { q(await sb.rpc("send_start_form", { p_crew: id })); await refresh(); toast("Start form sent"); }, b).catch(function () { }); return; }
+    if (a === "sf-copy") { var sc = byId(S.crew, id); try { await navigator.clipboard.writeText(formLink(sc)); toast("Link copied"); } catch (x) { prompt("Copy this link", formLink(sc)); } return; }
+    if (a === "sf-send-job") {
+      var jj = byId(S.jobs, id), need = bookedOn(jj).filter(function (k) { var f = formOf(k.crew_id); return !f || !f.submitted_at; }), sent = 0, skip = 0;
+      b.disabled = true;
+      for (var si = 0; si < need.length; si++) { var rs0 = await sb.rpc("send_start_form", { p_crew: need[si].crew_id }); if (rs0.error) skip++; else sent++; }
+      await refresh(); toast(sent + " start form" + (sent === 1 ? "" : "s") + " sent" + (skip ? ", " + skip + " already sent today" : "")); return;
+    }
+    if (a === "file-open") { var fo = (S.files || []).find(function (x) { return x.id === id; }); if (fo) await openFile(fo); return; }
+    if (a === "file-del") {
+      var fd = (S.files || []).find(function (x) { return x.id === id; }); if (!fd) return;
+      if (!confirm("Delete " + fd.name + "? This can't be undone.")) return;
+      await run(async function () { if (fd.bucket === "docs") await sb.storage.from("docs").remove([fd.path]); q(await sb.from("files").delete().eq("id", fd.id)); await refresh(); if (fd.crew_id) crewForm(byId(S.crew, fd.crew_id)); toast("Deleted"); }, b).catch(function () { }); return;
+    }
+    if (a === "memo-new") { memoForm(id, b.getAttribute("data-job") || V.id); return; }
+    if (a === "memo-open") { memoView((S.memos || []).find(function (m) { return m.id === id; })); return; }
+    if (a === "memo-send") { await run(async function () { q(await sb.rpc("memo_send", { p_memo: id })); closeDrawer(); await refresh(); toast("Sent"); }, b).catch(function () { }); return; }
+    if (a === "memo-void") { if (!confirm("Withdraw this? They won't be able to sign it.")) return; await run(async function () { q(await sb.rpc("memo_void", { p_memo: id })); closeDrawer(); await refresh(); toast("Withdrawn"); }, b).catch(function () { }); return; }
+    if (a === "memo-del") { await run(async function () { q(await sb.from("memos").delete().eq("id", id)); closeDrawer(); await refresh(); toast("Deleted"); }, b).catch(function () { }); return; }
+    if (a === "rtw-check") { await run(async function () { q(await sb.rpc("mark_rtw_checked", { p_crew: id, p_checked: b.getAttribute("data-v") === "1" })); await refresh(); formView(byId(S.crew, id)); }, b).catch(function () { }); return; }
+    if (a === "cs-remind") { await run(async function () { var n0 = q(await sb.rpc("callsheet_send", { p_sheet: id, p_only_unconfirmed: true })); await refresh(); toast("Reminded " + n0); }, b).catch(function () { }); return; }
+    if (a === "cs-tpl") {
+      var fm0 = $("#csf"), dd = {}; ["call_time", "address", "parking", "hospital", "contacts", "notes"].forEach(function (k) { var v0 = fm0.elements[k].value.trim(); if (v0) dd[k] = v0; });
+      var ex = (S.templates || []).find(function (t) { return t.kind === "callsheet"; });
+      await run(async function () { if (ex) q(await sb.from("templates").update({ data: dd, updated_at: new Date().toISOString() }).eq("id", ex.id)); else q(await sb.from("templates").insert({ company_id: S.cid, kind: "callsheet", name: "Default", data: dd })); await refresh(); toast("Saved as your call sheet default"); }, b).catch(function () { }); return;
+    }
+    if (a === "urgent") { urgentForm(byId(S.roles, id)); return; }
+    if (a === "save-tpl") { saveJobTemplate(byId(S.jobs, id)); return; }
+    if (a === "tpl-del") { if (!confirm("Delete this template?")) return; await run(async function () { q(await sb.from("templates").delete().eq("id", id)); closeDrawer(); await refresh(); toast("Deleted"); }, b).catch(function () { }); return; }
+    if (a === "tpl-memo") { memoTemplateForm(id ? (S.templates || []).find(function (t) { return t.id === id; }) : null); return; }
+    if (a === "export-json") { exportJSON(); return; }
+    if (a === "export-crew") { exportCrewCSV(); return; }
+    if (a === "del-company") { deleteCompanyForm(); return; }
+    if (a === "del-account") { deleteAccountForm(); return; }
     if (a === "avail-send") { await run(async function () { q(await sb.rpc("send_avail_link", { p_crew: id })); toast("Link sent"); }, b).catch(function () { }); return; }
     if (a === "avail-copy") { var cc = byId(S.crew, id); try { await navigator.clipboard.writeText(availLink(cc)); toast("Link copied"); } catch (x) { prompt("Copy this link", availLink(cc)); } return; }
     if (a === "avail-all") { availAllForm(); return; }

@@ -4,6 +4,9 @@ Disallow: /app.html
 Disallow: /reply.html
 Disallow: /portal.html
 Disallow: /avail.html
+Disallow: /startform.html
+Disallow: /callsheet.html
+Disallow: /memo.html
 Disallow: /enquire.html
 
 Sitemap: https://holdsy.app/sitemap.xml

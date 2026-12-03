@@ -106,6 +106,9 @@ export function render(o: Outbox, appUrl: string): Rendered {
   const availLink = d.avail_token ? `${appUrl}/avail.html?t=${encodeURIComponent(d.avail_token)}` : "";
   const availHtml = availLink ? `<p style="margin:18px 0 0;padding-top:14px;border-top:1px solid #EFEFEA;font-size:13px;color:#6B6B65">Away or booked elsewhere soon? <a href="${esc(availLink)}" style="color:#101010;font-weight:600">Mark the days you can't work</a> and ${esc(company)} won't ask you about those dates.</p>` : "";
   const availText = availLink ? `\n\nAway or booked elsewhere soon? Mark the days you can't work:\n${availLink}` : "";
+  const formLink = d.avail_token ? `${appUrl}/startform.html?t=${encodeURIComponent(d.avail_token)}` : "";
+  const formHtml = formLink && d.form_done === false ? `<p style="margin:16px 0 0;padding:12px 14px;background:#F6F6F3;border-radius:10px;font-size:14px">${esc(company)} needs your start form (contact, bank and insurance details). <a href="${esc(formLink)}" style="color:#101010;font-weight:700">Fill it in now</a>, it takes about 5 minutes.</p>` : "";
+  const formText = formLink && d.form_done === false ? `\n\n${company} needs your start form. Fill it in here (about 5 minutes):\n${formLink}` : "";
   const base = { replyTo: d.reply_to || undefined, fromName };
   const crewWhy = `You got this because ${company} has you on their crew list in Holdsy.${d.reply_to ? " Reply to this email to reach them directly." : ""}`;
   const teamWhy = `You got this because you book crew for ${company} on Holdsy.`;
@@ -114,13 +117,13 @@ export function render(o: Outbox, appUrl: string): Rendered {
 
   switch (o.kind) {
     case "ask": {
-      const subject = `Are you free? ${d.role_title} for ${company}, ${when}`;
+      const subject = `${d.urgent ? "Urgent: are you free?" : "Are you free?"} ${d.role_title} for ${company}, ${when}`;
       return { ...mk(subject, `${d.job_title}, ${when}${d.location ? ", " + d.location : ""}. Reply yes, maybe or no in one tap.`, crewWhy,
         `<p style="margin:0">Hi ${esc(first(d.crew_name))},</p>
-<p>${esc(company)} would like to book you. Are you free?</p>${details(d)}
+<p>${esc(company)} would like to book you. Are you free?</p>${d.urgent ? `<p style="margin:0;padding:10px 14px;background:#FFF1D6;border-radius:10px;font-size:14px"><strong>Urgent:</strong> this has gone to a few people at once. The first yes gets it.</p>` : ""}${details(d)}
 ${button(replyLink, "Reply: yes, maybe or no")}
 <p style="color:#6B6B65;font-size:13px;margin-top:14px">One tap, no account needed.</p>${availHtml}`,
-        `Hi ${first(d.crew_name)},\n\n${company} would like to book you. Are you free?\n\n${detailsText(d)}\n\nReply yes, maybe or no here (no account needed):\n${replyLink}${availText}`), ...base };
+        `Hi ${first(d.crew_name)},\n\n${company} would like to book you. Are you free?${d.urgent ? "\n\nUrgent: this has gone to a few people at once. The first yes gets it." : ""}\n\n${detailsText(d)}\n\nReply yes, maybe or no here (no account needed):\n${replyLink}${availText}`), ...base };
     }
     case "chase": {
       const subject = `Quick nudge: ${d.role_title} for ${company}, ${when}`;
@@ -135,8 +138,8 @@ ${button(replyLink, "Reply now")}`,
       return { ...mk(subject, `${when}${d.location ? ", " + d.location : ""}. Keep this email for your booking details.`, crewWhy,
         `<p style="margin:0">Brilliant, ${esc(first(d.crew_name))}. You're booked.</p>${details(d)}
 <p>${esc(company)} will send the call sheet before the shoot. Keep this link to see your booking any time.</p>
-${button(replyLink, "See your booking")}${availHtml}`,
-        `Brilliant, ${first(d.crew_name)}. You're booked.\n\n${detailsText(d)}\n\n${company} will send the call sheet before the shoot. Your booking:\n${replyLink}${availText}`), ...base };
+${button(replyLink, "See your booking")}${formHtml}${availHtml}`,
+        `Brilliant, ${first(d.crew_name)}. You're booked.\n\n${detailsText(d)}\n\n${company} will send the call sheet before the shoot. Your booking:\n${replyLink}${formText}${availText}`), ...base };
     }
     case "released": {
       const subject = `${d.job_title}: the ${d.role_title} role is now filled`;
@@ -186,6 +189,52 @@ ${button(jobLink, "Approve or pass")}`,
 <p>${esc(company)} uses Holdsy to book crew. To save you being asked about days you can't do, tap the days you're away or booked elsewhere.</p>
 <p>It takes a minute and you don't need an account. You can come back and change it any time with the same link.</p>${button(availLink, "Mark my availability")}`,
         `Hi ${first(d.crew_name)},\n\n${company} uses Holdsy to book crew. To save you being asked about days you can't do, mark the days you're away or booked elsewhere. It takes a minute, no account needed, and you can change it any time:\n${availLink}`), ...base };
+    }
+    case "start_form": {
+      const subject = `${company}: your start form`;
+      return { ...mk(subject, `Contact, bank and insurance details in one go. About 5 minutes, no account needed.`, crewWhy,
+        `<p style="margin:0">Hi ${esc(first(d.crew_name))},</p>
+<p>${esc(company)} needs a few details before you work together: contact and emergency details, how you'd like to be paid, and your insurance and right to work.</p>
+<p>It takes about 5 minutes and you don't need an account. Only ${esc(company)} can see it.</p>${button(formLink, "Fill in my start form")}`,
+        `Hi ${first(d.crew_name)},\n\n${company} needs a few details before you work together: contact and emergency details, how you'd like to be paid, and your insurance and right to work. It takes about 5 minutes, no account needed:\n${formLink}`), ...base };
+    }
+    case "expiry_crew": {
+      const what = d.what === "rtw" ? "right to work document" : "insurance";
+      const due = d.stage === "0" ? "has expired" : `expires on ${dates(d.expiry)}`;
+      const subject = `Your ${what} ${due}`;
+      return { ...mk(subject, `Update it in a minute so ${company} has the latest.`, crewWhy,
+        `<p style="margin:0">Hi ${esc(first(d.crew_name))},</p>
+<p>The ${esc(what)} on your start form with ${esc(company)} ${esc(due)}. When you've renewed it, pop the new details in so they've got the latest.</p>${button(formLink, "Update my details")}`,
+        `Hi ${first(d.crew_name)},\n\nThe ${what} on your start form with ${company} ${due}. When you've renewed it, update your details here:\n${formLink}`), ...base };
+    }
+    case "callsheet": {
+      const link = `${appUrl}/callsheet.html?t=${encodeURIComponent(d.token ?? "")}`;
+      const day = dates(d.shoot_date);
+      const subject = `${d.reminder ? "Reminder: " : d.updated ? "Updated " : ""}${d.updated && !d.reminder ? "call" : "Call"} sheet: ${d.job_title}, ${day}`;
+      return { ...mk(subject, `${d.call_time ? "Call " + d.call_time + ". " : ""}${d.location || ""} Tap to see it and confirm you've got it.`, crewWhy,
+        `<p style="margin:0">Hi ${esc(first(d.crew_name))},</p>
+<p>${d.updated ? "The call sheet has changed. " : ""}Here's the call sheet for <strong>${esc(d.job_title)}</strong>.</p>
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:16px 0;border-collapse:collapse;width:100%">
+<tr><td style="padding:7px 0;color:#6B6B65;width:90px;font-size:14px;border-top:1px solid #EFEFEA">Date</td><td style="padding:7px 0;font-weight:600;font-size:14px;border-top:1px solid #EFEFEA">${esc(day)}</td></tr>
+${d.call_time ? `<tr><td style="padding:7px 0;color:#6B6B65;font-size:14px;border-top:1px solid #EFEFEA">Your call</td><td style="padding:7px 0;font-weight:700;font-size:16px;border-top:1px solid #EFEFEA">${esc(d.call_time)}</td></tr>` : ""}
+${d.location ? `<tr><td style="padding:7px 0;color:#6B6B65;font-size:14px;border-top:1px solid #EFEFEA">Where</td><td style="padding:7px 0;font-weight:600;font-size:14px;border-top:1px solid #EFEFEA">${esc(d.location)}</td></tr>` : ""}
+</table>${button(link, "See the call sheet and confirm")}`,
+        `Hi ${first(d.crew_name)},\n\n${d.updated ? "The call sheet has changed. " : ""}Call sheet for ${d.job_title}, ${day}.${d.call_time ? "\nYour call: " + d.call_time : ""}${d.location ? "\nWhere: " + d.location : ""}\n\nSee it and confirm you've got it:\n${link}`), ...base };
+    }
+    case "memo": {
+      const link = `${appUrl}/memo.html?t=${encodeURIComponent(d.token ?? "")}`;
+      const subject = `${d.reminder ? "Reminder: " : ""}${d.title} from ${company}, ready to sign`;
+      return { ...mk(subject, `Read it and sign online. Takes a minute, no account needed.`, crewWhy,
+        `<p style="margin:0">Hi ${esc(first(d.crew_name))},</p>
+<p>${esc(company)} has sent you <strong>${esc(d.title)}</strong> to read and sign online. If anything doesn't look right, you can say so instead of signing.</p>${button(link, "Read and sign")}`,
+        `Hi ${first(d.crew_name)},\n\n${company} has sent you ${d.title} to read and sign online:\n${link}`), ...base };
+    }
+    case "memo_signed": {
+      const link = d.job_id ? jobLink : `${appUrl}/app.html#crew`;
+      const subject = `${d.crew_name} signed ${d.title}`;
+      return { ...mk(subject, `Signed online. The signed copy is in Holdsy.`, teamWhy,
+        `<p style="margin:0">${esc(d.crew_name)} has signed <strong>${esc(d.title)}</strong>. The signed copy, with the date, time and a fingerprint of what they signed, is in Holdsy.</p>${button(link, "Open in Holdsy")}`,
+        `${d.crew_name} has signed ${d.title}. The signed copy is in Holdsy:\n${link}`, "Holdsy"), fromName: "Holdsy" };
     }
     default:
       throw new Error(`Unknown email kind: ${o.kind}`);

@@ -18,6 +18,21 @@
   Referrer-Policy: no-referrer
   Cache-Control: no-store
 
+/startform.html
+  Referrer-Policy: no-referrer
+  Cache-Control: no-store
+  X-Frame-Options: DENY
+
+/callsheet.html
+  Referrer-Policy: no-referrer
+  Cache-Control: no-store
+  X-Frame-Options: DENY
+
+/memo.html
+  Referrer-Policy: no-referrer
+  Cache-Control: no-store
+  X-Frame-Options: DENY
+
 /avail.html
   Referrer-Policy: no-referrer
   Cache-Control: no-store

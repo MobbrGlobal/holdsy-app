@@ -248,3 +248,21 @@ details.range{border:1px solid var(--line);border-radius:12px;padding:10px 14px;
 .hb{width:42%;height:12px;background:#F1F1EC;border-radius:99px}.hb i{background:#257DE0;border-radius:99px}
 .ov-grid .card-h h2{font-size:18px}
 .hbars li b{min-width:20px;text-align:right}
+
+/* start form, call sheet, deal memo pages */
+.sf-h{grid-column:1/-1;font-size:17px;margin:20px 0 2px;padding-top:16px;border-top:1px solid var(--line)}
+.sf-sub{grid-column:1/-1;margin:0 0 10px}
+.sf-up{grid-column:1/-1;margin-bottom:12px!important}
+.cs-call{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--ink);color:#fff;border-radius:14px;padding:16px 18px}
+.cs-call span{font-size:13px;opacity:.75}.cs-call b{font:800 28px "Inter Tight",Inter,sans-serif;color:var(--lil)}
+.cs-row{display:grid;grid-template-columns:110px 1fr;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14.5px}.cs-row:last-child{border:0}.cs-row>span{color:var(--mut)}
+.memo-body{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;font-size:15px;line-height:1.65;max-height:60vh;overflow:auto}
+.memo-sig{margin:16px 0;padding:14px 16px;border:1px solid var(--line);border-left:4px solid var(--ok);border-radius:10px}
+.memo-name{font:italic 600 26px Georgia,serif;margin:4px 0}
+@media print{.memo-body{max-height:none;overflow:visible;border:0;padding:0}body{background:#fff}.auth{background:#fff}}
+/* app: paperwork */
+.pw{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.kv{display:grid;grid-template-columns:150px 1fr;gap:6px 12px;font-size:14px}.kv dt{color:var(--mut)}.kv dd{margin:0}
+.secret{filter:blur(5px);cursor:pointer;user-select:none}.secret.on{filter:none;user-select:auto}
+.flist{list-style:none;margin:0;padding:0}.flist li{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.flist li:last-child{border:0}
+.jtabs{margin-top:-6px}
