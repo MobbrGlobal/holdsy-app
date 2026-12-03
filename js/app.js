@@ -2,6 +2,7 @@
 // All data access goes through Supabase with row-level security; the engine runs on the server every minute.
 import { sb, esc, money, dates, first, initials, ago, friendly } from "/js/sb.js";
 import { ARTICLES, HELP_CATS, searchHelp, helpMd } from "/js/help.js";
+import { pwaInit, install as pwaInstall, appCardHtml, fillPushBox, pushOn, pushOff, pushTest } from "/js/pwa.js";
 
 var S = { user: null, member: null, companies: [], cid: "", company: null, crew: [], jobs: [], roles: [], asks: [], activity: [], members: [], invites: [], clients: [], enquiries: [], quotes: [], posts: [], apps: [] };
 var V = { view: "today", id: "", crewQ: "", jobsF: "active", period: "3m", ctab: "enquiries" };
@@ -1112,7 +1113,8 @@ function viewSettings(page, title, acts) {
   page.innerHTML = '<div class="cols"><section class="card"><div class="card-h"><h2>Company</h2></div><div class="card-b"><form id="sf" novalidate><label>Company name<input name="name" required maxlength="120" value="' + esc(c.name) + '"' + (own ? "" : " disabled") + '></label><label>Replies go to<input name="reply" type="email" value="' + esc(c.reply_to_email) + '"' + (own ? "" : " disabled") + '></label><p class="small muted" style="margin-top:-6px">When crew reply to a Holdsy email, it goes here.</p>' +
     '<div class="f"><label>Currency<select name="cur"' + (own ? "" : " disabled") + ">" + ["GBP", "EUR", "USD"].map(function (x) { return "<option" + (c.currency === x ? " selected" : "") + ">" + x + "</option>"; }).join("") + '</select></label><label>Time zone<input name="tz" value="' + esc(c.timezone) + '"' + (own ? "" : " disabled") + "></label></div><p class=\"err\"></p>" + (own ? '<button class="btn">Save</button>' : '<p class="small muted">Only the owner can change these.</p>') + "</form></div></section>" +
     '<section class="card"><div class="card-h"><h2>Your plan</h2></div><div class="card-b">' + planCard() + '</div><div class="card-h"><h2>You</h2></div><div class="card-b small">' + esc(S.user.email) + '<p><button class="btn btn-line btn-sm" data-act="signout">Sign out</button></p></div></section></div>' +
-    '<div class="cols">' + templatesCard() + dataCard() + "</div>";
+    '<div class="cols">' + appCardHtml() + templatesCard() + "</div>" + '<div class="cols">' + dataCard() + "</div>";
+  fillPushBox().catch(function () { });
   if (own) $("#sf").addEventListener("submit", async function (e) {
     e.preventDefault(); var el = e.target.elements;
     await run(async function () { q(await sb.from("companies").update({ name: el.name.value.trim(), reply_to_email: el.reply.value.trim() || null, currency: el.cur.value, timezone: el.tz.value.trim() || "Europe/London" }).eq("id", S.cid)); await loadCompanies(); await refresh(); toast("Saved"); }, e.target.querySelector(".btn")).catch(function () { });
@@ -1578,7 +1580,11 @@ document.addEventListener("click", async function (e) {
       for (var i = 0; i < list.length; i++) { var r0 = await sb.rpc("send_avail_link", { p_crew: list[i].id }); if (r0.error) fail++; else ok++; }
       closeDrawer(); toast(ok + " link" + (ok === 1 ? "" : "s") + " sent" + (fail ? ", " + fail + " skipped" : "")); return;
     }
-    if (a === "signout") { await sb.auth.signOut(); location.href = "/app.html"; }
+    if (a === "pwa-install") { if (await pwaInstall()) toast("Holdsy is on your home screen"); return; }
+    if (a === "push-on") { await run(async function () { await pushOn(); await fillPushBox(); toast("Notifications on"); }, b).catch(function () { }); return; }
+    if (a === "push-off") { await run(async function () { await pushOff(); await fillPushBox(); toast("Notifications off on this device"); }, b).catch(function () { }); return; }
+    if (a === "push-test") { await run(async function () { var r1 = await pushTest(); toast(r1 === "wait" ? "Hang on a few seconds and try again" : "Test sent. It should pop up in a moment"); }, b).catch(function () { }); return; }
+    if (a === "signout") { try { await pushOff(); } catch (x) { } await sb.auth.signOut(); location.href = "/app.html"; }
     else if (a === "new-job") jobForm();
     else if (a === "edit-job") jobForm(byId(S.jobs, id));
     else if (a === "new-post") postForm(null, b.getAttribute("data-role") || "");
@@ -1721,6 +1727,7 @@ async function boot() {
   helpMount();
 }
 window.addEventListener("hashchange", route);
+pwaInit(function () { if (V.view === "settings" && S.company) render(); });
 setInterval(function () { if (document.visibilityState === "visible" && S.company && !$("#drawer.on")) refresh(); }, 20000);
 document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && S.company) refresh(); });
 sb.auth.onAuthStateChange(function (ev) { if (ev === "PASSWORD_RECOVERY") resetView(); if (ev === "SIGNED_OUT") { S.company = null; } });

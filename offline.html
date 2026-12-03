@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Offline · Holdsy</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1C3019">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;display:flex;align-items:center;justify-content:center;padding:24px;background:#1C3019;color:#fff;font-family:Inter,"Helvetica Neue",Arial,sans-serif;text-align:center;-webkit-font-smoothing:antialiased}
+.box{max-width:340px}
+img{width:72px;height:72px;border-radius:18px;margin:0 auto 20px;display:block}
+h1{font-size:24px;margin:0 0 8px;letter-spacing:-.02em}
+p{margin:0 0 20px;color:#cfe3cc;line-height:1.55}
+button{min-height:46px;padding:0 22px;border-radius:10px;border:0;background:#2BFF9E;color:#101010;font:600 15px Inter,Arial,sans-serif;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="box">
+  <img src="/icons/icon-192.png" alt="">
+  <h1>No signal</h1>
+  <p>Holdsy needs a connection to show your crew and jobs. It'll reload by itself when you're back online.</p>
+  <button type="button" onclick="location.href='/app.html'+location.hash">Try again</button>
+</div>
+<script>addEventListener("online", function () { location.href = "/app.html" + location.hash; });</script>
+</body>
+</html>
