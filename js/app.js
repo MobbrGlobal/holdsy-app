@@ -92,6 +92,46 @@ function emptyRoles() {
     return !S.asks.some(function (a) { return a.role_id === r.id && ["queued", "asked", "maybe"].indexOf(a.status) > -1; });
   });
 }
+/* ---------- holds & double-booking ---------- */
+var ACTIVE = ["asked", "maybe", "confirmed"];
+function overlaps(a, b) {
+  if (!a || !b || a.id === b.id || !a.start_date || !b.start_date) return false;
+  if (a.status === "cancelled" || b.status === "cancelled") return false;
+  return a.start_date <= (b.end_date || b.start_date) && b.start_date <= (a.end_date || a.start_date);
+}
+// Other jobs where this person is booked or pencilled on overlapping dates.
+function clashes(crewId, job) {
+  return S.asks.filter(function (x) { return x.crew_id === crewId && ACTIVE.indexOf(x.status) > -1 && x.job_id !== job.id; })
+    .map(function (x) { return { ask: x, job: byId(S.jobs, x.job_id) }; })
+    .filter(function (o) { return o.job && overlaps(job, o.job); });
+}
+// 1st / 2nd hold: among overlapping pencils (asked or maybe), the earliest ask holds the dates first.
+function holdRank(a, job) {
+  if (a.status !== "asked" && a.status !== "maybe") return 0;
+  var cl = clashes(a.crew_id, job).filter(function (o) { return o.ask.status !== "confirmed"; });
+  if (!cl.length) return 0;
+  var t = a.asked_at || a.created_at;
+  return 1 + cl.filter(function (o) { var u = o.ask.asked_at || o.ask.created_at; return u < t || (u === t && o.ask.id < a.id); }).length;
+}
+function ordinal(n) { return n === 1 ? "1st" : n === 2 ? "2nd" : n === 3 ? "3rd" : n + "th"; }
+function clashNote(a, job) {
+  var cl = clashes(a.crew_id, job), booked = cl.filter(function (o) { return o.ask.status === "confirmed"; });
+  var out = "";
+  if (booked.length) out += '<span class="chip ' + (a.status === "confirmed" ? "bad" : "warn") + '" title="' + esc(booked.map(function (o) { return o.job.title + ", " + dates(o.job.start_date, o.job.end_date); }).join("; ")) + '">' + (a.status === "confirmed" ? "Double-booked: " : "Booked on ") + esc(booked[0].job.title) + (booked.length > 1 ? " +" + (booked.length - 1) : "") + "</span>";
+  var hr = holdRank(a, job);
+  if (hr) out += '<span class="chip ' + (hr === 1 ? "ok" : "warn") + '" title="Also pencilled on ' + esc(cl.filter(function (o) { return o.ask.status !== "confirmed"; }).map(function (o) { return o.job.title; }).join(", ")) + '">' + ordinal(hr) + " hold</span>";
+  return out ? '<div class="chips">' + out + "</div>" : "";
+}
+// One row per double-booking: the later booking is the one flagged.
+function doubleBooked() {
+  return S.asks.filter(function (a) { var j = byId(S.jobs, a.job_id); return a.status === "confirmed" && j && j.status !== "done" && j.status !== "cancelled"; })
+    .map(function (a) { var j = byId(S.jobs, a.job_id); var o = clashes(a.crew_id, j).filter(function (x) { return x.ask.status === "confirmed" && (x.ask.updated_at || x.ask.created_at) <= (a.updated_at || a.created_at) && x.ask.id !== a.id; })[0]; return o ? { ask: a, job: j, other: o.job } : null; })
+    .filter(Boolean);
+}
+function jobClashCount(j) {
+  return S.asks.filter(function (a) { return a.job_id === j.id && a.status === "confirmed"; })
+    .filter(function (a) { return clashes(a.crew_id, j).some(function (o) { return o.ask.status === "confirmed"; }); }).length;
+}
 function roleStats(r) {
   var as = S.asks.filter(function (a) { return a.role_id === r.id; });
   return { booked: as.filter(function (a) { return a.status === "confirmed"; }).length, asked: as.filter(function (a) { return a.status === "asked"; }).length, maybe: as.filter(function (a) { return a.status === "maybe"; }).length, queued: as.filter(function (a) { return a.status === "queued"; }).length, total: as.length };
@@ -176,7 +216,7 @@ async function handleInvite() {
 
 /* ---------- shell ---------- */
 function shell() {
-  var n = needsYou().length + emptyRoles().length + S.apps.filter(function (x) { return x.status === "new"; }).length + (bizOn() ? S.enquiries.filter(function (e) { return e.status === "new"; }).length : 0);
+  var n = needsYou().length + emptyRoles().length + doubleBooked().length + S.apps.filter(function (x) { return x.status === "new"; }).length + (bizOn() ? S.enquiries.filter(function (e) { return e.status === "new"; }).length : 0);
   var nav = NAV.map(function (x) { return '<button data-go="' + x[0] + '" aria-current="' + (V.view === x[0] || (x[0] === "jobs" && V.view === "job")) + '">' + ICON[x[0]] + esc(x[1]) + (x[0] === "today" && n ? '<span class="count">' + n + "</span>" : "") + "</button>"; }).join("");
   var who = (S.member && S.member.name) || S.user.email;
   var navTop = NAV.map(function (x) { return '<button data-go="' + x[0] + '" aria-current="' + (V.view === x[0] || (x[0] === "jobs" && V.view === "job")) + '">' + esc(x[1]) + (x[0] === "today" && n ? '<span class="count">' + n + "</span>" : "") + "</button>"; }).join("");
@@ -216,15 +256,15 @@ function viewToday(page, title, acts) {
   title.textContent = "Today";
   acts.innerHTML = trialLine() + '<button class="btn" data-act="new-job">+ New job</button>';
   var live = S.jobs.filter(function (j) { return j.status === "live"; });
-  var mb = needsYou(), em = emptyRoles(), newApps = S.posts.filter(function (p) { return S.apps.some(function (x) { return x.post_id === p.id && x.status === "new"; }); });
+  var mb = needsYou(), em = emptyRoles(), dbl = doubleBooked(), newApps = S.posts.filter(function (p) { return S.apps.some(function (x) { return x.post_id === p.id && x.status === "new"; }); });
   var fresh = !S.crew.length && !S.jobs.length;
   var booked = S.asks.filter(function (a) { return a.status === "confirmed" && (byId(S.jobs, a.job_id) || {}).status === "live"; }).length;
   var waiting = S.asks.filter(function (a) { return a.status === "asked"; }).length;
   page.innerHTML = (fresh ? '<section class="card"><div class="card-b"><h2 class="d up" style="font-size:20px;margin-bottom:6px">Welcome to Holdsy</h2><p class="muted" style="margin-top:0">Three steps and Holdsy starts asking crew for you, chasing them and booking the first yes.</p><div class="toolbar" style="margin:0"><button class="btn" data-act="import">1. Import your crew list</button><button class="btn btn-line" data-act="new-job">2. Add a job</button><button class="btn btn-line" data-go="jobs">3. Pick who to ask</button></div></div></section>' : "") +
-    '<div class="stats"><div class="stat hl"><b>' + (mb.length + em.length + newApps.length) + '</b><span>Need you</span></div><div class="stat"><b>' + live.length + '</b><span>Jobs asking</span></div><div class="stat"><b>' + waiting + '</b><span>Waiting on replies</span></div><div class="stat"><b>' + booked + "</b><span>Booked on live jobs</span></div></div>" +
+    '<div class="stats"><div class="stat hl"><b>' + (mb.length + em.length + newApps.length + dbl.length) + '</b><span>Need you</span></div><div class="stat"><b>' + live.length + '</b><span>Jobs asking</span></div><div class="stat"><b>' + waiting + '</b><span>Waiting on replies</span></div><div class="stat"><b>' + booked + "</b><span>Booked on live jobs</span></div></div>" +
     '<div class="cols"><div>' +
     '<section class="card"><div class="card-h"><h2>Needs you</h2></div><div class="card-b">' +
-    (mb.length || em.length || newApps.length ? '<ul class="rows">' + newApps.map(function (p) { var n2 = S.apps.filter(function (x) { return x.post_id === p.id && x.status === "new"; }).length; return '<li><span class="av" style="background:#E9FFF4">📣</span><div class="grow"><div class="t">' + n2 + " new application" + (n2 === 1 ? "" : "s") + '</div><div class="small muted">' + esc(p.title) + (p.production ? " · " + esc(p.production) : "") + '</div></div><button class="btn btn-sm" data-act="open-post" data-id="' + esc(p.id) + '">Review</button></li>'; }).join("") + mb.map(maybeRow).join("") + em.map(function (r) { var j = byId(S.jobs, r.job_id) || {}; return '<li>' + '<span class="av" style="background:#FFF1D6">!</span><div class="grow"><div class="t">' + esc(r.title) + " list has run out</div><div class=\"small muted\">" + esc(j.title) + '</div></div><button class="btn btn-sm" data-go="job/' + esc(j.id) + '">Add crew</button></li>'; }).join("") + "</ul>"
+    (mb.length || em.length || newApps.length || dbl.length ? '<ul class="rows">' + dbl.map(function (d) { var c = byId(S.crew, d.ask.crew_id) || {}; var r = byId(S.roles, d.ask.role_id) || {}; return '<li><span class="av" style="background:#FDE7E2;color:#9B2A0E">!</span><div class="grow"><div class="t">' + esc(c.name || "Someone") + " is double-booked</div><div class=\"small muted\">" + esc(r.title || "") + " on " + esc(d.job.title) + " and on " + esc(d.other.title) + " · " + esc(dates(d.job.start_date, d.job.end_date)) + '</div></div><button class="btn btn-sm" data-go="job/' + esc(d.job.id) + '">Sort it</button></li>'; }).join("") + newApps.map(function (p) { var n2 = S.apps.filter(function (x) { return x.post_id === p.id && x.status === "new"; }).length; return '<li><span class="av" style="background:#E9FFF4">📣</span><div class="grow"><div class="t">' + n2 + " new application" + (n2 === 1 ? "" : "s") + '</div><div class="small muted">' + esc(p.title) + (p.production ? " · " + esc(p.production) : "") + '</div></div><button class="btn btn-sm" data-act="open-post" data-id="' + esc(p.id) + '">Review</button></li>'; }).join("") + mb.map(maybeRow).join("") + em.map(function (r) { var j = byId(S.jobs, r.job_id) || {}; return '<li>' + '<span class="av" style="background:#FFF1D6">!</span><div class="grow"><div class="t">' + esc(r.title) + " list has run out</div><div class=\"small muted\">" + esc(j.title) + '</div></div><button class="btn btn-sm" data-go="job/' + esc(j.id) + '">Add crew</button></li>'; }).join("") + "</ul>"
       : '<div class="empty"><div class="big">✓</div>Nothing waiting on you. Holdsy is doing the asking.</div>') + "</div></section>" +
     '<section class="card"><div class="card-h"><h2>Jobs asking now</h2></div><div class="card-b">' +
     (live.length ? '<ul class="rows">' + live.map(function (j) { var st = jobStats(j); return '<li style="cursor:pointer" data-go="job/' + esc(j.id) + '"><div class="grow"><div class="t">' + esc(j.title) + '</div><div class="small muted">' + esc(dates(j.start_date, j.end_date)) + (j.location ? " · " + esc(j.location) : "") + '</div><div class="bar" style="margin-top:6px"><i style="width:' + st.pct + '%"></i></div></div><span class="small muted">' + st.booked + "/" + st.need + " booked</span></li>"; }).join("") + "</ul>"
@@ -328,7 +368,7 @@ function viewJobs(page, title, acts) {
   var F = { active: ["draft", "live"], done: ["done"], all: ["draft", "live", "done", "cancelled"] };
   var js = S.jobs.filter(function (j) { return F[V.jobsF].indexOf(j.status) > -1; });
   page.innerHTML = jobsTabs() +
-    (js.length ? '<div class="jobs">' + js.map(function (j) { var st = jobStats(j); return '<div class="job" data-go="job/' + esc(j.id) + '"><div style="display:flex;gap:8px;align-items:center"><h3 class="d up grow">' + esc(j.title) + "</h3>" + pill(j.status, JOB_LABEL[j.status]) + '</div><div class="small muted">' + esc(dates(j.start_date, j.end_date)) + (j.location ? " · " + esc(j.location) : "") + '</div><div class="bar"><i style="width:' + st.pct + '%"></i></div><div class="small">' + st.booked + " of " + st.need + " booked · " + st.roles + " role" + (st.roles === 1 ? "" : "s") + "</div></div>"; }).join("") + "</div>"
+    (js.length ? '<div class="jobs">' + js.map(function (j) { var st = jobStats(j); return '<div class="job" data-go="job/' + esc(j.id) + '"><div style="display:flex;gap:8px;align-items:center"><h3 class="d up grow">' + esc(j.title) + "</h3>" + pill(j.status, JOB_LABEL[j.status]) + '</div>' + (jobClashCount(j) ? '<div class="chips"><span class="chip bad">' + jobClashCount(j) + " double-booked</span></div>" : "") + '<div class="small muted">' + esc(dates(j.start_date, j.end_date)) + (j.location ? " · " + esc(j.location) : "") + '</div><div class="bar"><i style="width:' + st.pct + '%"></i></div><div class="small">' + st.booked + " of " + st.need + " booked · " + st.roles + " role" + (st.roles === 1 ? "" : "s") + "</div></div>"; }).join("") + "</div>"
       : '<div class="card empty"><div class="big">🎬</div><p>' + (S.jobs.length ? "Nothing here." : "No jobs yet. Add your next shoot, pick the roles and who to ask, and Holdsy does the asking.") + '</p><button class="btn" data-act="new-job">+ New job</button></div>');
 }
 function jobForm(j) {
@@ -403,7 +443,7 @@ function roleCard(j, r) {
       if (a.status === "queued") btns = '<div class="mini"><button data-act="rank" data-id="' + esc(a.id) + '" data-d="-1" title="Move up"' + (i ? "" : " disabled") + '>↑</button><button data-act="rank" data-id="' + esc(a.id) + '" data-d="1" title="Move down">↓</button></div>' + (j.status === "live" ? '<button class="btn btn-sm btn-line" data-act="ask-now" data-id="' + esc(a.id) + '">Ask now</button>' : "") + '<button class="btn btn-sm btn-ghost" data-act="del-ask" data-id="' + esc(a.id) + '" aria-label="Remove">✕</button>';
       else if (a.status === "maybe") btns = '<button class="btn btn-sm" data-act="decide" data-id="' + esc(a.id) + '" data-ok="1">Book</button><button class="btn btn-sm btn-line" data-act="decide" data-id="' + esc(a.id) + '" data-ok="0">Pass</button>';
       else if (a.status === "no_reply" && j.status === "live") btns = '<button class="btn btn-sm btn-line" data-act="ask-now" data-id="' + esc(a.id) + '">Ask again</button>';
-      return '<li style="align-items:flex-start"><span class="rank">' + (i + 1) + "</span>" + av(c.name) + '<div class="grow"><div class="t">' + esc(c.name || "Removed crew") + ' <span class="small muted" style="font-weight:400">' + esc(c.role || "") + "</span></div><div class=\"small muted\">" + esc(when) + (a.agreed_rate != null && a.status === "confirmed" ? " · " + esc(money(a.agreed_rate, cur())) + "/day" : "") + (a.counter_rate != null && a.status === "maybe" ? " · asked for " + esc(money(a.counter_rate, cur())) + "/day" : "") + "</div>" + (a.reply_note ? '<div class="note">“' + esc(a.reply_note) + '”</div>' : "") + "</div>" + pill(a.status, ASK_LABEL[a.status]) + '<div class="acts">' + btns + "</div></li>";
+      return '<li style="align-items:flex-start"><span class="rank">' + (i + 1) + "</span>" + av(c.name) + '<div class="grow"><div class="t">' + esc(c.name || "Removed crew") + ' <span class="small muted" style="font-weight:400">' + esc(c.role || "") + "</span></div><div class=\"small muted\">" + esc(when) + (a.agreed_rate != null && a.status === "confirmed" ? " · " + esc(money(a.agreed_rate, cur())) + "/day" : "") + (a.counter_rate != null && a.status === "maybe" ? " · asked for " + esc(money(a.counter_rate, cur())) + "/day" : "") + "</div>" + (a.reply_note ? '<div class="note">“' + esc(a.reply_note) + '”</div>' : "") + (["queued", "asked", "maybe", "confirmed", "no_reply"].indexOf(a.status) > -1 ? clashNote(a, j) : "") + "</div>" + pill(a.status, ASK_LABEL[a.status]) + '<div class="acts">' + btns + "</div></li>";
     }).join("") + "</ul>" : '<p class="muted small" style="margin:6px 0">Nobody on the list yet.</p>') +
     '<div class="toolbar" style="margin:8px 0 0"><button class="btn btn-sm btn-line" data-act="add-ask" data-id="' + esc(r.id) + '">+ Add people to ask</button>' + rolePostBtn(r) + "</div></div>";
 }
@@ -421,9 +461,11 @@ function addAskForm(r) {
   var on = S.asks.filter(function (a) { return a.role_id === r.id; }).map(function (a) { return a.crew_id; });
   var norm = function (s) { return String(s || "").toLowerCase(); };
   var fits = function (c) { var x = norm(c.role).trim(), t = norm(r.title).trim(); return !!x && !!t && (x.indexOf(t) > -1 || t.indexOf(x) > -1); };
-  var list = S.crew.filter(function (c) { return on.indexOf(c.id) < 0; }).sort(function (a, b) { return (fits(b) - fits(a)) || String(a.name).localeCompare(b.name); });
+  var job = byId(S.jobs, r.job_id) || {};
+  var busy = function (c) { var cl = clashes(c.id, job); var b = cl.filter(function (o) { return o.ask.status === "confirmed"; }); return b.length ? { cls: "warn", t: "Booked on " + b[0].job.title } : cl.length ? { cls: "ok", t: "Pencilled on " + cl[0].job.title + " (you'd be " + ordinal(cl.length + 1) + " hold)" } : null; };
+  var list = S.crew.filter(function (c) { return on.indexOf(c.id) < 0; }).sort(function (a, b) { var ba = busy(a), bb = busy(b); return ((ba && ba.cls === "warn") - (bb && bb.cls === "warn")) || (fits(b) - fits(a)) || String(a.name).localeCompare(b.name); });
   var picked = [];
-  openDrawer("Who to ask: " + r.title, (list.length ? '<p class="muted" style="margin-top:0">Tick people in the order you\'d like them asked. People who do this role are at the top.</p><input id="aq" class="search" placeholder="Search your crew" style="margin-bottom:10px"><ul class="rows" id="alist">' + list.map(function (c) { return '<li data-cid="' + esc(c.id) + '" data-s="' + esc(norm(c.name + " " + c.role + " " + c.town)) + '"><label class="inline grow" style="margin:0;cursor:pointer"><input type="checkbox" value="' + esc(c.id) + '">' + av(c.name) + '<span class="grow"><b>' + esc(c.name) + '</b><br><span class="small muted">' + esc([c.role, c.town, c.day_rate != null ? money(c.day_rate, cur()) + "/day" : ""].filter(Boolean).join(" · ")) + '</span></span></label><span class="rank small" data-order></span></li>'; }).join("") + "</ul>" : '<div class="empty">Everyone on your crew list is already on this role.</div>') + '<p><button class="link" data-act="add-crew">+ Add someone new to your crew</button></p><p class="err"></p>',
+  openDrawer("Who to ask: " + r.title, (list.length ? '<p class="muted" style="margin-top:0">Tick people in the order you\'d like them asked. People who do this role are at the top. Anyone already booked on another job those dates is at the bottom, and Holdsy won\'t ask them automatically.</p><input id="aq" class="search" placeholder="Search your crew" style="margin-bottom:10px"><ul class="rows" id="alist">' + list.map(function (c) { return '<li data-cid="' + esc(c.id) + '" data-s="' + esc(norm(c.name + " " + c.role + " " + c.town)) + '"><label class="inline grow" style="margin:0;cursor:pointer"><input type="checkbox" value="' + esc(c.id) + '">' + av(c.name) + '<span class="grow"><b>' + esc(c.name) + '</b><br><span class="small muted">' + esc([c.role, c.town, c.day_rate != null ? money(c.day_rate, cur()) + "/day" : ""].filter(Boolean).join(" · ")) + "</span>" + (busy(c) ? '<span class="chips"><span class="chip ' + busy(c).cls + '">' + esc(busy(c).t) + "</span></span>" : "") + '</span></label><span class="rank small" data-order></span></li>'; }).join("") + "</ul>" : '<div class="empty">Everyone on your crew list is already on this role.</div>') + '<p><button class="link" data-act="add-crew">+ Add someone new to your crew</button></p><p class="err"></p>',
     '<button class="btn btn-line" data-close>Cancel</button><button class="btn" id="aadd" disabled>Add to list</button>');
   var ul = $("#alist"); if (!ul) return;
   $("#aq").addEventListener("input", function (e) { var v = norm(e.target.value); ul.querySelectorAll("li").forEach(function (li) { li.style.display = li.dataset.s.indexOf(v) > -1 ? "" : "none"; }); });
