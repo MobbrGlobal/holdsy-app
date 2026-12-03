@@ -17,7 +17,7 @@ function details(a) {
     (a.job_notes ? '<div class="note" style="white-space:pre-wrap;margin-top:8px">' + esc(a.job_notes) + "</div>" : "") + "</div></div>";
 }
 function done(title, msg) {
-  box.innerHTML = '<div class="brand"><i></i>Holdsy</div>' + (A ? head(A) : "") + '<h1 class="d up" style="font-size:24px;margin:10px 0 6px">' + esc(title) + '</h1><p class="muted">' + msg + "</p>";
+  box.innerHTML = '<div class="brand"><i></i>holdsy</div>' + (A ? head(A) : "") + '<h1 class="d up" style="font-size:24px;margin:10px 0 6px">' + esc(title) + '</h1><p class="muted">' + msg + "</p>";
 }
 var END = {
   confirmed: ["You're booked", "Brilliant. They've been told and you'll get a confirmation email with the details."],
@@ -31,7 +31,7 @@ var END = {
 
 function form() {
   var a = A;
-  box.innerHTML = '<div class="brand"><i></i>Holdsy</div>' + head(a) +
+  box.innerHTML = '<div class="brand"><i></i>holdsy</div>' + head(a) +
     '<h1 class="d up" style="font-size:24px;margin:10px 0 0">Hi ' + esc(first(a.crew_name) || "there") + ", are you free?</h1>" + details(a) +
     '<div id="pick" style="display:grid;gap:8px"><button class="btn" data-a="yes">Yes, book me</button><button class="btn btn-line" data-a="maybe">Maybe, I\'ve got a question</button><button class="btn btn-ghost" data-a="no">Sorry, I can\'t</button></div>' +
     '<form id="mf" hidden style="margin-top:12px"><label>Message for them<textarea name="note" maxlength="1000" placeholder="e.g. Free Monday to Wednesday, not Thursday"></textarea></label>' +
@@ -68,4 +68,4 @@ async function boot() {
   if (A.status === "cancelled") { done.apply(null, END.closed); return; }
   form();
 }
-boot().catch(function (e) { box.innerHTML = '<div class="brand"><i></i>Holdsy</div><p>Something went wrong loading this. ' + esc(friendly(e)) + ' <button class="link" onclick="location.reload()">Try again</button></p>'; });
+boot().catch(function (e) { box.innerHTML = '<div class="brand"><i></i>holdsy</div><p>Something went wrong loading this. ' + esc(friendly(e)) + ' <button class="link" onclick="location.reload()">Try again</button></p>'; });

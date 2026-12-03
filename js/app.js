@@ -1,6 +1,7 @@
 // Holdsy app: sign in, your company, crew list, jobs, and the booking engine that asks crew for you.
 // All data access goes through Supabase with row-level security; the engine runs on the server every minute.
 import { sb, esc, money, dates, first, initials, ago, friendly } from "/js/sb.js";
+import { ARTICLES, HELP_CATS, searchHelp, helpMd } from "/js/help.js";
 
 var S = { user: null, member: null, companies: [], cid: "", company: null, crew: [], jobs: [], roles: [], asks: [], activity: [], members: [], invites: [] };
 var V = { view: "today", id: "", crewQ: "", jobsF: "active", period: "3m" };
@@ -99,7 +100,7 @@ function jobStats(j) {
 function authView(mode, msg) {
   mode = mode || "in";
   var inv = !!pendingInvite();
-  app.innerHTML = '<div class="auth"><div class="box"><div class="brand"><i></i>Holdsy</div>' +
+  app.innerHTML = '<div class="auth"><div class="box"><div class="brand"><i></i>holdsy</div>' +
     (inv ? '<p class="muted" style="margin-top:0">You\'ve been invited to a team on Holdsy. Sign in or create an account <b>with the email the invite went to</b>.</p>' : "") +
     '<div class="tabs" role="tablist"><button data-auth="in" aria-selected="' + (mode === "in") + '">Sign in</button><button data-auth="up" aria-selected="' + (mode === "up") + '">Create account</button></div>' +
     (mode === "reset" ? '<form id="af"><p class="muted" style="margin-top:0">We\'ll email you a link to set a new password.</p><label>Email<input name="email" type="email" required autocomplete="email"></label><p class="err"></p><button class="btn" style="width:100%">Send reset link</button><p class="small" style="text-align:center"><button type="button" class="link" data-auth="in">Back to sign in</button></p></form>'
@@ -123,14 +124,14 @@ function authView(mode, msg) {
   });
 }
 function resetView() {
-  app.innerHTML = '<div class="auth"><div class="box"><div class="brand"><i></i>Holdsy</div><form id="rf"><label>New password<input name="p" type="password" minlength="8" required autocomplete="new-password"></label><p class="err"></p><button class="btn" style="width:100%">Save password</button></form></div></div>';
+  app.innerHTML = '<div class="auth"><div class="box"><div class="brand"><i></i>holdsy</div><form id="rf"><label>New password<input name="p" type="password" minlength="8" required autocomplete="new-password"></label><p class="err"></p><button class="btn" style="width:100%">Save password</button></form></div></div>';
   $("#rf").addEventListener("submit", async function (e) { e.preventDefault(); try { q(await sb.auth.updateUser({ password: e.target.elements.p.value })); history.replaceState(null, "", "/app.html"); boot(); } catch (x) { e.target.querySelector(".err").textContent = friendly(x); } });
 }
 
 /* ---------- onboarding ---------- */
 function onboardView() {
   var nm = (S.user.user_metadata && S.user.user_metadata.name) || "";
-  app.innerHTML = '<div class="auth"><div class="box"><div class="brand"><i></i>Holdsy</div><h2 class="d up" style="font-size:22px;margin-bottom:6px">Set up your company</h2><p class="muted" style="margin-top:0">This is the name crew see when Holdsy asks them if they\'re free.</p>' +
+  app.innerHTML = '<div class="auth"><div class="box"><div class="brand"><i></i>holdsy</div><h2 class="d up" style="font-size:22px;margin-bottom:6px">Set up your company</h2><p class="muted" style="margin-top:0">This is the name crew see when Holdsy asks them if they\'re free.</p>' +
     '<form id="of"><label>Company name<input name="name" required maxlength="120" placeholder="e.g. Northern Lights Productions"></label><label>Your name<input name="me" required value="' + esc(nm) + '"></label>' +
     '<label>Currency<select name="cur"><option value="GBP">£ GBP</option><option value="EUR">€ EUR</option><option value="USD">$ USD</option></select></label>' +
     '<div style="font-weight:700;font-size:13px;margin:4px 0 6px">Which plan do you want to try?</div><div class="plans-pick">' + ["solo", "production"].map(function (k) { return '<label class="plan-opt"><input type="radio" name="plan" value="' + k + '"' + (wantedPlan() === k ? " checked" : "") + '><span><b>' + esc(PLANS[k].name) + (k === "production" ? ' <em>Most teams</em>' : "") + '</b><span class="small muted">' + esc(PLANS[k].blurb) + ' ' + (k === "solo" ? "Just you." : "Up to 5 people.") + '</span></span><span class="pp" data-plan="' + k + '">' + priceOf(k, "GBP") + '/mo</span></label>'; }).join("") + "</div>" +
@@ -170,7 +171,7 @@ async function handleInvite() {
 function shell() {
   var n = needsYou().length + emptyRoles().length;
   var nav = NAV.map(function (x) { return '<button data-go="' + x[0] + '" aria-current="' + (V.view === x[0] || (x[0] === "jobs" && V.view === "job")) + '">' + ICON[x[0]] + esc(x[1]) + (x[0] === "today" && n ? '<span class="count">' + n + "</span>" : "") + "</button>"; }).join("");
-  app.innerHTML = '<div class="shell"><aside class="side"><div class="brand"><i></i>Holdsy</div>' +
+  app.innerHTML = '<div class="shell"><aside class="side"><div class="brand"><i></i>holdsy</div>' +
     (S.companies.length > 1 ? '<select id="cosel">' + S.companies.map(function (c) { return '<option value="' + esc(c.id) + '"' + (c.id === S.cid ? " selected" : "") + ">" + esc(c.name) + "</option>"; }).join("") + "</select>" : "") +
     nav + '<span class="sp"></span><div class="who">' + esc((S.member && S.member.name) || S.user.email) + "<br>" + esc(S.company ? S.company.name : "") + '</div><button data-act="signout">Sign out</button></aside>' +
     '<main><div class="top"><h1 id="title"></h1><span class="sp"></span><div id="topacts" class="toolbar" style="margin:0"></div></div><div id="page"></div></main></div>' +
@@ -688,73 +689,66 @@ document.addEventListener("click", async function (e) {
 });
 document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeDrawer(); });
 
-/* ---------- help assistant ---------- */
-var H = { msgs: [], busy: false, open: false };
-try { H.msgs = JSON.parse(sessionStorage.getItem("holdsy-help") || "[]"); } catch (e) { H.msgs = []; }
-function saveHelp() { try { sessionStorage.setItem("holdsy-help", JSON.stringify(H.msgs.slice(-30))); } catch (e) { /* storage off */ } }
-function mdLite(t) {
-  return esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/(^|\n)(\d+)\. /g, "$1<span class=\"hn\">$2.</span> ").replace(/(^|\n)[-•] /g, "$1• ").replace(/\n/g, "<br>");
-}
-var HELP_STARTERS = ["How do I import my crew list?", "How does Holdsy decide who to ask?", "A crew member says they didn't get the email", "How do I add someone to my team?"];
+/* ---------- help centre ---------- */
+// Searchable articles + "Message us". (An AI assistant is deployed as the holdsy-support function and
+// can be switched back on later by adding an ANTHROPIC_API_KEY and restoring the chat panel.)
+var H = { view: "home", q: "", id: "", cat: "" };
 function helpMount() {
   if (document.getElementById("helpbtn")) return;
-  var b = document.createElement("button"); b.id = "helpbtn"; b.type = "button"; b.setAttribute("aria-label", "Help"); b.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/><path d="M9.5 9.5a2.5 2.5 0 014.8.8c0 1.7-2.3 2.2-2.3 3.7M12 17h.01"/></svg><span>Help</span>';
+  var b = document.createElement("button"); b.id = "helpbtn"; b.type = "button"; b.setAttribute("aria-label", "Help"); b.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 014.8.8c0 1.7-2.3 2.2-2.3 3.7M12 17h.01"/></svg><span>Help</span>';
   var p = document.createElement("section"); p.id = "helppanel"; p.setAttribute("role", "dialog"); p.setAttribute("aria-label", "Holdsy help");
-  p.innerHTML = '<div class="hp-h"><span class="brand" style="padding:0;font-size:16px"><i style="width:24px;height:24px"></i>Holdsy help</span><span class="sp"></span><button type="button" class="btn btn-ghost btn-sm" data-help="new" title="Start again">New chat</button><button type="button" class="btn btn-ghost btn-sm" data-help="close" aria-label="Close">✕</button></div>' +
-    '<div class="hp-b" id="hpmsgs" aria-live="polite"></div>' +
-    '<form class="hp-f" id="hpform"><textarea id="hpin" rows="1" maxlength="1500" placeholder="Ask anything about using Holdsy…" aria-label="Your question"></textarea><button class="btn btn-sm" id="hpsend">Send</button></form>' +
-    '<div class="hp-x"><button type="button" class="link" data-help="team">Send this to the Holdsy team</button><span class="small muted" style="margin-left:auto">AI answers can be wrong</span></div>';
+  p.innerHTML = '<div class="hp-h"><button type="button" class="btn btn-ghost btn-sm" data-help="back" id="hpback" aria-label="Back">←</button><span class="brand" style="padding:0;font-size:16px"><i style="width:24px;height:24px"></i>holdsy help</span><span class="sp"></span><button type="button" class="btn btn-ghost btn-sm" data-help="close" aria-label="Close">✕</button></div>' +
+    '<div class="hp-s"><input id="hpq" type="search" placeholder="Search help, e.g. import from Excel" aria-label="Search help" autocomplete="off"></div>' +
+    '<div class="hp-b" id="hpbody"></div>' +
+    '<div class="hp-x"><span class="small muted">Still stuck?</span><button type="button" class="link" data-help="contact">Message us</button></div>';
   document.body.appendChild(b); document.body.appendChild(p);
   b.addEventListener("click", function () { helpToggle(true); });
-  p.addEventListener("click", function (e) { var a = e.target.closest("[data-help]"); if (!a) return; var k = a.getAttribute("data-help");
-    if (k === "close") helpToggle(false); else if (k === "new") { H.msgs = []; saveHelp(); helpDraw(); } else if (k === "team") helpTeam(); else if (k === "ask") helpAsk(a.textContent); });
-  var inp = p.querySelector("#hpin");
-  inp.addEventListener("input", function () { inp.style.height = "auto"; inp.style.height = Math.min(120, inp.scrollHeight) + "px"; });
-  inp.addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); p.querySelector("#hpform").requestSubmit(); } });
-  p.querySelector("#hpform").addEventListener("submit", function (e) { e.preventDefault(); var v = inp.value.trim(); if (!v || H.busy) return; inp.value = ""; inp.style.height = "auto"; helpAsk(v); });
+  p.addEventListener("click", function (e) {
+    var a = e.target.closest("[data-help]"); if (!a) return; var k = a.getAttribute("data-help");
+    if (k === "close") helpToggle(false);
+    else if (k === "back") { H.view = H.view === "article" && H.q ? "search" : "home"; if (H.view === "home") { H.q = ""; $("#hpq").value = ""; } helpDraw(); }
+    else if (k === "open") { H.view = "article"; H.id = a.getAttribute("data-id"); helpDraw(); }
+    else if (k === "contact") { H.view = "contact"; helpDraw(); }
+  });
+  $("#hpq").addEventListener("input", function (e) { H.q = e.target.value; H.view = H.q.trim() ? "search" : "home"; helpDraw(); });
   helpDraw();
 }
 function helpToggle(on) {
-  H.open = on; var p = document.getElementById("helppanel"); if (!p) return;
+  var p = document.getElementById("helppanel"); if (!p) return;
   p.classList.toggle("on", on); document.getElementById("helpbtn").classList.toggle("hide", on);
-  if (on) { helpDraw(); setTimeout(function () { var i = document.getElementById("hpin"); if (i && window.innerWidth > 820) i.focus(); }, 50); }
+  if (on) { helpDraw(); setTimeout(function () { var i = document.getElementById("hpq"); if (i && window.innerWidth > 820 && H.view !== "contact") i.focus(); }, 50); }
 }
+function helpLink(a) { return '<button type="button" class="hp-l" data-help="open" data-id="' + a.id + '">' + esc(a.t) + "<span>›</span></button>"; }
 function helpDraw() {
-  var box = document.getElementById("hpmsgs"); if (!box) return;
-  var fn = (S.member && S.member.name) ? first(S.member.name) : "";
-  box.innerHTML = '<div class="hm a">Hi' + (fn ? " " + esc(fn) : "") + ", I'm the Holdsy help assistant. Ask me how to do something, or tell me what's not working.</div>" +
-    (H.msgs.length ? "" : '<div class="hp-s">' + HELP_STARTERS.map(function (q) { return '<button type="button" data-help="ask">' + esc(q) + "</button>"; }).join("") + "</div>") +
-    H.msgs.map(function (m) { return '<div class="hm ' + (m.role === "user" ? "u" : "a") + (m.note ? " note" : "") + '">' + (m.role === "user" ? esc(m.content).replace(/\n/g, "<br>") : mdLite(m.content)) + "</div>"; }).join("") +
-    (H.busy ? '<div class="hm a typing"><i></i><i></i><i></i></div>' : "");
-  box.scrollTop = box.scrollHeight;
-  var s = document.getElementById("hpsend"); if (s) s.disabled = H.busy;
-}
-async function helpCall(body) {
-  var r = await sb.functions.invoke("holdsy-support", { body: Object.assign({ page: V.view, company_id: S.cid || null }, body) });
-  if (r.error) { var msg = ""; try { msg = (await r.error.context.json()).error || ""; } catch (e) { /* no body */ } throw new Error(msg || "network"); }
-  return r.data || {};
-}
-async function helpAsk(q) {
-  if (H.busy) return;
-  H.msgs.push({ role: "user", content: q }); H.busy = true; helpDraw();
-  try {
-    var d = await helpCall({ action: "chat", messages: H.msgs.filter(function (m) { return !m.note; }).map(function (m) { return { role: m.role, content: m.content }; }) });
-    H.msgs.push({ role: "assistant", content: d.reply || d.error || "Sorry, I couldn't answer that just now." });
-  } catch (e) {
-    H.msgs.push({ role: "assistant", content: "I couldn't connect just now. Check your internet and try again, or tap **Send this to the Holdsy team**.", note: true });
+  var box = document.getElementById("hpbody"); if (!box) return;
+  document.getElementById("hpback").style.visibility = H.view === "home" ? "hidden" : "visible";
+  document.querySelector("#helppanel .hp-s").style.display = H.view === "contact" ? "none" : "";
+  if (H.view === "article") {
+    var a = ARTICLES.find(function (x) { return x.id === H.id; }) || ARTICLES[0];
+    var rel = ARTICLES.filter(function (x) { return x.cat === a.cat && x.id !== a.id; }).slice(0, 3);
+    box.innerHTML = '<p class="small muted" style="margin:0 0 4px">' + esc(a.cat) + '</p><h3 class="hp-t">' + esc(a.t) + '</h3><div class="hp-a">' + helpMd(a.b) + "</div>" +
+      (rel.length ? '<p class="small" style="font-weight:700;margin:18px 0 6px">Related</p>' + rel.map(helpLink).join("") : "");
+  } else if (H.view === "search") {
+    var res = searchHelp(H.q);
+    box.innerHTML = res.length ? res.map(helpLink).join("") : '<div class="empty" style="padding:24px 8px">Nothing matched “' + esc(H.q) + '”.<br>Try other words, or <button class="link" data-help="contact">message us</button>.</div>';
+  } else if (H.view === "contact") {
+    box.innerHTML = '<h3 class="hp-t">Message the Holdsy team</h3><p class="small muted" style="margin-top:0">We\'ll reply to <b>' + esc(S.user ? S.user.email : "your email") + '</b>, usually within a working day.</p>' +
+      '<form id="hpcf"><label>What do you need help with?<textarea name="m" required maxlength="2000" style="min-height:140px" placeholder="Tell us what you were trying to do and what happened."></textarea></label><p class="err"></p><button class="btn" style="width:100%">Send message</button></form>';
+    $("#hpcf").addEventListener("submit", async function (e) {
+      e.preventDefault(); var m = e.target.elements.m.value.trim(), btn = e.target.querySelector(".btn"); if (!m) return; btn.disabled = true;
+      try {
+        var r = await sb.functions.invoke("holdsy-support", { body: { action: "escalate", page: V.view, company_id: S.cid || null, note: m, messages: [] } });
+        if (r.error) throw r.error;
+        box.innerHTML = '<div class="empty" style="padding:30px 10px"><div class="big">✓</div><b>Thanks, we\'ve got your message.</b><br>We\'ll reply to ' + esc(S.user.email) + ".</div>";
+      } catch (x) { e.target.querySelector(".err").innerHTML = 'That didn\'t send. Please email <a class="link" href="mailto:hello@mobbr.co">hello@mobbr.co</a>.'; btn.disabled = false; }
+    });
+    setTimeout(function () { var t = box.querySelector("textarea"); if (t) t.focus(); }, 50);
+  } else {
+    var tips = { today: ["glance", "maybe", "runout"], jobs: ["newjob", "order", "howasks"], job: ["order", "howasks", "maybe"], crew: ["import", "addcrew", "noemail"], team: ["team", "plans"], settings: ["settings", "plans", "privacy"] }[V.view] || ["start", "import", "howasks"];
+    box.innerHTML = '<p class="small" style="font-weight:700;margin:0 0 6px">Popular on this page</p>' + tips.map(function (id) { return helpLink(ARTICLES.find(function (x) { return x.id === id; })); }).join("") +
+      HELP_CATS.map(function (c) { return '<p class="small" style="font-weight:700;margin:16px 0 6px">' + esc(c) + "</p>" + ARTICLES.filter(function (a) { return a.cat === c; }).map(helpLink).join(""); }).join("");
   }
-  H.busy = false; saveHelp(); helpDraw();
-}
-async function helpTeam() {
-  if (H.busy) return;
-  var note = prompt("Anything to add for the Holdsy team? They'll see this conversation and reply to " + (S.user ? S.user.email : "your email") + ".", "");
-  if (note === null) return;
-  H.busy = true; helpDraw();
-  try {
-    var d = await helpCall({ action: "escalate", note: note, messages: H.msgs.filter(function (m) { return !m.note; }) });
-    H.msgs.push({ role: "assistant", content: d.emailed ? "Sent. The Holdsy team has this conversation and will reply to **" + S.user.email + "**, usually within a working day." : "Saved for the Holdsy team. They'll pick it up and reply to **" + S.user.email + "**. If it's urgent, email hello@mobbr.co.", note: true });
-  } catch (e) { H.msgs.push({ role: "assistant", content: "That didn't send. Please email **hello@mobbr.co** and we'll help.", note: true }); }
-  H.busy = false; saveHelp(); helpDraw();
+  box.scrollTop = 0;
 }
 
 /* ---------- boot + live refresh ---------- */
