@@ -2,5 +2,7 @@ User-agent: *
 Allow: /
 Disallow: /app.html
 Disallow: /reply.html
+Disallow: /portal.html
+Disallow: /enquire.html
 
 Sitemap: https://holdsy.app/sitemap.xml

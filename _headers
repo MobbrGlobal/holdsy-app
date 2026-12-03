@@ -14,3 +14,10 @@
 
 /js/*
   Cache-Control: no-cache
+
+/portal.html
+  Referrer-Policy: no-referrer
+  Cache-Control: no-store
+
+/enquire.html
+  Cache-Control: no-cache

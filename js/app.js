@@ -3,13 +3,14 @@
 import { sb, esc, money, dates, first, initials, ago, friendly } from "/js/sb.js";
 import { ARTICLES, HELP_CATS, searchHelp, helpMd } from "/js/help.js";
 
-var S = { user: null, member: null, companies: [], cid: "", company: null, crew: [], jobs: [], roles: [], asks: [], activity: [], members: [], invites: [] };
-var V = { view: "today", id: "", crewQ: "", jobsF: "active", period: "3m" };
+var S = { user: null, member: null, companies: [], cid: "", company: null, crew: [], jobs: [], roles: [], asks: [], activity: [], members: [], invites: [], clients: [], enquiries: [], quotes: [] };
+var V = { view: "today", id: "", crewQ: "", jobsF: "active", period: "3m", ctab: "enquiries" };
 var app = document.getElementById("app");
 var ICON = {
   today: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg>',
   jobs: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M8 6V4h8v2"/></svg>',
   crew: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 010 7M21.5 20c-.4-2.4-1.7-4-3.5-4.9"/></svg>',
+  clients: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 17c.6-1.8 2-2.8 3.5-2.8s2.9 1 3.5 2.8M15 10h4M15 14h3"/></svg>',
   team: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M19 8v6M16 11h6"/></svg>',
   settings: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>'
 };
@@ -28,7 +29,7 @@ function wantedPlan() {
   if (m) { try { localStorage.setItem("holdsy-plan", m[1]); } catch (e) { /* storage off */ } return m[1]; }
   try { var v = localStorage.getItem("holdsy-plan"); return v === "solo" ? "solo" : "production"; } catch (e) { return "production"; }
 }
-var NAV = [["today", "Today"], ["jobs", "Jobs"], ["crew", "Crew"], ["team", "Team"], ["settings", "Settings"]];
+var NAV = [["today", "Today"], ["jobs", "Jobs"], ["crew", "Crew"], ["clients", "Clients"], ["team", "Team"], ["settings", "Settings"]];
 var ASK_LABEL = { queued: "Waiting", asked: "Asked", maybe: "Maybe", confirmed: "Booked", declined: "Can't", no_reply: "No reply", released: "Released", cancelled: "Removed" };
 var JOB_LABEL = { draft: "Draft", live: "Asking", done: "Done", cancelled: "Cancelled" };
 
@@ -44,7 +45,7 @@ function toast(msg, bad) { var t = $("#toast"); t.textContent = msg; t.className
 function openDrawer(title, body, foot) {
   $("#dtitle").textContent = title; $("#dbody").innerHTML = body; $("#dfoot").innerHTML = foot || "";
   $("#scrim").classList.add("on"); $("#drawer").classList.add("on");
-  var f = $("#dbody input, #dbody select, #dbody textarea"); if (f && window.innerWidth > 820) setTimeout(function () { f.focus(); }, 60);
+  var f = $("#dbody input, #dbody select, #dbody textarea"); if (f && window.innerWidth > 820) setTimeout(function () { if (!$("#drawer").contains(document.activeElement)) f.focus(); }, 60);
 }
 function closeDrawer() { $("#scrim").classList.remove("on"); $("#drawer").classList.remove("on"); }
 async function run(fn, btn) {
@@ -65,9 +66,13 @@ async function loadAll() {
     sb.from("job_roles").select("*").eq("company_id", S.cid).order("created_at"),
     sb.from("asks").select("*").eq("company_id", S.cid).order("rank").order("created_at"),
     sb.from("activity").select("*").eq("company_id", S.cid).order("created_at", { ascending: false }).limit(80),
-    sb.from("company_members").select("*").eq("company_id", S.cid).order("created_at")
+    sb.from("company_members").select("*").eq("company_id", S.cid).order("created_at"),
+    sb.from("clients").select("*").eq("company_id", S.cid).order("name"),
+    sb.from("enquiries").select("*").eq("company_id", S.cid).order("created_at", { ascending: false }),
+    sb.from("quotes").select("*").eq("company_id", S.cid).order("created_at", { ascending: false })
   ]);
   S.company = q(res[0]); S.crew = q(res[1]); S.jobs = q(res[2]); S.roles = q(res[3]); S.asks = q(res[4]); S.activity = q(res[5]); S.members = q(res[6]);
+  S.clients = res[7].error ? [] : res[7].data; S.enquiries = res[8].error ? [] : res[8].data; S.quotes = res[9].error ? [] : res[9].data;
   S.member = S.members.find(function (m) { return m.user_id === S.user.id; }) || null;
   S.invites = isOwner() ? q(await sb.from("invites").select("*").eq("company_id", S.cid).is("accepted_at", null).order("created_at", { ascending: false })) : [];
 }
@@ -169,7 +174,7 @@ async function handleInvite() {
 
 /* ---------- shell ---------- */
 function shell() {
-  var n = needsYou().length + emptyRoles().length;
+  var n = needsYou().length + emptyRoles().length + (bizOn() ? S.enquiries.filter(function (e) { return e.status === "new"; }).length : 0);
   var nav = NAV.map(function (x) { return '<button data-go="' + x[0] + '" aria-current="' + (V.view === x[0] || (x[0] === "jobs" && V.view === "job")) + '">' + ICON[x[0]] + esc(x[1]) + (x[0] === "today" && n ? '<span class="count">' + n + "</span>" : "") + "</button>"; }).join("");
   app.innerHTML = '<div class="shell"><aside class="side"><div class="brand"><i></i>holdsy</div>' +
     (S.companies.length > 1 ? '<select id="cosel">' + S.companies.map(function (c) { return '<option value="' + esc(c.id) + '"' + (c.id === S.cid ? " selected" : "") + ">" + esc(c.name) + "</option>"; }).join("") + "</select>" : "") +
@@ -181,14 +186,14 @@ function shell() {
 function render() {
   shell();
   var page = $("#page"), title = $("#title"), acts = $("#topacts");
-  var views = { today: viewToday, jobs: viewJobs, job: viewJob, crew: viewCrew, team: viewTeam, settings: viewSettings };
+  var views = { today: viewToday, jobs: viewJobs, job: viewJob, crew: viewCrew, clients: viewClients, team: viewTeam, settings: viewSettings };
   (views[V.view] || viewToday)(page, title, acts);
   if (S.inviteMsg) { toast(S.inviteMsg, S.inviteBad); S.inviteMsg = ""; S.inviteBad = false; }
 }
 function go(h) { location.hash = h; }
 function route() {
   var h = location.hash.replace(/^#/, ""); var p = h.split("/");
-  if (p[0] === "job" && p[1]) { V.view = "job"; V.id = p[1]; } else if (["today", "jobs", "crew", "team", "settings"].indexOf(p[0]) > -1) { V.view = p[0]; V.id = ""; } else { V.view = "today"; V.id = ""; }
+  if (p[0] === "job" && p[1]) { V.view = "job"; V.id = p[1]; } else if (["today", "jobs", "crew", "clients", "team", "settings"].indexOf(p[0]) > -1) { V.view = p[0]; V.id = ""; } else { V.view = "today"; V.id = ""; }
   if (S.company) render();
 }
 
@@ -598,6 +603,166 @@ function importForm(file) {
   });
 }
 
+
+/* ---------- clients: enquiries, clients, quotes, portal ---------- */
+var SOURCES = ["Instagram", "Facebook", "TikTok", "LinkedIn", "Google", "Word of mouth", "Returning client", "Recommended by crew", "Event or festival", "Other", "Not asked"];
+var SRC_COL = { Instagram: "#E1306C", Facebook: "#1877F2", TikTok: "#101010", LinkedIn: "#0A66C2", Google: "#F4B400", "Word of mouth": "#1C3019", "Returning client": "#2BB673", "Recommended by crew": "#2BFF9E", "Event or festival": "#FFB27A", Other: "#8E8E86", "Not asked": "#D6D6CF" };
+var ENQ_ST = [["new", "New"], ["contacted", "Contacted"], ["quoted", "Quoted"], ["won", "Won"], ["lost", "Lost"]];
+var Q_ST = { draft: "Draft", sent: "Sent", viewed: "Viewed", accepted: "Accepted", declined: "Declined", withdrawn: "Withdrawn" };
+var Q_PILL = { draft: "draft", sent: "asked", viewed: "maybe", accepted: "confirmed", declined: "declined", withdrawn: "cancelled" };
+var E_PILL = { new: "maybe", contacted: "asked", quoted: "live", won: "confirmed", lost: "cancelled" };
+function bizOn() { return planKey() !== "solo"; }
+function portalUrl(c) { return location.origin + "/portal.html?c=" + c.portal_token; }
+function quoteUrl(qq) { return location.origin + "/portal.html?q=" + qq.token; }
+function enquiryUrl() { return location.origin + "/enquire.html?k=" + S.company.enquiry_key; }
+async function copyText(t, msg) { try { await navigator.clipboard.writeText(t); toast(msg || "Link copied"); } catch (e) { prompt("Copy this link:", t); } }
+function viewClients(page, title, acts) {
+  title.textContent = "Clients";
+  if (!bizOn()) {
+    acts.innerHTML = "";
+    page.innerHTML = '<div class="card"><div class="card-b" style="padding:28px"><h2 style="font-size:22px;margin-bottom:8px">Win the work, not just crew it</h2><p class="muted" style="max-width:560px">With <b>Production company</b> you get an enquiry form for your website and socials that tracks where each client found you, a client list, quotes with VAT, and a client portal where they accept your quote with a signature.</p>' +
+      (S.company.subscription_status === "trialing" && isOwner() && !viewAs() ? '<button class="btn" data-act="set-plan" data-plan="production">Try Production free</button>' : '<p class="small muted">Available on Production company and Studio. ' + (isOwner() ? 'Switch plan in Settings.' : 'Ask your account owner.') + "</p>") + "</div></div>";
+    return;
+  }
+  acts.innerHTML = '<button class="btn btn-line" data-act="share-form">Share enquiry form</button>' + (V.ctab === "quotes" ? '<button class="btn" data-act="new-quote">+ New quote</button>' : V.ctab === "clients" ? '<button class="btn" data-act="new-client">+ New client</button>' : '<button class="btn" data-act="new-enq">+ Add enquiry</button>');
+  var newCount = S.enquiries.filter(function (e) { return e.status === "new"; }).length;
+  var tabs = '<div class="tabs" style="margin:0 0 16px">' + [["enquiries", "Enquiries" + (newCount ? " (" + newCount + " new)" : "")], ["clients", "Clients"], ["quotes", "Quotes"]].map(function (t) { return '<button data-act="ctab" data-t="' + t[0] + '" aria-selected="' + (V.ctab === t[0]) + '">' + esc(t[1]) + "</button>"; }).join("") + "</div>";
+  var body = V.ctab === "clients" ? clientsTab() : V.ctab === "quotes" ? quotesTab() : enquiriesTab();
+  page.innerHTML = tabs + body;
+  page.querySelectorAll("select[data-enq]").forEach(function (sel) { sel.addEventListener("change", async function () { await run(async function () { q(await sb.from("enquiries").update({ status: sel.value }).eq("id", sel.dataset.enq)); await refresh(); }); }); });
+}
+function enquiriesTab() {
+  var cnt = {}; S.enquiries.forEach(function (e) { cnt[e.source] = (cnt[e.source] || 0) + 1; });
+  var won = {}; S.enquiries.filter(function (e) { return e.status === "won"; }).forEach(function (e) { won[e.source] = (won[e.source] || 0) + 1; });
+  var parts = SOURCES.filter(function (s2) { return cnt[s2]; }).map(function (s2) { return { l: s2, v: cnt[s2], c: SRC_COL[s2] }; }).sort(function (a, b) { return b.v - a.v; });
+  var chart = '<section class="card"><div class="card-h"><h2>Where your enquiries come from</h2></div><div class="card-b ov-donut">' + donutSVG(parts, String(S.enquiries.length), S.enquiries.length === 1 ? "enquiry" : "enquiries") +
+    (parts.length ? '<ul class="legend">' + parts.map(function (p2) { return '<li><i style="background:' + p2.c + '"></i>' + esc(p2.l) + '<span class="small muted" style="margin-left:6px">' + (won[p2.l] ? won[p2.l] + " won" : "") + "</span><b>" + p2.v + "</b></li>"; }).join("") + "</ul>" : '<div class="small muted" style="flex:1;min-width:200px">Share your enquiry form on your website, Instagram bio and email signature. Every enquiry asks how they found you, and the answers build this chart.<p><button class="btn btn-sm" data-act="share-form">Copy your enquiry form link</button></p></div>') + "</div></section>";
+  var list = S.enquiries.length ? '<section class="card"><div class="card-b" style="padding-top:6px"><ul class="rows">' + S.enquiries.map(function (e) {
+    var cl = e.client_id ? byId(S.clients, e.client_id) : null;
+    return '<li style="align-items:flex-start">' + av(e.name) + '<div class="grow"><div class="t">' + esc(e.name) + (e.organisation ? ' <span class="small muted" style="font-weight:400">' + esc(e.organisation) + "</span>" : "") + '</div><div class="small muted">' + esc([e.project_type, e.dates, e.budget].filter(Boolean).join(" · ")) + (e.project_type || e.dates || e.budget ? " · " : "") + esc(ago(e.created_at)) + "</div>" +
+      (e.message ? '<div class="note">' + esc(e.message) + "</div>" : "") +
+      '<div class="small" style="margin-top:6px">' + (e.email ? '<a class="link" href="mailto:' + esc(e.email) + '">' + esc(e.email) + "</a>" : "") + (e.phone ? (e.email ? " · " : "") + '<a class="link" href="tel:' + esc(e.phone) + '">' + esc(e.phone) + "</a>" : "") + "</div>" +
+      '<div class="toolbar" style="margin:8px 0 0">' + (cl ? '<span class="small muted">Client: <b>' + esc(cl.name) + "</b></span>" : '<button class="btn btn-sm btn-line" data-act="enq-client" data-id="' + esc(e.id) + '">Make client</button>') + '<button class="btn btn-sm" data-act="enq-quote" data-id="' + esc(e.id) + '">Write a quote</button><button class="btn btn-sm btn-ghost danger" data-act="del-enq" data-id="' + esc(e.id) + '">Delete</button></div></div>' +
+      '<div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end"><span class="pill" style="background:' + SRC_COL[e.source] + "22;color:" + (e.source === "Not asked" ? "var(--mut)" : "var(--ink)") + '">' + esc(e.source === "Other" && e.source_other ? e.source_other : e.source) + '</span><select data-enq="' + esc(e.id) + '" class="mini-sel" aria-label="Status">' + ENQ_ST.map(function (st) { return '<option value="' + st[0] + '"' + (e.status === st[0] ? " selected" : "") + ">" + st[1] + "</option>"; }).join("") + "</select></div></li>";
+  }).join("") + "</ul></div></section>" : "";
+  return chart + list;
+}
+function clientsTab() {
+  if (!S.clients.length) return '<div class="card empty"><div class="big">🤝</div><p>No clients yet. Turn an enquiry into a client, or add one yourself.</p><button class="btn" data-act="new-client">+ New client</button></div>';
+  return '<section class="card"><div class="card-b" style="padding-top:6px"><table class="tbl"><thead><tr><th>Client</th><th class="hide-m">Found you via</th><th>Quotes</th><th class="hide-m">Accepted</th><th></th></tr></thead><tbody>' + S.clients.map(function (c) {
+    var qs = S.quotes.filter(function (x) { return x.client_id === c.id; }), acc = qs.filter(function (x) { return x.status === "accepted"; }).reduce(function (n, x) { return n + +x.total; }, 0);
+    return '<tr data-act="edit-client" data-id="' + esc(c.id) + '"><td><b>' + esc(c.name) + '</b><div class="small muted">' + esc([c.contact_name, c.email].filter(Boolean).join(" · ")) + '</div></td><td class="hide-m">' + esc(c.source || "") + "</td><td>" + qs.length + '</td><td class="hide-m">' + (acc ? esc(money(acc, cur())) : "") + '</td><td style="text-align:right"><button class="btn btn-sm btn-line" data-act="copy-portal" data-id="' + esc(c.id) + '">Portal link</button></td></tr>';
+  }).join("") + "</tbody></table></div></section>";
+}
+function quotesTab() {
+  if (!S.quotes.length) return '<div class="card empty"><div class="big">🧾</div><p>No quotes yet. Write one, send your client their portal link, and they can accept it with a signature.</p><button class="btn" data-act="new-quote">+ New quote</button></div>';
+  var tot = function (st) { return S.quotes.filter(function (x) { return st.indexOf(x.status) > -1; }).reduce(function (n, x) { return n + +x.total; }, 0); };
+  return '<div class="stats"><div class="stat"><b>' + esc(shortMoney(tot(["sent", "viewed"]))) + '</b><span>Waiting on clients</span></div><div class="stat hl"><b>' + esc(shortMoney(tot(["accepted"]))) + '</b><span>Accepted</span></div><div class="stat"><b>' + S.quotes.filter(function (x) { return x.status === "accepted"; }).length + " of " + S.quotes.filter(function (x) { return x.status !== "draft" && x.status !== "withdrawn"; }).length + '</b><span>Quotes won</span></div><div class="stat"><b>' + S.quotes.filter(function (x) { return x.status === "draft"; }).length + "</b><span>Drafts</span></div></div>" +
+    '<section class="card"><div class="card-b" style="padding-top:6px"><table class="tbl"><thead><tr><th>Quote</th><th class="hide-m">Client</th><th>Total</th><th>Status</th></tr></thead><tbody>' + S.quotes.map(function (x) {
+      var c = byId(S.clients, x.client_id) || {}, when = x.status === "accepted" || x.status === "declined" ? ago(x.decided_at) : x.status === "viewed" ? "opened " + ago(x.viewed_at) : x.status === "sent" ? "sent " + ago(x.sent_at) : "";
+      return '<tr data-act="edit-quote" data-id="' + esc(x.id) + '"><td><b>#' + x.number + " " + esc(x.title) + '</b><div class="small muted">' + esc(c.name || "") + '</div></td><td class="hide-m">' + esc(c.name || "") + "</td><td>" + esc(money(x.total, cur())) + "</td><td>" + pill(Q_PILL[x.status], Q_ST[x.status]) + '<div class="small muted">' + esc(when) + "</div></td></tr>";
+    }).join("") + "</tbody></table></div></section>";
+}
+function clientForm(c, then) {
+  c = c || {};
+  var qs = c.id ? S.quotes.filter(function (x) { return x.client_id === c.id; }) : [];
+  openDrawer(c.id ? c.name : "New client", '<form id="clf" novalidate><div class="f"><label class="full">Client or company name<input name="name" required maxlength="160" value="' + esc(c.name) + '"></label><label>Contact name<input name="contact" value="' + esc(c.contact_name) + '"></label><label>Email<input name="email" type="email" value="' + esc(c.email) + '"></label><label>Phone<input name="phone" type="tel" value="' + esc(c.phone) + '"></label><label>Found you via<select name="source"><option value=""></option>' + SOURCES.filter(function (x) { return x !== "Not asked"; }).map(function (x) { return "<option" + (c.source === x ? " selected" : "") + ">" + x + "</option>"; }).join("") + '</select></label><label class="full">Notes<textarea name="notes">' + esc(c.notes) + "</textarea></label></div><p class=\"err\"></p></form>" +
+    (c.id ? '<div class="note" style="margin-top:6px"><b>Client portal</b><br><span class="small">Their own page with every quote you\'ve sent them. Send them this link.</span><div class="toolbar" style="margin:8px 0 0"><button type="button" class="btn btn-sm" data-act="copy-portal" data-id="' + esc(c.id) + '">Copy portal link</button><a class="btn btn-sm btn-line" target="_blank" rel="noopener" href="' + esc(portalUrl(c)) + '">Open portal</a></div></div>' +
+      '<div style="font-weight:700;margin:14px 0 6px">Quotes</div>' + (qs.length ? '<ul class="rows">' + qs.map(function (x) { return '<li style="cursor:pointer" data-act="edit-quote" data-id="' + esc(x.id) + '"><div class="grow">#' + x.number + " " + esc(x.title) + '</div><span class="small">' + esc(money(x.total, cur())) + "</span>" + pill(Q_PILL[x.status], Q_ST[x.status]) + "</li>"; }).join("") + "</ul>" : '<p class="small muted">None yet.</p>') + '<button type="button" class="btn btn-sm btn-line" data-act="new-quote" data-client="' + esc(c.id) + '">+ New quote for ' + esc(c.name) + "</button>" : ""),
+    (c.id ? '<button class="btn btn-ghost danger" data-act="del-client" data-id="' + esc(c.id) + '">Delete</button>' : "") + '<button class="btn btn-line" data-close>Cancel</button><button class="btn" type="submit" form="clf">Save</button>');
+  $("#clf").addEventListener("submit", async function (e) {
+    e.preventDefault(); var el = e.target.elements;
+    if (!el.name.value.trim()) { e.target.querySelector(".err").textContent = "Add a name."; return; }
+    var data = { name: el.name.value.trim(), contact_name: el.contact.value.trim() || null, email: el.email.value.trim().toLowerCase() || null, phone: el.phone.value.trim() || null, source: el.source.value || null, notes: el.notes.value.trim() || null };
+    await run(async function () {
+      var row = c.id ? (q(await sb.from("clients").update(data).eq("id", c.id)), c) : q(await sb.from("clients").insert(Object.assign({ company_id: S.cid }, data)).select().single());
+      closeDrawer(); await refresh(); toast("Client saved"); if (then) then(byId(S.clients, row.id) || row);
+    }, document.querySelector('[form="clf"]')).catch(function () { });
+  });
+}
+var UNITS = ["day", "hour", "item", "fixed"];
+function quoteForm(x, preset) {
+  x = x || {}; preset = preset || {};
+  var locked = x.status === "accepted" || x.status === "declined";
+  var items = (x.items && x.items.length ? x.items : (preset.items || [{ desc: "", qty: 1, unit: "day", rate: "" }])).map(function (i) { return { desc: i.desc || "", qty: i.qty == null ? 1 : i.qty, unit: i.unit || "day", rate: i.rate == null ? "" : i.rate }; });
+  var clientId = x.client_id || preset.client_id || (S.clients[0] || {}).id || "";
+  var vat = x.vat_rate != null ? +x.vat_rate : 20;
+  var defValid = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
+  if (!S.clients.length && !x.id) { clientForm(null, function (c) { quoteForm(null, Object.assign({}, preset, { client_id: c.id })); }); toast("Add the client first"); return; }
+  var head = x.id ? '<p class="small muted" style="margin-top:-4px">' + pill(Q_PILL[x.status], Q_ST[x.status]) + " " + esc(x.status === "viewed" ? "Opened " + ago(x.viewed_at) : x.status === "sent" ? "Sent " + ago(x.sent_at) + ", not opened yet" : locked ? (x.status === "accepted" ? "Accepted " + ago(x.decided_at) + (x.signer_name ? " · signed by " + x.signer_name : "") : "Declined " + ago(x.decided_at)) : "") + "</p>" + (x.client_note ? '<div class="note">“' + esc(x.client_note) + '”</div>' : "") : "";
+  openDrawer(x.id ? "Quote #" + x.number : "New quote", head + '<form id="qf" novalidate><fieldset style="border:0;padding:0;margin:0"' + (locked ? " disabled" : "") + '><div class="f"><label class="full">Client<select name="client">' + S.clients.map(function (c) { return '<option value="' + esc(c.id) + '"' + (c.id === clientId ? " selected" : "") + ">" + esc(c.name) + "</option>"; }).join("") + '</select></label><label class="full">Quote title<input name="title" required maxlength="200" value="' + esc(x.title || preset.title || "") + '" placeholder="e.g. Spring campaign, 2-day shoot"></label>' +
+    '<label class="full">Intro <span class="muted" style="font-weight:400">(optional)</span><textarea name="intro" placeholder="A line or two about the job">' + esc(x.intro || preset.intro || "") + '</textarea></label></div>' +
+    '<div style="font-weight:700;font-size:13px;margin:4px 0 6px">Lines</div><div id="qitems" class="qgrid"></div>' + (locked ? "" : '<button type="button" class="btn btn-sm btn-line" id="qadd">+ Add a line</button>') +
+    '<div class="qtot" id="qtot"></div>' +
+    '<div class="f" style="margin-top:12px"><label>VAT<select name="vat">' + [[20, "20% VAT"], [0, "No VAT"], [5, "5% VAT"]].map(function (v) { return '<option value="' + v[0] + '"' + (vat === v[0] ? " selected" : "") + ">" + v[1] + "</option>"; }).join("") + '</select></label><label>Valid until<input name="valid" type="date" value="' + esc(x.valid_until || (x.id ? "" : defValid)) + '"></label>' +
+    '<label class="full">Linked job <span class="muted" style="font-weight:400">(optional)</span><select name="job"><option value="">None</option>' + S.jobs.filter(function (j) { return j.status !== "cancelled"; }).map(function (j) { return '<option value="' + esc(j.id) + '"' + (x.job_id === j.id ? " selected" : "") + ">" + esc(j.title) + "</option>"; }).join("") + '</select></label>' +
+    '<label class="full">Terms <span class="muted" style="font-weight:400">(optional)</span><textarea name="terms" placeholder="e.g. 50% on booking, balance within 30 days of the shoot. Expenses charged at cost.">' + esc(x.terms || "") + "</textarea></label></div></fieldset><p class=\"err\"></p></form>",
+    (x.id && !locked ? (x.status === "draft" ? '<button class="btn btn-ghost danger" data-act="del-quote" data-id="' + esc(x.id) + '">Delete</button>' : '<button class="btn btn-ghost danger" data-act="withdraw-quote" data-id="' + esc(x.id) + '">Withdraw</button>') : "") +
+    (x.id && x.status !== "draft" ? '<button class="btn btn-line" data-act="share-quote" data-id="' + esc(x.id) + '">Share link</button>' : "") +
+    (locked ? '<a class="btn btn-line" target="_blank" rel="noopener" href="' + esc(x.id ? quoteUrl(x) : "#") + '">View as client</a><button class="btn" data-close>Close</button>' : '<button class="btn btn-line" type="submit" form="qf" data-send="0">Save draft</button><button class="btn" type="submit" form="qf" data-send="1">' + (x.status && x.status !== "draft" ? "Save and update" : "Save and send") + "</button>"));
+  function draw() {
+    $("#qitems").innerHTML = '<div class="qh"><span>Description</span><span>Qty</span><span>Unit</span><span>Rate</span><span>Amount</span><span></span></div>' + items.map(function (it, i) {
+      var amt = (+it.qty || 0) * (+it.rate || 0);
+      return '<div class="qr"><input data-i="' + i + '" data-k="desc" value="' + esc(it.desc) + '" placeholder="e.g. Director of Photography" aria-label="Description"><input data-i="' + i + '" data-k="qty" type="number" min="0" step="0.5" value="' + esc(it.qty) + '" aria-label="Quantity"><select data-i="' + i + '" data-k="unit" aria-label="Unit">' + UNITS.map(function (u) { return "<option" + (it.unit === u ? " selected" : "") + ">" + u + "</option>"; }).join("") + '</select><input data-i="' + i + '" data-k="rate" type="number" min="0" step="1" value="' + esc(it.rate) + '" placeholder="' + SYM[cur()] + '" aria-label="Rate"><span class="qa">' + esc(money(amt, cur())) + '</span><button type="button" class="btn btn-ghost btn-sm" data-qdel="' + i + '" aria-label="Remove">✕</button></div>';
+    }).join("");
+    tot();
+  }
+  function tot() {
+    var sub = items.reduce(function (n, it) { return n + (+it.qty || 0) * (+it.rate || 0); }, 0), v = +$("#qf [name=vat]").value, va = Math.round(sub * v) / 100;
+    $("#qtot").innerHTML = "<div><span>Subtotal</span><b>" + esc(money(sub, cur())) + "</b></div>" + (v ? "<div><span>VAT " + v + "%</span><b>" + esc(money(va, cur())) + "</b></div>" : "") + '<div class="qt"><span>Total</span><b>' + esc(money(sub + va, cur())) + "</b></div>";
+    document.querySelectorAll("#qitems .qr").forEach(function (row, i) { var it = items[i]; if (it) row.querySelector(".qa").textContent = money((+it.qty || 0) * (+it.rate || 0), cur()); });
+  }
+  draw();
+  $("#qitems").addEventListener("input", function (e) { var t = e.target; if (t.dataset.i == null) return; items[+t.dataset.i][t.dataset.k] = t.value; tot(); });
+  $("#qitems").addEventListener("change", function (e) { var t = e.target; if (t.dataset.k === "unit") items[+t.dataset.i].unit = t.value; });
+  $("#qitems").addEventListener("click", function (e) { var b = e.target.closest("[data-qdel]"); if (!b) return; items.splice(+b.dataset.qdel, 1); if (!items.length) items.push({ desc: "", qty: 1, unit: "day", rate: "" }); draw(); });
+  if ($("#qadd")) $("#qadd").addEventListener("click", function () { items.push({ desc: "", qty: 1, unit: "day", rate: "" }); draw(); var d = document.querySelectorAll('#qitems [data-k="desc"]'); d[d.length - 1].focus(); });
+  $("#qf [name=vat]").addEventListener("change", tot);
+  var sendFlag = "0"; document.querySelectorAll('[form="qf"]').forEach(function (b) { b.addEventListener("click", function () { sendFlag = b.getAttribute("data-send"); }); });
+  $("#qf").addEventListener("submit", async function (e) {
+    e.preventDefault(); var el = e.target.elements, err = e.target.querySelector(".err");
+    var clean = items.filter(function (it) { return String(it.desc).trim() || +it.rate; }).map(function (it) { return { desc: String(it.desc).trim(), qty: +it.qty || 0, unit: it.unit, rate: +it.rate || 0 }; });
+    if (!el.title.value.trim()) { err.textContent = "Give the quote a title."; return; }
+    if (!clean.length) { err.textContent = "Add at least one line."; return; }
+    var send = sendFlag === "1";
+    var data = { client_id: el.client.value, title: el.title.value.trim(), intro: el.intro.value.trim() || null, items: clean, vat_rate: +el.vat.value, valid_until: el.valid.value || null, job_id: el.job.value || null, terms: el.terms.value.trim() || null };
+    if (send && (!x.status || x.status === "draft")) { data.status = "sent"; data.sent_at = new Date().toISOString(); }
+    await run(async function () {
+      var row = x.id ? q(await sb.from("quotes").update(data).eq("id", x.id).select().single()) : q(await sb.from("quotes").insert(Object.assign({ company_id: S.cid, enquiry_id: preset.enquiry_id || null }, data)).select().single());
+      if (send && preset.enquiry_id) await sb.from("enquiries").update({ status: "quoted" }).eq("id", preset.enquiry_id).in("status", ["new", "contacted"]);
+      await refresh();
+      if (send) shareQuote(byId(S.quotes, row.id) || row); else { closeDrawer(); toast("Draft saved"); }
+    }, e.target.querySelector("button") || document.querySelector('[form="qf"]')).catch(function () { });
+  });
+}
+function shareQuote(x) {
+  var c = byId(S.clients, x.client_id) || {}, link = quoteUrl(x), first2 = first(c.contact_name || c.name || "");
+  var body = "Hi " + (first2 || "there") + ",\n\nHere's our quote for " + x.title + " (" + money(x.total, cur()) + (+x.vat ? " inc. VAT" : "") + "):\n" + link + "\n\nYou can accept it online from that page. Any questions, just reply to this email.\n\nThanks,\n" + ((S.member && S.member.name) || "") + "\n" + S.company.name;
+  openDrawer("Send quote #" + x.number, '<p style="margin-top:0">Your quote is ready. Send <b>' + esc(c.name || "your client") + '</b> this link. They can read it, accept with a signature or decline, and you\'ll see it here as soon as they do.</p><div class="note" style="word-break:break-all">' + esc(link) + '</div><div class="toolbar" style="margin:12px 0"><button class="btn" data-act="copy" data-text="' + esc(link) + '">Copy link</button>' + (c.email ? '<a class="btn btn-line" href="mailto:' + esc(c.email) + "?subject=" + encodeURIComponent("Quote: " + x.title) + "&body=" + encodeURIComponent(body) + '">Email it to ' + esc(c.email) + "</a>" : "") + '</div><p class="small muted">Their client portal (all their quotes in one place): <button class="link" data-act="copy" data-text="' + esc(portalUrl(c)) + '">copy portal link</button></p>',
+    '<button class="btn" data-close>Done</button>');
+}
+async function enquiryToClient(e, then) {
+  var existing = e.email ? S.clients.find(function (c) { return c.email && c.email === e.email; }) : null;
+  var c = existing || q(await sb.from("clients").insert({ company_id: S.cid, name: e.organisation || e.name, contact_name: e.organisation ? e.name : null, email: e.email || null, phone: e.phone || null, source: e.source !== "Not asked" ? (e.source === "Other" && e.source_other ? "Other" : e.source) : null, notes: e.message || null }).select().single());
+  q(await sb.from("enquiries").update({ client_id: c.id, status: e.status === "new" ? "contacted" : e.status }).eq("id", e.id));
+  await refresh(); if (then) then(byId(S.clients, c.id) || c);
+  return c;
+}
+function enquiryForm() {
+  openDrawer("Add an enquiry", '<p class="muted" style="margin-top:0">For enquiries that came in by phone, email or DM, so your "where work comes from" chart stays complete.</p><form id="ef" novalidate><div class="f"><label>Name<input name="name" required></label><label>Company<input name="org"></label><label>Email<input name="email" type="email"></label><label>Phone<input name="phone" type="tel"></label><label>Found you via<select name="source">' + SOURCES.map(function (x) { return "<option" + (x === "Not asked" ? " selected" : "") + ">" + x + "</option>"; }).join("") + '</select></label><label>Type of project<input name="project" placeholder="e.g. Commercial"></label><label>Dates<input name="dates"></label><label>Budget<input name="budget"></label><label class="full">What they need<textarea name="msg"></textarea></label></div><p class="err"></p></form>',
+    '<button class="btn btn-line" data-close>Cancel</button><button class="btn" type="submit" form="ef">Save</button>');
+  $("#ef").addEventListener("submit", async function (e) {
+    e.preventDefault(); var el = e.target.elements; if (!el.name.value.trim()) { e.target.querySelector(".err").textContent = "Add their name."; return; }
+    await run(async function () { q(await sb.from("enquiries").insert({ company_id: S.cid, via: "manual", name: el.name.value.trim(), organisation: el.org.value.trim() || null, email: el.email.value.trim().toLowerCase() || null, phone: el.phone.value.trim() || null, source: el.source.value, project_type: el.project.value.trim() || null, dates: el.dates.value.trim() || null, budget: el.budget.value.trim() || null, message: el.msg.value.trim() || null })); closeDrawer(); await refresh(); toast("Enquiry added"); }, document.querySelector('[form="ef"]')).catch(function () { });
+  });
+}
+function shareFormDrawer() {
+  var link = enquiryUrl();
+  openDrawer("Your enquiry form", '<p style="margin-top:0">Put this link anywhere new work might find you: your website\'s contact page, Instagram and TikTok bio, LinkedIn, Linktree and email signature. Every enquiry asks how they found you.</p><div class="note" style="word-break:break-all">' + esc(link) + '</div><div class="toolbar" style="margin:12px 0"><button class="btn" data-act="copy" data-text="' + esc(link) + '">Copy link</button><a class="btn btn-line" href="' + esc(link) + '" target="_blank" rel="noopener">Preview the form</a></div>' +
+    '<details><summary class="small" style="cursor:pointer;font-weight:700">Add it to your website as a button</summary><p class="small muted">Paste this into your website builder (Wix, Squarespace, WordPress: use an "Embed HTML" or "Code" block):</p><textarea readonly style="font:12px monospace;min-height:90px" onclick="this.select()">&lt;a href="' + esc(link) + '" style="display:inline-block;background:#1C3019;color:#fff;padding:12px 20px;border-radius:999px;font-weight:700;text-decoration:none"&gt;Start a project&lt;/a&gt;</textarea></details>',
+    '<button class="btn" data-close>Done</button>');
+}
+
 /* ---------- team ---------- */
 function viewTeam(page, title, acts) {
   title.textContent = "Team";
@@ -662,6 +827,22 @@ document.addEventListener("click", async function (e) {
     if (a === "signout") { await sb.auth.signOut(); location.href = "/app.html"; }
     else if (a === "new-job") jobForm();
     else if (a === "edit-job") jobForm(byId(S.jobs, id));
+    else if (a === "ctab") { V.ctab = b.getAttribute("data-t"); render(); }
+    else if (a === "share-form") shareFormDrawer();
+    else if (a === "copy") copyText(b.getAttribute("data-text"));
+    else if (a === "new-client") clientForm(null);
+    else if (a === "edit-client") clientForm(byId(S.clients, id));
+    else if (a === "copy-portal") { e.stopPropagation(); copyText(portalUrl(byId(S.clients, id)), "Portal link copied"); }
+    else if (a === "del-client") { var dc = byId(S.clients, id); if (!confirm("Delete " + dc.name + " and all their quotes?")) return; await run(async function () { q(await sb.from("clients").delete().eq("id", id)); closeDrawer(); await refresh(); toast("Client deleted"); }, b); }
+    else if (a === "new-quote") quoteForm(null, { client_id: b.getAttribute("data-client") || "" });
+    else if (a === "edit-quote") quoteForm(byId(S.quotes, id));
+    else if (a === "share-quote") shareQuote(byId(S.quotes, id));
+    else if (a === "del-quote") { if (!confirm("Delete this draft quote?")) return; await run(async function () { q(await sb.from("quotes").delete().eq("id", id)); closeDrawer(); await refresh(); toast("Quote deleted"); }, b); }
+    else if (a === "withdraw-quote") { if (!confirm("Withdraw this quote? Your client won't be able to accept it.")) return; await run(async function () { q(await sb.from("quotes").update({ status: "withdrawn" }).eq("id", id)); closeDrawer(); await refresh(); toast("Quote withdrawn"); }, b); }
+    else if (a === "new-enq") enquiryForm();
+    else if (a === "del-enq") { if (!confirm("Delete this enquiry?")) return; await run(async function () { q(await sb.from("enquiries").delete().eq("id", id)); await refresh(); }, b); }
+    else if (a === "enq-client") { var en = byId(S.enquiries, id); await run(function () { return enquiryToClient(en, function (c) { toast(c.name + " added as a client"); }); }, b); }
+    else if (a === "enq-quote") { var eq = byId(S.enquiries, id); await run(function () { return enquiryToClient(eq, function (c) { quoteForm(null, { client_id: c.id, enquiry_id: eq.id, title: [eq.project_type, eq.dates].filter(Boolean).join(", ") }); }); }, b); }
     else if (a === "ov-period") { V.period = b.getAttribute("data-p"); render(); }
     else if (a === "jobs-f") { V.jobsF = b.getAttribute("data-f"); render(); }
     else if (a === "del-job") { var jj = byId(S.jobs, id); if (!confirm("Delete \"" + jj.title + "\" and everything on it? Crew won't be told.")) return; await run(async function () { q(await sb.from("jobs").delete().eq("id", id)); closeDrawer(); go("jobs"); await refresh(); toast("Job deleted"); }, b); }
@@ -744,7 +925,7 @@ function helpDraw() {
     });
     setTimeout(function () { var t = box.querySelector("textarea"); if (t) t.focus(); }, 50);
   } else {
-    var tips = { today: ["glance", "maybe", "runout"], jobs: ["newjob", "order", "howasks"], job: ["order", "howasks", "maybe"], crew: ["import", "addcrew", "noemail"], team: ["team", "plans"], settings: ["settings", "plans", "privacy"] }[V.view] || ["start", "import", "howasks"];
+    var tips = { clients: ["enqform", "quotes", "portal"], today: ["glance", "maybe", "runout"], jobs: ["newjob", "order", "howasks"], job: ["order", "howasks", "maybe"], crew: ["import", "addcrew", "noemail"], team: ["team", "plans"], settings: ["settings", "plans", "privacy"] }[V.view] || ["start", "import", "howasks"];
     box.innerHTML = '<p class="small" style="font-weight:700;margin:0 0 6px">Popular on this page</p>' + tips.map(function (id) { return helpLink(ARTICLES.find(function (x) { return x.id === id; })); }).join("") +
       HELP_CATS.map(function (c) { return '<p class="small" style="font-weight:700;margin:16px 0 6px">' + esc(c) + "</p>" + ARTICLES.filter(function (a) { return a.cat === c; }).map(helpLink).join(""); }).join("");
   }
