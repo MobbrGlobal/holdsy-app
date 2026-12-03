@@ -21,3 +21,9 @@
 
 /enquire.html
   Cache-Control: no-cache
+
+/job.html
+  Cache-Control: no-cache
+
+/jobs.html
+  Cache-Control: no-cache

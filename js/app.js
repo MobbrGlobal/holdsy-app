@@ -3,7 +3,7 @@
 import { sb, esc, money, dates, first, initials, ago, friendly } from "/js/sb.js";
 import { ARTICLES, HELP_CATS, searchHelp, helpMd } from "/js/help.js";
 
-var S = { user: null, member: null, companies: [], cid: "", company: null, crew: [], jobs: [], roles: [], asks: [], activity: [], members: [], invites: [], clients: [], enquiries: [], quotes: [] };
+var S = { user: null, member: null, companies: [], cid: "", company: null, crew: [], jobs: [], roles: [], asks: [], activity: [], members: [], invites: [], clients: [], enquiries: [], quotes: [], posts: [], apps: [] };
 var V = { view: "today", id: "", crewQ: "", jobsF: "active", period: "3m", ctab: "enquiries" };
 var app = document.getElementById("app");
 var ICON = {
@@ -69,10 +69,12 @@ async function loadAll() {
     sb.from("company_members").select("*").eq("company_id", S.cid).order("created_at"),
     sb.from("clients").select("*").eq("company_id", S.cid).order("name"),
     sb.from("enquiries").select("*").eq("company_id", S.cid).order("created_at", { ascending: false }),
-    sb.from("quotes").select("*").eq("company_id", S.cid).order("created_at", { ascending: false })
+    sb.from("quotes").select("*").eq("company_id", S.cid).order("created_at", { ascending: false }),
+    sb.from("job_posts").select("*").eq("company_id", S.cid).order("created_at", { ascending: false }),
+    sb.from("applications").select("*").eq("company_id", S.cid).order("created_at", { ascending: false })
   ]);
   S.company = q(res[0]); S.crew = q(res[1]); S.jobs = q(res[2]); S.roles = q(res[3]); S.asks = q(res[4]); S.activity = q(res[5]); S.members = q(res[6]);
-  S.clients = res[7].error ? [] : res[7].data; S.enquiries = res[8].error ? [] : res[8].data; S.quotes = res[9].error ? [] : res[9].data;
+  S.clients = res[7].error ? [] : res[7].data; S.enquiries = res[8].error ? [] : res[8].data; S.quotes = res[9].error ? [] : res[9].data; S.posts = res[10].error ? [] : res[10].data; S.apps = res[11].error ? [] : res[11].data;
   S.member = S.members.find(function (m) { return m.user_id === S.user.id; }) || null;
   S.invites = isOwner() ? q(await sb.from("invites").select("*").eq("company_id", S.cid).is("accepted_at", null).order("created_at", { ascending: false })) : [];
 }
@@ -174,7 +176,7 @@ async function handleInvite() {
 
 /* ---------- shell ---------- */
 function shell() {
-  var n = needsYou().length + emptyRoles().length + (bizOn() ? S.enquiries.filter(function (e) { return e.status === "new"; }).length : 0);
+  var n = needsYou().length + emptyRoles().length + S.apps.filter(function (x) { return x.status === "new"; }).length + (bizOn() ? S.enquiries.filter(function (e) { return e.status === "new"; }).length : 0);
   var nav = NAV.map(function (x) { return '<button data-go="' + x[0] + '" aria-current="' + (V.view === x[0] || (x[0] === "jobs" && V.view === "job")) + '">' + ICON[x[0]] + esc(x[1]) + (x[0] === "today" && n ? '<span class="count">' + n + "</span>" : "") + "</button>"; }).join("");
   app.innerHTML = '<div class="shell"><aside class="side"><div class="brand"><i></i>holdsy</div>' +
     (S.companies.length > 1 ? '<select id="cosel">' + S.companies.map(function (c) { return '<option value="' + esc(c.id) + '"' + (c.id === S.cid ? " selected" : "") + ">" + esc(c.name) + "</option>"; }).join("") + "</select>" : "") +
@@ -209,15 +211,15 @@ function viewToday(page, title, acts) {
   title.textContent = "Today";
   acts.innerHTML = trialLine() + '<button class="btn" data-act="new-job">+ New job</button>';
   var live = S.jobs.filter(function (j) { return j.status === "live"; });
-  var mb = needsYou(), em = emptyRoles();
+  var mb = needsYou(), em = emptyRoles(), newApps = S.posts.filter(function (p) { return S.apps.some(function (x) { return x.post_id === p.id && x.status === "new"; }); });
   var fresh = !S.crew.length && !S.jobs.length;
   var booked = S.asks.filter(function (a) { return a.status === "confirmed" && (byId(S.jobs, a.job_id) || {}).status === "live"; }).length;
   var waiting = S.asks.filter(function (a) { return a.status === "asked"; }).length;
   page.innerHTML = (fresh ? '<section class="card"><div class="card-b"><h2 class="d up" style="font-size:20px;margin-bottom:6px">Welcome to Holdsy</h2><p class="muted" style="margin-top:0">Three steps and Holdsy starts asking crew for you, chasing them and booking the first yes.</p><div class="toolbar" style="margin:0"><button class="btn" data-act="import">1. Import your crew list</button><button class="btn btn-line" data-act="new-job">2. Add a job</button><button class="btn btn-line" data-go="jobs">3. Pick who to ask</button></div></div></section>' : "") +
-    '<div class="stats"><div class="stat hl"><b>' + (mb.length + em.length) + '</b><span>Need you</span></div><div class="stat"><b>' + live.length + '</b><span>Jobs asking</span></div><div class="stat"><b>' + waiting + '</b><span>Waiting on replies</span></div><div class="stat"><b>' + booked + "</b><span>Booked on live jobs</span></div></div>" +
+    '<div class="stats"><div class="stat hl"><b>' + (mb.length + em.length + newApps.length) + '</b><span>Need you</span></div><div class="stat"><b>' + live.length + '</b><span>Jobs asking</span></div><div class="stat"><b>' + waiting + '</b><span>Waiting on replies</span></div><div class="stat"><b>' + booked + "</b><span>Booked on live jobs</span></div></div>" +
     '<div class="cols"><div>' +
     '<section class="card"><div class="card-h"><h2>Needs you</h2></div><div class="card-b">' +
-    (mb.length || em.length ? '<ul class="rows">' + mb.map(maybeRow).join("") + em.map(function (r) { var j = byId(S.jobs, r.job_id) || {}; return '<li>' + '<span class="av" style="background:#FFF1D6">!</span><div class="grow"><div class="t">' + esc(r.title) + " list has run out</div><div class=\"small muted\">" + esc(j.title) + '</div></div><button class="btn btn-sm" data-go="job/' + esc(j.id) + '">Add crew</button></li>'; }).join("") + "</ul>"
+    (mb.length || em.length || newApps.length ? '<ul class="rows">' + newApps.map(function (p) { var n2 = S.apps.filter(function (x) { return x.post_id === p.id && x.status === "new"; }).length; return '<li><span class="av" style="background:#E9FFF4">📣</span><div class="grow"><div class="t">' + n2 + " new application" + (n2 === 1 ? "" : "s") + '</div><div class="small muted">' + esc(p.title) + (p.production ? " · " + esc(p.production) : "") + '</div></div><button class="btn btn-sm" data-act="open-post" data-id="' + esc(p.id) + '">Review</button></li>'; }).join("") + mb.map(maybeRow).join("") + em.map(function (r) { var j = byId(S.jobs, r.job_id) || {}; return '<li>' + '<span class="av" style="background:#FFF1D6">!</span><div class="grow"><div class="t">' + esc(r.title) + " list has run out</div><div class=\"small muted\">" + esc(j.title) + '</div></div><button class="btn btn-sm" data-go="job/' + esc(j.id) + '">Add crew</button></li>'; }).join("") + "</ul>"
       : '<div class="empty"><div class="big">✓</div>Nothing waiting on you. Holdsy is doing the asking.</div>') + "</div></section>" +
     '<section class="card"><div class="card-h"><h2>Jobs asking now</h2></div><div class="card-b">' +
     (live.length ? '<ul class="rows">' + live.map(function (j) { var st = jobStats(j); return '<li style="cursor:pointer" data-go="job/' + esc(j.id) + '"><div class="grow"><div class="t">' + esc(j.title) + '</div><div class="small muted">' + esc(dates(j.start_date, j.end_date)) + (j.location ? " · " + esc(j.location) : "") + '</div><div class="bar" style="margin-top:6px"><i style="width:' + st.pct + '%"></i></div></div><span class="small muted">' + st.booked + "/" + st.need + " booked</span></li>"; }).join("") + "</ul>"
@@ -316,10 +318,11 @@ function activityHTML(list) {
 /* ---------- jobs ---------- */
 function viewJobs(page, title, acts) {
   title.textContent = "Jobs";
-  acts.innerHTML = '<button class="btn" data-act="new-job">+ New job</button>';
+  acts.innerHTML = '<button class="btn btn-line" data-act="new-post">Post a job role</button><button class="btn" data-act="new-job">+ New job</button>';
+  if (V.jobsF === "posts") { acts.innerHTML = '<button class="btn" data-act="new-post">+ Post a job role</button>'; page.innerHTML = jobsTabs() + postsList(); return; }
   var F = { active: ["draft", "live"], done: ["done"], all: ["draft", "live", "done", "cancelled"] };
   var js = S.jobs.filter(function (j) { return F[V.jobsF].indexOf(j.status) > -1; });
-  page.innerHTML = '<div class="toolbar"><div class="tabs" style="margin:0;border:0">' + [["active", "Active"], ["done", "Done"], ["all", "All"]].map(function (f) { return '<button data-act="jobs-f" data-f="' + f[0] + '" aria-selected="' + (V.jobsF === f[0]) + '">' + f[1] + "</button>"; }).join("") + "</div></div>" +
+  page.innerHTML = jobsTabs() +
     (js.length ? '<div class="jobs">' + js.map(function (j) { var st = jobStats(j); return '<div class="job" data-go="job/' + esc(j.id) + '"><div style="display:flex;gap:8px;align-items:center"><h3 class="d up grow">' + esc(j.title) + "</h3>" + pill(j.status, JOB_LABEL[j.status]) + '</div><div class="small muted">' + esc(dates(j.start_date, j.end_date)) + (j.location ? " · " + esc(j.location) : "") + '</div><div class="bar"><i style="width:' + st.pct + '%"></i></div><div class="small">' + st.booked + " of " + st.need + " booked · " + st.roles + " role" + (st.roles === 1 ? "" : "s") + "</div></div>"; }).join("") + "</div>"
       : '<div class="card empty"><div class="big">🎬</div><p>' + (S.jobs.length ? "Nothing here." : "No jobs yet. Add your next shoot, pick the roles and who to ask, and Holdsy does the asking.") + '</p><button class="btn" data-act="new-job">+ New job</button></div>');
 }
@@ -397,7 +400,7 @@ function roleCard(j, r) {
       else if (a.status === "no_reply" && j.status === "live") btns = '<button class="btn btn-sm btn-line" data-act="ask-now" data-id="' + esc(a.id) + '">Ask again</button>';
       return '<li style="align-items:flex-start"><span class="rank">' + (i + 1) + "</span>" + av(c.name) + '<div class="grow"><div class="t">' + esc(c.name || "Removed crew") + ' <span class="small muted" style="font-weight:400">' + esc(c.role || "") + "</span></div><div class=\"small muted\">" + esc(when) + (a.agreed_rate != null && a.status === "confirmed" ? " · " + esc(money(a.agreed_rate, cur())) + "/day" : "") + (a.counter_rate != null && a.status === "maybe" ? " · asked for " + esc(money(a.counter_rate, cur())) + "/day" : "") + "</div>" + (a.reply_note ? '<div class="note">“' + esc(a.reply_note) + '”</div>' : "") + "</div>" + pill(a.status, ASK_LABEL[a.status]) + '<div class="acts">' + btns + "</div></li>";
     }).join("") + "</ul>" : '<p class="muted small" style="margin:6px 0">Nobody on the list yet.</p>') +
-    '<button class="btn btn-sm btn-line" data-act="add-ask" data-id="' + esc(r.id) + '" style="margin-top:8px">+ Add people to ask</button></div>';
+    '<div class="toolbar" style="margin:8px 0 0"><button class="btn btn-sm btn-line" data-act="add-ask" data-id="' + esc(r.id) + '">+ Add people to ask</button>' + rolePostBtn(r) + "</div></div>";
 }
 function roleForm(jobId, r) {
   r = r || {};
@@ -603,6 +606,165 @@ function importForm(file) {
   });
 }
 
+
+
+/* ---------- job posts (crew calls) ---------- */
+var APP_ST = { new: "New", shortlisted: "Shortlisted", added: "Added to crew", declined: "Not this time" };
+var APP_PILL = { new: "maybe", shortlisted: "asked", added: "confirmed", declined: "cancelled" };
+function jobsTabs() {
+  var nApps = S.apps.filter(function (x) { return x.status === "new"; }).length;
+  return '<div class="toolbar"><div class="tabs" style="margin:0;border:0">' + [["active", "Active"], ["done", "Done"], ["all", "All"], ["posts", "Job posts" + (nApps ? " (" + nApps + " new)" : "")]].map(function (f) { return '<button data-act="jobs-f" data-f="' + f[0] + '" aria-selected="' + (V.jobsF === f[0]) + '">' + esc(f[1]) + "</button>"; }).join("") + "</div></div>";
+}
+function postUrl(p) { return location.origin + "/job.html?p=" + p.token; }
+function boardUrl() { return location.origin + "/jobs.html?c=" + S.company.enquiry_key; }
+function postOpen(p) { return p.status === "open" && (!p.closes_on || p.closes_on >= ymd(new Date())); }
+function rolePostBtn(r) {
+  var p = S.posts.find(function (x) { return x.role_id === r.id && x.status !== "closed"; });
+  if (!p) return '<button class="btn btn-sm btn-ghost" data-act="new-post" data-role="' + esc(r.id) + '">Post this role</button>';
+  var n = S.apps.filter(function (x) { return x.post_id === p.id; }).length, nn = S.apps.filter(function (x) { return x.post_id === p.id && x.status === "new"; }).length;
+  return '<button class="btn btn-sm btn-ghost" data-act="open-post" data-id="' + esc(p.id) + '">Posted · ' + n + " applicant" + (n === 1 ? "" : "s") + (nn ? " (" + nn + " new)" : "") + "</button>";
+}
+function postsList() {
+  if (!S.posts.length) return '<div class="card empty"><div class="big">📣</div><p>Need someone new? Post a role and share it on your socials and website. Crew apply in a minute, and you can add them to your crew and ask them in one tap.</p><button class="btn" data-act="new-post">+ Post a job role</button></div>';
+  return '<p class="small muted" style="margin:0 0 10px">All your open roles are on your jobs board: <button class="link" data-act="copy" data-text="' + esc(boardUrl()) + '">copy jobs board link</button></p><div class="jobs">' + S.posts.map(function (p) {
+    var a = S.apps.filter(function (x) { return x.post_id === p.id; }), nn = a.filter(function (x) { return x.status === "new"; }).length, open = postOpen(p);
+    return '<div class="job" data-act="open-post" data-id="' + esc(p.id) + '"><div style="display:flex;gap:8px;align-items:center"><h3 class="grow">' + esc(p.title) + "</h3>" + pill(open ? "live" : p.status === "draft" ? "draft" : "done", open ? "Open" : p.status === "draft" ? "Draft" : "Closed") + '</div><div class="small muted">' + esc([p.production, dates(p.start_date, p.end_date), p.remote ? "Remote" : p.location].filter(Boolean).join(" · ")) + '</div><div class="small" style="margin-top:6px"><b>' + a.length + "</b> applicant" + (a.length === 1 ? "" : "s") + (nn ? ' · <b style="color:var(--warn)">' + nn + " new</b>" : "") + " · " + p.views + " view" + (p.views === 1 ? "" : "s") + (p.closes_on ? " · closes " + esc(dates(p.closes_on)) : "") + "</div></div>";
+  }).join("") + "</div>";
+}
+function starterDesc(o) {
+  var when = o.start ? dates(o.start, o.end) : "", where = o.remote ? "remotely" : (o.location ? "in " + o.location : "");
+  return "We're looking for a " + (o.title || "[role]") + " to join us" + (o.production ? " on " + o.production : "") + (where ? " " + where : "") + (when ? ", " + when : "") + ".\n\n" +
+    "What you'll be doing: [a line or two about the shoot and the role]\n\n" +
+    "Tell us a bit about you and share a link to your work when you apply. We'll be in touch if it's a fit.";
+}
+function postForm(p, roleId) {
+  p = p || {};
+  var r = roleId ? byId(S.roles, roleId) : null, j = r ? byId(S.jobs, r.job_id) : (p.job_id ? byId(S.jobs, p.job_id) : null);
+  var d = { title: p.title || (r ? r.title : ""), production: p.id ? p.production : (j ? j.title : ""), location: p.location || (j ? j.location : ""), start: p.start_date || (j ? j.start_date : ""), end: p.end_date || (j ? j.end_date : ""), rate: p.day_rate != null ? p.day_rate : (r && r.day_rate != null ? r.day_rate : ""), remote: !!p.remote };
+  var close = p.closes_on || (d.start ? ymd(new Date(Math.max(Date.now() + 864e5, new Date(d.start).getTime() - 3 * 864e5))) : ymd(new Date(Date.now() + 14 * 864e5)));
+  openDrawer(p.id ? "Edit job post" : "Post a job role", (r && !p.id ? '<p class="small muted" style="margin-top:0">For <b>' + esc(r.title) + "</b> on " + esc(j ? j.title : "") + ". Anyone who applies can go straight onto this role's list.</p>" : "") +
+    '<form id="pf" novalidate><div class="f"><label>Role<input name="title" list="rolelist" required maxlength="160" value="' + esc(d.title) + '" placeholder="e.g. Gaffer"></label><label>Production <span class="muted" style="font-weight:400">(optional)</span><input name="production" maxlength="160" value="' + esc(d.production) + '" placeholder="Leave blank to keep it private"></label>' +
+    '<label>Starts<input name="start" type="date" value="' + esc(d.start) + '"></label><label>Ends<input name="end" type="date" value="' + esc(d.end) + '"></label>' +
+    '<label>Location<input name="location" value="' + esc(d.location) + '" placeholder="e.g. Leeds"></label><label class="inline" style="margin-top:22px"><input type="checkbox" name="remote"' + (d.remote ? " checked" : "") + "> Remote</label>" +
+    '<label>Day rate<input name="rate" type="number" min="0" value="' + esc(d.rate) + '" placeholder="' + SYM[cur()] + '"></label><label>Rate note <span class="muted" style="font-weight:400">(optional)</span><input name="rate_note" maxlength="80" value="' + esc(p.rate_note || "") + '" placeholder="e.g. + kit hire, 10-hour day"></label>' +
+    '<label class="inline full"><input type="checkbox" name="show_rate"' + (p.id && !p.show_rate ? "" : " checked") + "> Show the rate on the post</label>" +
+    '<label class="full">Job description<textarea name="description" style="min-height:150px">' + esc(p.id ? p.description || "" : starterDesc(d)) + "</textarea></label>" +
+    '<label class="full">What they need <span class="muted" style="font-weight:400">(optional)</span><textarea name="requirements" placeholder="e.g. 3+ years on commercials, own lighting kit, full driving licence">' + esc(p.requirements || "") + "</textarea></label>" +
+    '<label>Applications close<input name="closes" type="date" value="' + esc(close) + '"></label></div>' + roleList() + '<p class="small muted">Your company name is shown on the post. Crew apply with their email, so you can reply to them directly.</p><p class="err"></p></form>',
+    (p.id ? '<button class="btn btn-ghost danger" data-act="del-post" data-id="' + esc(p.id) + '">Delete</button>' : "") + '<button class="btn btn-line" type="submit" form="pf" data-pub="0">Save draft</button><button class="btn" type="submit" form="pf" data-pub="1">' + (p.id && p.status === "open" ? "Save" : "Publish") + "</button>");
+  var pub = "1"; document.querySelectorAll('[form="pf"]').forEach(function (b) { b.addEventListener("click", function () { pub = b.getAttribute("data-pub"); }); });
+  $("#pf").addEventListener("submit", async function (e) {
+    e.preventDefault(); var el = e.target.elements, err = e.target.querySelector(".err");
+    if (!el.title.value.trim()) { err.textContent = "Add the role."; return; }
+    if (el.start.value && el.end.value && el.end.value < el.start.value) { err.textContent = "The end date is before the start date."; return; }
+    if (pub === "1" && !el.description.value.trim()) { err.textContent = "Add a short job description."; return; }
+    var data = { title: el.title.value.trim(), production: el.production.value.trim() || null, start_date: el.start.value || null, end_date: el.end.value || el.start.value || null, location: el.location.value.trim() || null, remote: el.remote.checked, day_rate: el.rate.value === "" ? null : Number(el.rate.value), rate_note: el.rate_note.value.trim() || null, show_rate: el.show_rate.checked, description: el.description.value.trim() || null, requirements: el.requirements.value.trim() || null, closes_on: el.closes.value || null, status: pub === "1" ? "open" : (p.status === "open" ? "open" : "draft") };
+    await run(async function () {
+      var row = p.id ? q(await sb.from("job_posts").update(data).eq("id", p.id).select().single()) : q(await sb.from("job_posts").insert(Object.assign({ company_id: S.cid, role_id: roleId || null, job_id: !roleId && j ? j.id : null }, data)).select().single());
+      await refresh();
+      if (row.status === "open") sharePost(byId(S.posts, row.id) || row, !p.id); else { closeDrawer(); toast("Draft saved"); }
+    }, document.querySelector('[form="pf"]')).catch(function () { });
+  });
+}
+function postCaption(p) {
+  var bits = [p.production, dates(p.start_date, p.end_date), p.remote ? "Remote" : p.location].filter(Boolean);
+  return "📣 Crew call: " + p.title + (bits.length ? "\n" + bits.join(" · ") : "") + (p.show_rate && p.day_rate != null ? "\n" + money(p.day_rate, cur()) + "/day" + (p.rate_note ? " " + p.rate_note : "") : "") +
+    "\n\n" + (p.description ? p.description.split("\n")[0] : "") + "\n\nApply here: " + postUrl(p) + "\n\n#crewcall #freelance #filmcrew #production" + (p.location && !p.remote ? " #" + p.location.replace(/[^A-Za-z]/g, "") : "");
+}
+function sharePost(p, fresh) {
+  var url = postUrl(p), cap = postCaption(p), short = "Crew call: " + p.title + " – " + S.company.name;
+  var u = encodeURIComponent(url), t = encodeURIComponent(short);
+  openDrawer(fresh ? "Your role is live" : "Share: " + p.title, '<p style="margin-top:0">Share it wherever your crew are. Applications land under <b>Jobs → Job posts</b>.</p><div class="note" style="word-break:break-all">' + esc(url) + '</div>' +
+    '<div class="share"><button class="btn btn-sm" data-act="copy" data-text="' + esc(url) + '">Copy link</button><a class="btn btn-sm btn-line" target="_blank" rel="noopener" href="https://www.linkedin.com/sharing/share-offsite/?url=' + u + '">LinkedIn</a><a class="btn btn-sm btn-line" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=' + u + '">Facebook</a><a class="btn btn-sm btn-line" target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?text=' + t + "&url=" + u + '">X</a><a class="btn btn-sm btn-line" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(short + " " + url) + '">WhatsApp</a><a class="btn btn-sm btn-ghost" target="_blank" rel="noopener" href="' + esc(url) + '">Preview</a></div>' +
+    '<div style="font-weight:700;margin:16px 0 6px">Instagram</div><p class="small muted" style="margin:0 0 8px">Download the image, post it with the caption, and put the link in your bio or story.</p><div class="toolbar" style="margin:0 0 8px"><button class="btn btn-sm" data-act="ig-image" data-id="' + esc(p.id) + '">Download image</button><button class="btn btn-sm btn-line" data-act="copy" data-text="' + esc(cap) + '">Copy caption</button></div><textarea readonly style="min-height:130px;font-size:13px" onclick="this.select()">' + esc(cap) + "</textarea>" +
+    '<div style="font-weight:700;margin:16px 0 6px">On your website</div><p class="small muted" style="margin:0 0 8px">Your jobs board lists every open role. Link to it from your site, or paste this button:</p><div class="toolbar" style="margin:0 0 8px"><button class="btn btn-sm btn-line" data-act="copy" data-text="' + esc(boardUrl()) + '">Copy jobs board link</button></div><textarea readonly style="font:12px monospace;min-height:70px" onclick="this.select()">&lt;a href="' + esc(boardUrl()) + '" style="display:inline-block;background:#1C3019;color:#fff;padding:12px 20px;border-radius:999px;font-weight:700;text-decoration:none"&gt;Work with us&lt;/a&gt;</textarea>',
+    '<button class="btn" data-close>Done</button>');
+}
+async function igImage(p) {
+  var W = 1080, H = 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H; var c = cv.getContext("2d");
+  try { await Promise.all(["900 120px 'Inter Tight'", "800 60px 'Inter Tight'", "600 40px Inter", "500 34px Inter"].map(function (f) { return document.fonts.load(f); })); } catch (e) { /* fallback fonts */ }
+  c.fillStyle = "#1C3019"; c.fillRect(0, 0, W, H);
+  c.fillStyle = "#2BFF9E"; c.beginPath(); c.arc(W - 120, 150, 260, 0, Math.PI * 2); c.globalAlpha = .12; c.fill(); c.globalAlpha = 1;
+  c.fillStyle = "#2BFF9E"; c.font = "800 44px 'Inter Tight', Inter, sans-serif"; c.fillText("CREW CALL", 90, 170);
+  c.fillStyle = "#fff"; c.font = "600 40px Inter, sans-serif"; c.fillText(S.company.name.slice(0, 40), 90, 235);
+  function wrap(text, font, max, y, lh, color, maxLines) { c.font = font; c.fillStyle = color; var words = String(text).split(/\s+/), line = "", lines = []; words.forEach(function (w) { var t = line ? line + " " + w : w; if (c.measureText(t).width > max && line) { lines.push(line); line = w; } else line = t; }); if (line) lines.push(line); lines = lines.slice(0, maxLines); lines.forEach(function (l, i) { c.fillText(l, 90, y + i * lh); }); return y + lines.length * lh; }
+  var y = wrap(p.title, "900 132px 'Inter Tight', Inter, sans-serif", W - 180, 470, 132, "#fff", 3);
+  y += 30;
+  var rows = [[p.production ? "Production" : "", p.production], ["When", dates(p.start_date, p.end_date)], ["Where", p.remote ? "Remote" : p.location], ["Rate", p.show_rate && p.day_rate != null ? money(p.day_rate, cur()) + "/day" + (p.rate_note ? " " + p.rate_note : "") : ""]].filter(function (x) { return x[1]; });
+  rows.forEach(function (rw) { c.fillStyle = "#2BFF9E"; c.font = "600 30px Inter, sans-serif"; c.fillText(rw[0].toUpperCase(), 90, y + 30); c.fillStyle = "#fff"; c.font = "500 44px Inter, sans-serif"; c.fillText(String(rw[1]).slice(0, 38), 90, y + 82); y += 120; });
+  c.fillStyle = "#2BFF9E"; var bx = 90, by = H - 210, bw = 420, bh = 96; c.beginPath(); if (c.roundRect) c.roundRect(bx, by, bw, bh, 48); else c.rect(bx, by, bw, bh); c.fill();
+  c.fillStyle = "#101010"; c.font = "800 42px 'Inter Tight', Inter, sans-serif"; c.fillText("Apply: link in bio", bx + 36, by + 62);
+  c.fillStyle = "rgba(255,255,255,.55)"; c.font = "600 28px Inter, sans-serif"; c.fillText(p.closes_on ? "Applications close " + dates(p.closes_on) : "", 90, H - 70);
+  var a = document.createElement("a"); a.download = "crew-call-" + p.title.toLowerCase().replace(/[^a-z0-9]+/g, "-") + ".png"; a.href = cv.toDataURL("image/png"); document.body.appendChild(a); a.click(); a.remove();
+  toast("Image downloaded");
+}
+// "Strongest first": a transparent match score from what the company asked for. No AI, no cost.
+var STOP = "a an and or the to of for in on at with your you our we us be is are will need needs needed own have has must should can able experience experienced plus etc e.g eg ideally please role job work working years year yrs least minimum good strong proven solid previous some".split(" ");
+function terms(text) {
+  var out = [];
+  String(text || "").toLowerCase().split(/[\n,;•·\/]|\band\b|\bor\b/).forEach(function (bit) {
+    var w = bit.replace(/[^a-z£ -]/g, " ").split(/\s+/).filter(function (x) { return x.length > 2 && STOP.indexOf(x) < 0; });
+    if (w.length && w.length <= 5) out.push(w.join(" "));
+  });
+  return out.filter(function (t, i) { return out.indexOf(t) === i; }).slice(0, 12);
+}
+function hasTerm(hay, t) { return t.split(" ").every(function (w) { var stem = w.length > 4 ? w.slice(0, -1) : w; return hay.indexOf(stem) > -1; }); }
+function scoreApp(x, p) {
+  var hay = [x.role, x.town, x.message, x.availability, x.cv_text].join(" ").toLowerCase(), sc = 0, why = [], warn = [];
+  var titleWords = terms(p.title).join(" ").split(" ").filter(Boolean);
+  if (titleWords.length && titleWords.every(function (w) { return hay.indexOf(w.length > 4 ? w.slice(0, -1) : w) > -1; })) { sc += 20; why.push("Does this role"); }
+  var req = terms(p.requirements), hit = req.filter(function (t) { return hasTerm(hay, t); });
+  if (req.length) { sc += Math.round(35 * hit.length / req.length); if (hit.length) why.push("Mentions " + hit.slice(0, 3).join(", ") + (hit.length > 3 ? " +" + (hit.length - 3) : "")); var miss = req.filter(function (t) { return hit.indexOf(t) < 0; }); if (miss.length && hit.length < req.length) warn.push("No mention of " + miss.slice(0, 2).join(", ")); }
+  if (!p.remote && p.location) { var loc = p.location.toLowerCase().split(/[ ,]+/)[0]; if ((x.town || "").toLowerCase().indexOf(loc) > -1) { sc += 10; why.push("Based in " + x.town); } else if (x.town) warn.push("Based in " + x.town); }
+  if (p.day_rate != null && x.day_rate != null) { if (+x.day_rate <= +p.day_rate) { sc += 10; why.push("Rate within yours"); } else { sc -= +x.day_rate > p.day_rate * 1.15 ? 8 : 2; warn.push("Asks " + money(x.day_rate, cur()) + " (you offered " + money(p.day_rate, cur()) + ")"); } }
+  var crew = S.crew.find(function (c) { return c.email === x.email; });
+  if (crew) { var nb = S.asks.filter(function (k) { return k.crew_id === crew.id && k.status === "confirmed"; }).length; if (nb) { sc += 15; why.push("Booked by you " + nb + " time" + (nb === 1 ? "" : "s")); } else why.push("Already on your crew list"); }
+  var yrs = (hay.match(/(\d{1,2})\+?\s*(?:years|yrs)/) || [])[1]; if (yrs && +yrs < 50) { sc += Math.min(10, +yrs); why.push(yrs + " years' experience"); }
+  if (x.portfolio_url) { sc += 8; why.push(/showreel|vimeo|youtu/i.test(x.portfolio_url) ? "Has a showreel" : "Has a portfolio"); }
+  if (x.cv_path) sc += 7; else warn.push("No CV");
+  if (/not available|unavailable|can't do|cannot do|except/i.test(x.availability || "")) { sc -= 5; warn.push("Availability: " + x.availability); }
+  return { score: Math.max(0, Math.min(100, sc)), why: why, warn: warn };
+}
+async function openCv(id) {
+  var x = byId(S.apps, id); if (!x || !x.cv_path) return;
+  var w = window.open("", "_blank");
+  var r = await sb.storage.from("cvs").createSignedUrl(x.cv_path, 600);
+  if (r.error || !r.data) { if (w) w.close(); toast("Couldn't open that CV", true); return; }
+  if (w) w.location = r.data.signedUrl; else location.href = r.data.signedUrl;
+}
+function openPost(p) {
+  var a = S.apps.filter(function (x) { return x.post_id === p.id; }), open = postOpen(p), role = p.role_id ? byId(S.roles, p.role_id) : null;
+  var S2 = {}; a.forEach(function (x) { S2[x.id] = scoreApp(x, p); });
+  if (V.appSort !== "newest") a = a.slice().sort(function (x, y) { return (y.status === "declined" ? -1 : S2[y.id].score) - (x.status === "declined" ? -1 : S2[x.id].score); });
+  openDrawer(p.title, '<p class="small muted" style="margin-top:-4px">' + pill(open ? "live" : p.status === "draft" ? "draft" : "done", open ? "Open" : p.status === "draft" ? "Draft" : "Closed") + " " + esc([p.production, dates(p.start_date, p.end_date), p.remote ? "Remote" : p.location].filter(Boolean).join(" · ")) + " · " + p.views + " views</p>" +
+    '<div class="toolbar" style="margin:0 0 12px">' + (p.status !== "draft" ? '<button class="btn btn-sm" data-act="share-post" data-id="' + esc(p.id) + '">Share</button>' : "") + '<button class="btn btn-sm btn-line" data-act="edit-post" data-id="' + esc(p.id) + '">Edit</button>' + (p.status === "open" ? '<button class="btn btn-sm btn-ghost" data-act="close-post" data-id="' + esc(p.id) + '">Close applications</button>' : p.status === "closed" ? '<button class="btn btn-sm btn-ghost" data-act="reopen-post" data-id="' + esc(p.id) + '">Reopen</button>' : "") + "</div>" +
+    '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><b class="grow">Applications (' + a.length + ")</b>" + (a.length > 1 ? '<div class="tabs" style="margin:0;border:0">' + [["best", "Strongest first"], ["newest", "Newest"]].map(function (t) { return '<button data-act="app-sort" data-s="' + t[0] + '" data-id="' + esc(p.id) + '" aria-selected="' + ((V.appSort || "best") === t[0]) + '">' + t[1] + "</button>"; }).join("") + "</div>" : "") + "</div>" +
+    (a.length && (V.appSort || "best") === "best" ? '<p class="small muted" style="margin:0 0 6px">Ranked by how well each person matches the role, what you asked for, your location and rate, and whether you\'ve booked them before. Always check their work yourself.</p>' : "") +
+    (a.length ? '<ul class="rows">' + a.map(function (x) { var m = S2[x.id];
+      var onCrew = S.crew.find(function (c) { return c.email === x.email; });
+      return '<li style="align-items:flex-start">' + av(x.name) + '<div class="grow"><div class="t">' + esc(x.name) + ' <span class="small muted" style="font-weight:400">' + esc([x.role, x.town].filter(Boolean).join(" · ")) + '</span></div><div class="small muted">' + esc([x.day_rate != null ? money(x.day_rate, cur()) + "/day" : "", x.availability, x.source ? "via " + x.source : "", ago(x.created_at)].filter(Boolean).join(" · ")) + "</div>" +
+        '<div class="match"><span class="mbar"><i style="width:' + m.score + '%"></i></span><b>' + m.score + '% match</b></div>' +
+        (m.why.length || m.warn.length ? '<div class="chips">' + m.why.map(function (w) { return '<span class="chip ok">' + esc(w) + "</span>"; }).join("") + m.warn.map(function (w) { return '<span class="chip warn">' + esc(w) + "</span>"; }).join("") + "</div>" : "") +
+        (x.message ? '<div class="note">' + esc(x.message) + "</div>" : "") +
+        '<div class="small" style="margin-top:4px">' + (x.cv_path ? '<button class="link" data-act="open-cv" data-id="' + esc(x.id) + '">📄 CV</button> · ' : "") + '<a class="link" href="mailto:' + esc(x.email) + '">' + esc(x.email) + "</a>" + (x.phone ? ' · <a class="link" href="tel:' + esc(x.phone) + '">' + esc(x.phone) + "</a>" : "") + (x.portfolio_url ? ' · <a class="link" target="_blank" rel="noopener nofollow" href="' + esc(/^https?:/i.test(x.portfolio_url) ? x.portfolio_url : "https://" + x.portfolio_url) + '">Portfolio</a>' : "") + "</div>" +
+        '<div class="toolbar" style="margin:8px 0 0">' + (x.status === "added" || onCrew ? '<span class="small muted">On your crew list' + (role && onCrew && S.asks.some(function (k) { return k.role_id === role.id && k.crew_id === onCrew.id; }) ? " and on the " + esc(role.title) + " list" : "") + "</span>" + (role && onCrew && !S.asks.some(function (k) { return k.role_id === role.id && k.crew_id === onCrew.id; }) ? '<button class="btn btn-sm" data-act="app-add" data-ask="1" data-id="' + esc(x.id) + '">Add to ' + esc(role.title) + " list</button>" : "") :
+          (role ? '<button class="btn btn-sm" data-act="app-add" data-ask="1" data-id="' + esc(x.id) + '">Add to crew and ask</button>' : "") + '<button class="btn btn-sm' + (role ? " btn-line" : "") + '" data-act="app-add" data-id="' + esc(x.id) + '">Add to crew</button>') +
+        (x.status === "new" ? '<button class="btn btn-sm btn-ghost" data-act="app-st" data-st="shortlisted" data-id="' + esc(x.id) + '">Shortlist</button>' : "") + (x.status !== "declined" && x.status !== "added" ? '<button class="btn btn-sm btn-ghost danger" data-act="app-st" data-st="declined" data-id="' + esc(x.id) + '">Not this time</button>' : "") + "</div></div>" + pill(APP_PILL[x.status], APP_ST[x.status]) + "</li>";
+    }).join("") + "</ul>" : '<p class="small muted">No applications yet. Share the post to get it in front of crew.</p>'),
+    '<button class="btn" data-close>Close</button>');
+}
+async function appAdd(x, ask) {
+  var p = byId(S.posts, x.post_id), role = p && p.role_id ? byId(S.roles, p.role_id) : null;
+  var c = S.crew.find(function (k) { return k.email === x.email; });
+  if (!c) c = q(await sb.from("crew").insert({ company_id: S.cid, name: x.name, email: x.email, phone: x.phone || null, role: x.role || (p ? p.title : null), town: x.town || null, day_rate: x.day_rate, notes: [x.portfolio_url ? "Portfolio: " + x.portfolio_url : "", x.message ? "Applied: " + x.message : ""].filter(Boolean).join("\n") || null }).select().single());
+  if (ask && role && !S.asks.some(function (k) { return k.role_id === role.id && k.crew_id === c.id; })) {
+    var max = S.asks.filter(function (k) { return k.role_id === role.id; }).reduce(function (m, k) { return Math.max(m, k.rank); }, 0);
+    q(await sb.from("asks").insert({ role_id: role.id, crew_id: c.id, rank: max + 1 }));
+  }
+  q(await sb.from("applications").update({ status: "added", crew_id: c.id }).eq("id", x.id));
+  await refresh(); openPost(byId(S.posts, x.post_id));
+  toast(ask && role ? x.name + " added to the " + role.title + " list" : x.name + " added to your crew");
+}
 
 /* ---------- clients: enquiries, clients, quotes, portal ---------- */
 var SOURCES = ["Instagram", "Facebook", "TikTok", "LinkedIn", "Google", "Word of mouth", "Returning client", "Recommended by crew", "Event or festival", "Other", "Not asked"];
@@ -827,6 +989,17 @@ document.addEventListener("click", async function (e) {
     if (a === "signout") { await sb.auth.signOut(); location.href = "/app.html"; }
     else if (a === "new-job") jobForm();
     else if (a === "edit-job") jobForm(byId(S.jobs, id));
+    else if (a === "new-post") postForm(null, b.getAttribute("data-role") || "");
+    else if (a === "open-post") openPost(byId(S.posts, id));
+    else if (a === "edit-post") { var ep = byId(S.posts, id); postForm(ep, ep.role_id || ""); }
+    else if (a === "share-post") sharePost(byId(S.posts, id));
+    else if (a === "ig-image") await igImage(byId(S.posts, id));
+    else if (a === "close-post" || a === "reopen-post") { await run(async function () { q(await sb.from("job_posts").update({ status: a === "close-post" ? "closed" : "open" }).eq("id", id)); await refresh(); openPost(byId(S.posts, id)); toast(a === "close-post" ? "Applications closed" : "Reopened"); }, b); }
+    else if (a === "del-post") { if (!confirm("Delete this post and its applications?")) return; await run(async function () { q(await sb.from("job_posts").delete().eq("id", id)); closeDrawer(); await refresh(); toast("Post deleted"); }, b); }
+    else if (a === "app-sort") { V.appSort = b.getAttribute("data-s"); openPost(byId(S.posts, id)); }
+    else if (a === "open-cv") await openCv(id);
+    else if (a === "app-add") { var ap = byId(S.apps, id); await run(function () { return appAdd(ap, b.getAttribute("data-ask") === "1"); }, b); }
+    else if (a === "app-st") { var st = b.getAttribute("data-st"), ax = byId(S.apps, id); await run(async function () { q(await sb.from("applications").update({ status: st }).eq("id", id)); await refresh(); openPost(byId(S.posts, ax.post_id)); }, b); }
     else if (a === "ctab") { V.ctab = b.getAttribute("data-t"); render(); }
     else if (a === "share-form") shareFormDrawer();
     else if (a === "copy") copyText(b.getAttribute("data-text"));
@@ -925,7 +1098,7 @@ function helpDraw() {
     });
     setTimeout(function () { var t = box.querySelector("textarea"); if (t) t.focus(); }, 50);
   } else {
-    var tips = { clients: ["enqform", "quotes", "portal"], today: ["glance", "maybe", "runout"], jobs: ["newjob", "order", "howasks"], job: ["order", "howasks", "maybe"], crew: ["import", "addcrew", "noemail"], team: ["team", "plans"], settings: ["settings", "plans", "privacy"] }[V.view] || ["start", "import", "howasks"];
+    var tips = { clients: ["enqform", "quotes", "portal"], today: ["glance", "maybe", "runout"], jobs: ["newjob", "posts", "applicants"], job: ["order", "posts", "maybe"], crew: ["import", "addcrew", "noemail"], team: ["team", "plans"], settings: ["settings", "plans", "privacy"] }[V.view] || ["start", "import", "howasks"];
     box.innerHTML = '<p class="small" style="font-weight:700;margin:0 0 6px">Popular on this page</p>' + tips.map(function (id) { return helpLink(ARTICLES.find(function (x) { return x.id === id; })); }).join("") +
       HELP_CATS.map(function (c) { return '<p class="small" style="font-weight:700;margin:16px 0 6px">' + esc(c) + "</p>" + ARTICLES.filter(function (a) { return a.cat === c; }).map(helpLink).join(""); }).join("");
   }
