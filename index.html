@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Holdsy · Book your crew without the chasing</title>
+<meta name="description" content="Holdsy asks your crew if they're free, chases the ones who go quiet, books the first yes and lets everyone else know. Built for production managers.">
+<meta property="og:title" content="Holdsy · Book your crew without the chasing">
+<meta property="og:description" content="Pick who to ask, in order. Holdsy does the asking, chasing and booking.">
+<meta property="og:url" content="https://holdsy.app/">
+<meta name="theme-color" content="#1C3019">
+<link rel="canonical" href="https://holdsy.app/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;800&family=Jost:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css">
+<style>
+body{background:var(--bg)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 22px}
+.nav{display:flex;align-items:center;gap:12px;padding:18px 0}.nav .brand{padding:0;color:var(--grn)}.nav .sp{flex:1}
+.hero{padding:56px 0 40px;display:grid;grid-template-columns:1.1fr 1fr;gap:40px;align-items:center}
+.hero h1{font-family:Jost,sans-serif;text-transform:uppercase;font-size:clamp(36px,6vw,64px);line-height:.95;margin:0 0 18px;color:var(--grn)}
+.hero h1 em{font-style:normal;color:var(--ora)}
+.hero p{font-size:19px;color:var(--mut);max-width:30em}
+.demo{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 20px 50px -30px rgba(28,48,25,.35)}
+.demo li{list-style:none;display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}.demo li:last-child{border:0}.demo ul{margin:0;padding:0}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:30px 0 50px}
+.steps div{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px}
+.steps b{font-family:Jost,sans-serif;text-transform:uppercase;font-size:19px;display:block;margin:6px 0;color:var(--grn)}
+.steps span.n{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--lil2);font-weight:800}
+.band{background:var(--grn);color:#fff;border-radius:22px;padding:34px;margin:0 0 50px;display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.band h2{font-family:Jost,sans-serif;text-transform:uppercase;margin:0 0 8px;font-size:28px}.band ul{margin:0;padding-left:18px;line-height:1.8}
+.cta{text-align:center;padding:10px 0 60px}.cta h2{font-family:Jost,sans-serif;text-transform:uppercase;font-size:34px;color:var(--grn);margin:0 0 10px}
+footer{border-top:1px solid var(--line);padding:22px 0;color:var(--mut);font-size:14px}
+@media(max-width:820px){.hero,.band{grid-template-columns:1fr}.steps{grid-template-columns:1fr}.hero{padding-top:24px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="nav"><div class="brand"><i></i>Holdsy</div><span class="sp"></span><a class="btn btn-ghost" href="/app.html">Sign in</a><a class="btn" href="/app.html#signup">Try it free</a></nav>
+
+  <section class="hero">
+    <div>
+      <h1>Book your crew.<br><em>Skip the chasing.</em></h1>
+      <p>Tell Holdsy who you want for each role, in order. It asks them, nudges anyone who's gone quiet, books the first yes and lets everyone else know they're free. You just answer the maybes.</p>
+      <p style="display:flex;gap:10px;flex-wrap:wrap;margin-top:22px"><a class="btn btn-ora" href="/app.html#signup">Start your 14 days free</a><a class="btn btn-line" href="#how">How it works</a></p>
+      <p class="small">No card needed. Your crew don't need an account to reply.</p>
+    </div>
+    <div class="demo" aria-hidden="true">
+      <div class="small muted" style="font-weight:800">GAFFER · Spring campaign, Leeds · 12–14 Mar</div>
+      <ul>
+        <li><span class="rank">1</span><span class="av">JH</span><span class="grow">Jess Hartley</span><span class="pill s-declined">Can't</span></li>
+        <li><span class="rank">2</span><span class="av">SO</span><span class="grow">Sam Okafor</span><span class="pill s-no_reply">No reply</span></li>
+        <li><span class="rank">3</span><span class="av">RB</span><span class="grow">Rachel Byrne</span><span class="pill s-confirmed">Booked</span></li>
+        <li><span class="rank">4</span><span class="av">DM</span><span class="grow">Dan Mills</span><span class="pill s-released">Released</span></li>
+      </ul>
+      <div class="note small" style="margin-top:10px">Rachel said yes at 7:42am. Dan's been told he's free. You didn't send a single message.</div>
+    </div>
+  </section>
+
+  <section id="how" class="steps">
+    <div><span class="n">1</span><b>Add your crew</b>Paste in your spreadsheet or add people one by one. It's your list, kept private to your team.</div>
+    <div><span class="n">2</span><b>Pick who to ask</b>For each role, line people up in the order you'd ring them. Set how long before a chase, and before moving on.</div>
+    <div><span class="n">3</span><b>Holdsy does the rest</b>Crew get an email with yes, maybe or no buttons. Holdsy works down the list until every role's full.</div>
+  </section>
+
+  <section class="band">
+    <div><h2>Made for production people</h2><p style="opacity:.85">Built by people who've spent too many evenings texting "are you free on the 12th?" Holdsy is the bit of your job that should've been automatic all along.</p></div>
+    <ul>
+      <li>Ranked lists per role, more than one position per role</li>
+      <li>Automatic chasers and time-outs that you set</li>
+      <li>Maybes and rate counter-offers come to you to approve</li>
+      <li>Everyone else released the moment a role's full</li>
+      <li>Your whole team on one crew list</li>
+    </ul>
+  </section>
+
+  <section class="cta"><h2>Get your next shoot crewed</h2><p class="muted">14 days free with everything switched on.</p><a class="btn btn-ora" href="/app.html#signup">Try Holdsy free</a></section>
+
+  <footer>© <span id="y"></span> Holdsy · <a class="link" href="mailto:hello@holdsy.app">hello@holdsy.app</a></footer>
+</div>
+<script>document.getElementById("y").textContent = new Date().getFullYear();</script>
+</body>
+</html>

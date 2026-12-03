@@ -1,0 +1,493 @@
+// Holdsy app: sign in, your company, crew list, jobs, and the booking engine that asks crew for you.
+// All data access goes through Supabase with row-level security; the engine runs on the server every minute.
+import { sb, esc, money, dates, first, initials, ago, friendly } from "/js/sb.js";
+
+var S = { user: null, member: null, companies: [], cid: "", company: null, crew: [], jobs: [], roles: [], asks: [], activity: [], members: [], invites: [] };
+var V = { view: "today", id: "", crewQ: "", jobsF: "active" };
+var app = document.getElementById("app");
+var ICON = {
+  today: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg>',
+  jobs: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M8 6V4h8v2"/></svg>',
+  crew: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 010 7M21.5 20c-.4-2.4-1.7-4-3.5-4.9"/></svg>',
+  team: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M19 8v6M16 11h6"/></svg>',
+  settings: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>'
+};
+var NAV = [["today", "Today"], ["jobs", "Jobs"], ["crew", "Crew"], ["team", "Team"], ["settings", "Settings"]];
+var ASK_LABEL = { queued: "Waiting", asked: "Asked", maybe: "Maybe", confirmed: "Booked", declined: "Can't", no_reply: "No reply", released: "Released", cancelled: "Removed" };
+var JOB_LABEL = { draft: "Draft", live: "Asking", done: "Done", cancelled: "Cancelled" };
+
+/* ---------- helpers ---------- */
+function $(s) { return document.querySelector(s); }
+function byId(a, id) { return a.find(function (x) { return x.id === id; }); }
+function cur() { return (S.company && S.company.currency) || "GBP"; }
+function isOwner() { return S.member && S.member.role === "owner"; }
+function pill(cls, txt) { return '<span class="pill s-' + esc(cls) + '">' + esc(txt) + "</span>"; }
+function av(n) { return '<span class="av">' + esc(initials(n)) + "</span>"; }
+var toastT;
+function toast(msg, bad) { var t = $("#toast"); t.textContent = msg; t.className = "on" + (bad ? " bad" : ""); clearTimeout(toastT); toastT = setTimeout(function () { t.className = ""; }, 3400); }
+function openDrawer(title, body, foot) {
+  $("#dtitle").textContent = title; $("#dbody").innerHTML = body; $("#dfoot").innerHTML = foot || "";
+  $("#scrim").classList.add("on"); $("#drawer").classList.add("on");
+  var f = $("#dbody input, #dbody select, #dbody textarea"); if (f && window.innerWidth > 820) setTimeout(function () { f.focus(); }, 60);
+}
+function closeDrawer() { $("#scrim").classList.remove("on"); $("#drawer").classList.remove("on"); }
+async function run(fn, btn) {
+  if (btn) btn.disabled = true;
+  try { return await fn(); }
+  catch (e) { var m = friendly(e); var err = $("#drawer.on .err"); if (err) err.textContent = m; else toast(m, true); throw e; }
+  finally { if (btn) btn.disabled = false; }
+}
+function q(r) { if (r.error) throw r.error; return r.data; }
+
+/* ---------- data ---------- */
+async function loadAll() {
+  if (!S.cid) return;
+  var res = await Promise.all([
+    sb.from("companies").select("*").eq("id", S.cid).single(),
+    sb.from("crew").select("*").eq("company_id", S.cid).order("name"),
+    sb.from("jobs").select("*").eq("company_id", S.cid).order("start_date", { ascending: true, nullsFirst: false }),
+    sb.from("job_roles").select("*").eq("company_id", S.cid).order("created_at"),
+    sb.from("asks").select("*").eq("company_id", S.cid).order("rank").order("created_at"),
+    sb.from("activity").select("*").eq("company_id", S.cid).order("created_at", { ascending: false }).limit(80),
+    sb.from("company_members").select("*").eq("company_id", S.cid).order("created_at")
+  ]);
+  S.company = q(res[0]); S.crew = q(res[1]); S.jobs = q(res[2]); S.roles = q(res[3]); S.asks = q(res[4]); S.activity = q(res[5]); S.members = q(res[6]);
+  S.member = S.members.find(function (m) { return m.user_id === S.user.id; }) || null;
+  S.invites = isOwner() ? q(await sb.from("invites").select("*").eq("company_id", S.cid).is("accepted_at", null).order("created_at", { ascending: false })) : [];
+}
+async function loadCompanies() {
+  var rows = q(await sb.from("company_members").select("company_id, role, companies(id, name)").eq("user_id", S.user.id));
+  S.companies = rows.map(function (r) { return { id: r.company_id, role: r.role, name: (r.companies || {}).name || "Company" }; });
+  var saved = ""; try { saved = localStorage.getItem("holdsy-company") || ""; } catch (e) { /* storage off */ }
+  S.cid = (S.companies.find(function (c) { return c.id === saved; }) || S.companies[0] || {}).id || "";
+}
+function needsYou() { return S.asks.filter(function (a) { return a.status === "maybe"; }); }
+function emptyRoles() {
+  return S.roles.filter(function (r) {
+    var j = byId(S.jobs, r.job_id); if (!j || j.status !== "live" || r.status === "filled") return false;
+    return !S.asks.some(function (a) { return a.role_id === r.id && ["queued", "asked", "maybe"].indexOf(a.status) > -1; });
+  });
+}
+function roleStats(r) {
+  var as = S.asks.filter(function (a) { return a.role_id === r.id; });
+  return { booked: as.filter(function (a) { return a.status === "confirmed"; }).length, asked: as.filter(function (a) { return a.status === "asked"; }).length, maybe: as.filter(function (a) { return a.status === "maybe"; }).length, queued: as.filter(function (a) { return a.status === "queued"; }).length, total: as.length };
+}
+function jobStats(j) {
+  var rs = S.roles.filter(function (r) { return r.job_id === j.id; });
+  var need = rs.reduce(function (n, r) { return n + r.positions; }, 0);
+  var booked = rs.reduce(function (n, r) { return n + Math.min(r.positions, roleStats(r).booked); }, 0);
+  return { roles: rs.length, need: need, booked: booked, pct: need ? Math.round(booked / need * 100) : 0 };
+}
+
+/* ---------- auth ---------- */
+function authView(mode, msg) {
+  mode = mode || "in";
+  var inv = !!pendingInvite();
+  app.innerHTML = '<div class="auth"><div class="box"><div class="brand"><i></i>Holdsy</div>' +
+    (inv ? '<p class="muted" style="margin-top:0">You\'ve been invited to a team on Holdsy. Sign in or create an account <b>with the email the invite went to</b>.</p>' : "") +
+    '<div class="tabs" role="tablist"><button data-auth="in" aria-selected="' + (mode === "in") + '">Sign in</button><button data-auth="up" aria-selected="' + (mode === "up") + '">Create account</button></div>' +
+    (mode === "reset" ? '<form id="af"><p class="muted" style="margin-top:0">We\'ll email you a link to set a new password.</p><label>Email<input name="email" type="email" required autocomplete="email"></label><p class="err"></p><button class="btn" style="width:100%">Send reset link</button><p class="small" style="text-align:center"><button type="button" class="link" data-auth="in">Back to sign in</button></p></form>'
+      : '<form id="af">' + (mode === "up" ? '<label>Your name<input name="name" required autocomplete="name"></label>' : "") +
+      '<label>Email<input name="email" type="email" required autocomplete="email"></label><label>Password<input name="password" type="password" required minlength="8" autocomplete="' + (mode === "up" ? "new-password" : "current-password") + '"></label>' +
+      '<p class="err">' + esc(msg || "") + '</p><button class="btn" style="width:100%">' + (mode === "up" ? "Create account" : "Sign in") + "</button>" +
+      (mode === "in" ? '<p class="small" style="text-align:center"><button type="button" class="link" data-auth="reset">Forgotten your password?</button></p>' : '<p class="small muted" style="text-align:center">14 days free, every tool switched on. No card needed.</p>') + "</form>") +
+    "</div></div>";
+  var f = $("#af");
+  f.addEventListener("submit", async function (e) {
+    e.preventDefault(); var el = f.elements, err = f.querySelector(".err"), b = f.querySelector(".btn"); err.textContent = ""; b.disabled = true;
+    try {
+      var redirect = location.origin + "/app.html" + location.hash;
+      if (mode === "reset") { q(await sb.auth.resetPasswordForEmail(el.email.value.trim(), { redirectTo: location.origin + "/app.html#reset" })); f.innerHTML = '<p>Check your inbox for a link to set a new password.</p>'; return; }
+      if (mode === "up") {
+        var r = await sb.auth.signUp({ email: el.email.value.trim(), password: el.password.value, options: { data: { name: el.name.value.trim() }, emailRedirectTo: redirect } });
+        q(r); if (!r.data.session) { f.innerHTML = "<p><b>Check your inbox.</b> We've sent a link to " + esc(el.email.value.trim()) + " to confirm your email. Open it on this device to carry on.</p>"; return; }
+      } else q(await sb.auth.signInWithPassword({ email: el.email.value.trim(), password: el.password.value }));
+      await boot();
+    } catch (x) { err.textContent = friendly(x); b.disabled = false; }
+  });
+}
+function resetView() {
+  app.innerHTML = '<div class="auth"><div class="box"><div class="brand"><i></i>Holdsy</div><form id="rf"><label>New password<input name="p" type="password" minlength="8" required autocomplete="new-password"></label><p class="err"></p><button class="btn" style="width:100%">Save password</button></form></div></div>';
+  $("#rf").addEventListener("submit", async function (e) { e.preventDefault(); try { q(await sb.auth.updateUser({ password: e.target.elements.p.value })); history.replaceState(null, "", "/app.html"); boot(); } catch (x) { e.target.querySelector(".err").textContent = friendly(x); } });
+}
+
+/* ---------- onboarding ---------- */
+function onboardView() {
+  var nm = (S.user.user_metadata && S.user.user_metadata.name) || "";
+  app.innerHTML = '<div class="auth"><div class="box"><div class="brand"><i></i>Holdsy</div><h2 class="d up" style="font-size:22px;margin-bottom:6px">Set up your company</h2><p class="muted" style="margin-top:0">This is the name crew see when Holdsy asks them if they\'re free.</p>' +
+    '<form id="of"><label>Company name<input name="name" required maxlength="120" placeholder="e.g. Northern Lights Productions"></label><label>Your name<input name="me" required value="' + esc(nm) + '"></label>' +
+    '<label>Currency<select name="cur"><option value="GBP">£ GBP</option><option value="EUR">€ EUR</option><option value="USD">$ USD</option></select></label><p class="err"></p><button class="btn" style="width:100%">Start my free trial</button></form>' +
+    '<p class="small muted" style="text-align:center;margin-top:14px">Been invited to a team? Use the link in your invite email.<br><button class="link" data-act="signout">Sign out</button></p></div></div>';
+  $("#of").addEventListener("submit", async function (e) {
+    e.preventDefault(); var el = e.target.elements, b = e.target.querySelector(".btn"); b.disabled = true;
+    try {
+      var tz = "Europe/London"; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || tz; } catch (x) { /* default */ }
+      var cid = q(await sb.rpc("create_company", { p_name: el.name.value.trim(), p_my_name: el.me.value.trim(), p_currency: el.cur.value, p_timezone: tz }));
+      try { localStorage.setItem("holdsy-company", cid); } catch (x) { /* storage off */ }
+      await boot();
+    } catch (x) { e.target.querySelector(".err").textContent = friendly(x); b.disabled = false; }
+  });
+}
+function pendingInvite() {
+  var m = location.hash.match(/invite=([0-9a-f-]{36})/i);
+  if (m) { try { localStorage.setItem("holdsy-invite", m[1]); } catch (e) { /* storage off */ } return m[1]; }
+  try { return localStorage.getItem("holdsy-invite") || ""; } catch (e) { return ""; }
+}
+async function handleInvite() {
+  var tok = pendingInvite(); if (!tok) return;
+  try { localStorage.removeItem("holdsy-invite"); } catch (e) { /* storage off */ }
+  if (location.hash.indexOf("invite=") > -1) history.replaceState(null, "", "/app.html");
+  var m = [0, tok];
+  try {
+    var nm = (S.user.user_metadata && S.user.user_metadata.name) || "";
+    var cid = q(await sb.rpc("accept_invite", { p_token: m[1], p_my_name: nm }));
+    try { localStorage.setItem("holdsy-company", cid); } catch (x) { /* storage off */ }
+    S.inviteMsg = "You've joined the team.";
+  } catch (x) { S.inviteMsg = friendly(x); S.inviteBad = true; }
+}
+
+/* ---------- shell ---------- */
+function shell() {
+  var n = needsYou().length + emptyRoles().length;
+  var nav = NAV.map(function (x) { return '<button data-go="' + x[0] + '" aria-current="' + (V.view === x[0] || (x[0] === "jobs" && V.view === "job")) + '">' + ICON[x[0]] + esc(x[1]) + (x[0] === "today" && n ? '<span class="count">' + n + "</span>" : "") + "</button>"; }).join("");
+  app.innerHTML = '<div class="shell"><aside class="side"><div class="brand"><i></i>Holdsy</div>' +
+    (S.companies.length > 1 ? '<select id="cosel">' + S.companies.map(function (c) { return '<option value="' + esc(c.id) + '"' + (c.id === S.cid ? " selected" : "") + ">" + esc(c.name) + "</option>"; }).join("") + "</select>" : "") +
+    nav + '<span class="sp"></span><div class="who">' + esc((S.member && S.member.name) || S.user.email) + "<br>" + esc(S.company ? S.company.name : "") + '</div><button data-act="signout">Sign out</button></aside>' +
+    '<main><div class="top"><h1 id="title"></h1><span class="sp"></span><div id="topacts" class="toolbar" style="margin:0"></div></div><div id="page"></div></main></div>' +
+    '<nav class="bnav">' + nav + "</nav>";
+  var cs = $("#cosel"); if (cs) cs.addEventListener("change", function () { S.cid = cs.value; try { localStorage.setItem("holdsy-company", S.cid); } catch (e) { /* storage off */ } refresh(true); });
+}
+function render() {
+  shell();
+  var page = $("#page"), title = $("#title"), acts = $("#topacts");
+  var views = { today: viewToday, jobs: viewJobs, job: viewJob, crew: viewCrew, team: viewTeam, settings: viewSettings };
+  (views[V.view] || viewToday)(page, title, acts);
+  if (S.inviteMsg) { toast(S.inviteMsg, S.inviteBad); S.inviteMsg = ""; S.inviteBad = false; }
+}
+function go(h) { location.hash = h; }
+function route() {
+  var h = location.hash.replace(/^#/, ""); var p = h.split("/");
+  if (p[0] === "job" && p[1]) { V.view = "job"; V.id = p[1]; } else if (["today", "jobs", "crew", "team", "settings"].indexOf(p[0]) > -1) { V.view = p[0]; V.id = ""; } else { V.view = "today"; V.id = ""; }
+  if (S.company) render();
+}
+
+/* ---------- today ---------- */
+function trialLine() {
+  var c = S.company; if (!c || c.plan !== "trial") return "";
+  var d = Math.ceil((new Date(c.trial_ends_at) - Date.now()) / 864e5);
+  return d > 0 ? '<span class="pill s-maybe">Free trial · ' + d + " day" + (d === 1 ? "" : "s") + " left</span>" : '<span class="pill s-declined">Trial ended</span>';
+}
+function viewToday(page, title, acts) {
+  title.textContent = "Today";
+  acts.innerHTML = trialLine() + '<button class="btn" data-act="new-job">+ New job</button>';
+  var live = S.jobs.filter(function (j) { return j.status === "live"; });
+  var mb = needsYou(), em = emptyRoles();
+  var fresh = !S.crew.length && !S.jobs.length;
+  var booked = S.asks.filter(function (a) { return a.status === "confirmed" && (byId(S.jobs, a.job_id) || {}).status === "live"; }).length;
+  var waiting = S.asks.filter(function (a) { return a.status === "asked"; }).length;
+  page.innerHTML = (fresh ? '<section class="card"><div class="card-b"><h2 class="d up" style="font-size:20px;margin-bottom:6px">Welcome to Holdsy</h2><p class="muted" style="margin-top:0">Three steps and Holdsy starts asking crew for you, chasing them and booking the first yes.</p><div class="toolbar" style="margin:0"><button class="btn" data-act="add-crew">1. Add your crew</button><button class="btn btn-line" data-act="new-job">2. Add a job</button><button class="btn btn-line" data-go="jobs">3. Pick who to ask</button></div></div></section>' : "") +
+    '<div class="stats"><div class="stat hl"><b>' + (mb.length + em.length) + '</b><span>Need you</span></div><div class="stat"><b>' + live.length + '</b><span>Jobs asking</span></div><div class="stat"><b>' + waiting + '</b><span>Waiting on replies</span></div><div class="stat"><b>' + booked + "</b><span>Booked on live jobs</span></div></div>" +
+    '<div class="cols"><div>' +
+    '<section class="card"><div class="card-h"><h2>Needs you</h2></div><div class="card-b">' +
+    (mb.length || em.length ? '<ul class="rows">' + mb.map(maybeRow).join("") + em.map(function (r) { var j = byId(S.jobs, r.job_id) || {}; return '<li>' + '<span class="av" style="background:#FFF1D6">!</span><div class="grow"><div class="t">' + esc(r.title) + " list has run out</div><div class=\"small muted\">" + esc(j.title) + '</div></div><button class="btn btn-sm" data-go="job/' + esc(j.id) + '">Add crew</button></li>'; }).join("") + "</ul>"
+      : '<div class="empty"><div class="big">✓</div>Nothing waiting on you. Holdsy is doing the asking.</div>') + "</div></section>" +
+    '<section class="card"><div class="card-h"><h2>Jobs asking now</h2></div><div class="card-b">' +
+    (live.length ? '<ul class="rows">' + live.map(function (j) { var st = jobStats(j); return '<li style="cursor:pointer" data-go="job/' + esc(j.id) + '"><div class="grow"><div class="t">' + esc(j.title) + '</div><div class="small muted">' + esc(dates(j.start_date, j.end_date)) + (j.location ? " · " + esc(j.location) : "") + '</div><div class="bar" style="margin-top:6px"><i style="width:' + st.pct + '%"></i></div></div><span class="small muted">' + st.booked + "/" + st.need + " booked</span></li>"; }).join("") + "</ul>"
+      : '<div class="empty">No jobs asking crew right now. <button class="link" data-act="new-job">Add a job</button></div>') + "</div></section></div>" +
+    '<section class="card"><div class="card-h"><h2>What Holdsy\'s done</h2></div><div class="card-b">' + activityHTML(S.activity.slice(0, 25)) + "</div></section></div>";
+}
+function maybeRow(a) {
+  var c = byId(S.crew, a.crew_id) || {}, r = byId(S.roles, a.role_id) || {}, j = byId(S.jobs, a.job_id) || {};
+  return "<li style=\"align-items:flex-start\">" + av(c.name) + '<div class="grow"><div class="t">' + esc(c.name) + ' said maybe</div><div class="small muted">' + esc(r.title) + " · " + esc(j.title) + (a.counter_rate != null ? " · asked for <b>" + esc(money(a.counter_rate, cur())) + "/day</b> (you offered " + esc(money(r.day_rate, cur()) || "no rate") + ")" : "") + "</div>" + (a.reply_note ? '<div class="note">“' + esc(a.reply_note) + '”</div>' : "") +
+    '<div class="toolbar" style="margin:8px 0 0"><button class="btn btn-sm" data-act="decide" data-id="' + esc(a.id) + '" data-ok="1">Book them' + (a.counter_rate != null ? " at " + esc(money(a.counter_rate, cur())) : "") + '</button><button class="btn btn-sm btn-line" data-act="decide" data-id="' + esc(a.id) + '" data-ok="0">Pass</button></div></div></li>';
+}
+function activityHTML(list) {
+  if (!list.length) return '<div class="empty">Nothing yet. Everything Holdsy does shows up here.</div>';
+  return '<ul class="rows">' + list.map(function (x) { return '<li style="padding:8px 0"><div class="grow small">' + esc(x.message) + '</div><span class="small muted" style="white-space:nowrap">' + esc(ago(x.created_at)) + "</span></li>"; }).join("") + "</ul>";
+}
+
+/* ---------- jobs ---------- */
+function viewJobs(page, title, acts) {
+  title.textContent = "Jobs";
+  acts.innerHTML = '<button class="btn" data-act="new-job">+ New job</button>';
+  var F = { active: ["draft", "live"], done: ["done"], all: ["draft", "live", "done", "cancelled"] };
+  var js = S.jobs.filter(function (j) { return F[V.jobsF].indexOf(j.status) > -1; });
+  page.innerHTML = '<div class="toolbar"><div class="tabs" style="margin:0;border:0">' + [["active", "Active"], ["done", "Done"], ["all", "All"]].map(function (f) { return '<button data-act="jobs-f" data-f="' + f[0] + '" aria-selected="' + (V.jobsF === f[0]) + '">' + f[1] + "</button>"; }).join("") + "</div></div>" +
+    (js.length ? '<div class="jobs">' + js.map(function (j) { var st = jobStats(j); return '<div class="job" data-go="job/' + esc(j.id) + '"><div style="display:flex;gap:8px;align-items:center"><h3 class="d up grow">' + esc(j.title) + "</h3>" + pill(j.status, JOB_LABEL[j.status]) + '</div><div class="small muted">' + esc(dates(j.start_date, j.end_date)) + (j.location ? " · " + esc(j.location) : "") + '</div><div class="bar"><i style="width:' + st.pct + '%"></i></div><div class="small">' + st.booked + " of " + st.need + " booked · " + st.roles + " role" + (st.roles === 1 ? "" : "s") + "</div></div>"; }).join("") + "</div>"
+      : '<div class="card empty"><div class="big">🎬</div><p>' + (S.jobs.length ? "Nothing here." : "No jobs yet. Add your next shoot, pick the roles and who to ask, and Holdsy does the asking.") + '</p><button class="btn" data-act="new-job">+ New job</button></div>');
+}
+function jobForm(j) {
+  j = j || {};
+  var rs = j.id ? S.roles.filter(function (r) { return r.job_id === j.id; }) : [];
+  openDrawer(j.id ? "Edit job" : "New job",
+    '<form id="jf" novalidate><div class="f"><label class="full">Job name<input name="title" required maxlength="160" value="' + esc(j.title) + '" placeholder="e.g. Spring campaign, Leeds"></label>' +
+    '<label>Starts<input name="start" type="date" value="' + esc(j.start_date) + '"></label><label>Ends<input name="end" type="date" value="' + esc(j.end_date) + '"></label>' +
+    '<label class="full">Location<input name="location" value="' + esc(j.location) + '" placeholder="e.g. Leeds"></label>' +
+    '<label class="full">Notes for crew<textarea name="notes" placeholder="Call time, parking, kit, anything crew should know before saying yes">' + esc(j.notes) + "</textarea></label></div>" +
+    (j.id ? "" : '<div style="margin:4px 0 8px;font-weight:800">Roles you need</div><div id="jroles"></div><button type="button" class="btn btn-sm btn-line" id="jaddrole">+ Add a role</button><p class="small muted">You\'ll choose who to ask for each role next.</p>') +
+    '<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:800">How Holdsy asks</summary><div class="f" style="margin-top:10px"><label>Chase after (hours)<input name="chase" type="number" min="1" max="168" value="' + esc(j.chase_after_hours || 24) + '"></label><label>Move on after (hours)<input name="giveup" type="number" min="2" max="336" value="' + esc(j.give_up_after_hours || 48) + '"></label>' +
+    '<label class="inline full"><input type="checkbox" name="auto"' + (j.auto_next === false ? "" : " checked") + "> Ask the next person automatically when someone says no or doesn't reply</label>" +
+    '<label class="inline full"><input type="checkbox" name="release"' + (j.release_when_full === false ? "" : " checked") + "> When a role is full, let everyone else know they're free</label></div></details><p class=\"err\"></p></form>",
+    (j.id ? '<button class="btn btn-ghost danger" data-act="del-job" data-id="' + esc(j.id) + '">Delete</button>' : "") + '<button class="btn btn-line" data-close>Cancel</button><button class="btn" type="submit" form="jf">' + (j.id ? "Save" : "Create job") + "</button>");
+  var roles = [{ title: "", positions: 1, day_rate: "" }];
+  function drawRoles() {
+    var box = $("#jroles"); if (!box) return;
+    box.innerHTML = roles.map(function (r, i) { return '<div class="f" style="grid-template-columns:2fr 1fr 1fr auto;align-items:end"><label>Role<input data-ri="' + i + '" data-k="title" list="rolelist" value="' + esc(r.title) + '" placeholder="e.g. Gaffer"></label><label>How many<input data-ri="' + i + '" data-k="positions" type="number" min="1" max="50" value="' + esc(r.positions) + '"></label><label>Day rate<input data-ri="' + i + '" data-k="day_rate" type="number" min="0" step="1" value="' + esc(r.day_rate) + '"></label><button type="button" class="btn btn-ghost btn-sm" data-rdel="' + i + '" style="margin-bottom:12px" aria-label="Remove">✕</button></div>'; }).join("") + roleList();
+  }
+  drawRoles();
+  var jr = $("#jroles");
+  if (jr) {
+    jr.addEventListener("input", function (e) { var t = e.target; if (t.dataset.ri != null) roles[+t.dataset.ri][t.dataset.k] = t.value; });
+    jr.addEventListener("click", function (e) { var b = e.target.closest("[data-rdel]"); if (b) { roles.splice(+b.dataset.rdel, 1); drawRoles(); } });
+    $("#jaddrole").addEventListener("click", function () { roles.push({ title: "", positions: 1, day_rate: "" }); drawRoles(); });
+  }
+  $("#jf").addEventListener("submit", async function (e) {
+    e.preventDefault(); var el = e.target.elements, err = e.target.querySelector(".err"); err.textContent = "";
+    if (!el.title.value.trim()) { err.textContent = "Give the job a name."; return; }
+    if (el.start.value && el.end.value && el.end.value < el.start.value) { err.textContent = "The end date is before the start date."; return; }
+    var data = { title: el.title.value.trim(), start_date: el.start.value || null, end_date: el.end.value || el.start.value || null, location: el.location.value.trim() || null, notes: el.notes.value.trim() || null, chase_after_hours: Math.min(168, Math.max(1, +el.chase.value || 24)), give_up_after_hours: Math.min(336, Math.max(2, +el.giveup.value || 48)), auto_next: el.auto.checked, release_when_full: el.release.checked };
+    if (data.give_up_after_hours <= data.chase_after_hours) { err.textContent = "\"Move on after\" needs to be longer than \"Chase after\"."; return; }
+    await run(async function () {
+      if (j.id) { q(await sb.from("jobs").update(data).eq("id", j.id)); toast("Job saved"); closeDrawer(); await refresh(); return; }
+      var nj = q(await sb.from("jobs").insert(Object.assign({ company_id: S.cid }, data)).select().single());
+      var rr = roles.filter(function (r) { return String(r.title).trim(); }).map(function (r) { return { job_id: nj.id, title: String(r.title).trim(), positions: Math.max(1, Math.min(50, +r.positions || 1)), day_rate: r.day_rate === "" ? null : Number(r.day_rate) }; });
+      if (rr.length) q(await sb.from("job_roles").insert(rr));
+      closeDrawer(); await refresh(); go("job/" + nj.id); toast("Job created. Now pick who to ask for each role.");
+    }, e.target.querySelector("[type=submit]") || document.querySelector('[form="jf"]')).catch(function () { });
+  });
+}
+var ROLES = ["Producer", "Production Manager", "Production Coordinator", "Director", "1st AD", "2nd AD", "DoP", "Camera Operator", "1st AC", "2nd AC", "DIT", "Gaffer", "Best Boy", "Spark", "Grip", "Sound Recordist", "Boom Op", "Art Director", "Props", "Hair & Make-up", "Stylist", "Wardrobe", "Runner", "Driver", "Editor", "Colourist", "Photographer", "Drone Operator", "Steadicam Operator", "Location Manager"];
+function roleList() { return '<datalist id="rolelist">' + ROLES.map(function (r) { return "<option>" + esc(r) + "</option>"; }).join("") + "</datalist>"; }
+
+/* ---------- one job ---------- */
+function viewJob(page, title, acts) {
+  var j = byId(S.jobs, V.id);
+  if (!j) { title.textContent = "Job"; page.innerHTML = '<div class="card empty">That job isn\'t here. <button class="link" data-go="jobs">Back to jobs</button></div>'; return; }
+  title.innerHTML = esc(j.title) + " " + pill(j.status, JOB_LABEL[j.status]);
+  var rs = S.roles.filter(function (r) { return r.job_id === j.id; });
+  var hasAsks = S.asks.some(function (a) { return a.job_id === j.id; });
+  acts.innerHTML = '<button class="btn btn-line" data-act="edit-job" data-id="' + esc(j.id) + '">Edit</button>' +
+    (j.status === "draft" ? '<button class="btn btn-ora" data-act="start-job" data-id="' + esc(j.id) + '"' + (hasAsks ? "" : " disabled title=\"Add crew to a role first\"") + ">Start asking crew</button>" : "") +
+    (j.status === "live" ? '<button class="btn btn-line" data-act="pause-job" data-id="' + esc(j.id) + '">Pause</button>' : "") +
+    (j.status === "done" || j.status === "cancelled" ? '<button class="btn btn-line" data-act="reopen-job" data-id="' + esc(j.id) + '">Reopen</button>' : "");
+  var jact = S.activity.filter(function (x) { return x.job_id === j.id; });
+  page.innerHTML = '<p class="muted" style="margin-top:-8px">' + esc(dates(j.start_date, j.end_date)) + (j.location ? " · " + esc(j.location) : "") + " · chases after " + j.chase_after_hours + "h, moves on after " + j.give_up_after_hours + "h" + (j.auto_next ? "" : " · asks one at a time only when you say") + "</p>" +
+    (j.status === "draft" ? '<div class="card" style="background:var(--lil3);border-color:var(--lil2)"><div class="card-b"><b>Next:</b> add people to each role in the order you\'d like them asked, then press <b>Start asking crew</b>. Holdsy emails the first person, chases, and moves down the list until each role is full.</div></div>' : "") +
+    '<div class="cols"><div>' + (rs.length ? rs.map(function (r) { return roleCard(j, r); }).join("") : '<div class="card empty">No roles yet.</div>') +
+    '<button class="btn btn-line" data-act="add-role" data-id="' + esc(j.id) + '">+ Add a role</button></div>' +
+    '<section class="card"><div class="card-h"><h2>Activity</h2></div><div class="card-b">' + activityHTML(jact) + "</div>" + (j.notes ? '<div class="card-b" style="border-top:1px solid var(--line)"><div class="small muted" style="font-weight:800">Notes for crew</div><div style="white-space:pre-wrap">' + esc(j.notes) + "</div></div>" : "") + "</section></div>";
+}
+function roleCard(j, r) {
+  var st = roleStats(r);
+  var as = S.asks.filter(function (a) { return a.role_id === r.id; }).sort(function (a, b) { return a.rank - b.rank || (a.created_at < b.created_at ? -1 : 1); });
+  return '<div class="role card"><div class="role-h"><h3>' + esc(r.title) + "</h3>" + pill(r.status, r.status === "filled" ? "Full" : st.booked + "/" + r.positions + " booked") + '<span class="small muted">' + (r.day_rate != null ? esc(money(r.day_rate, cur())) + "/day" : "No rate set") + (r.positions > 1 ? " · needs " + r.positions : "") + '</span><button class="btn btn-sm btn-ghost" data-act="edit-role" data-id="' + esc(r.id) + '">Edit</button></div>' +
+    (as.length ? '<ul class="rows">' + as.map(function (a, i) {
+      var c = byId(S.crew, a.crew_id) || {};
+      var when = a.status === "asked" ? "asked " + ago(a.asked_at) + (a.chased_at ? ", chased" : "") : a.replied_at ? "replied " + ago(a.replied_at) : "";
+      var btns = "";
+      if (a.status === "queued") btns = '<div class="mini"><button data-act="rank" data-id="' + esc(a.id) + '" data-d="-1" title="Move up"' + (i ? "" : " disabled") + '>↑</button><button data-act="rank" data-id="' + esc(a.id) + '" data-d="1" title="Move down">↓</button></div>' + (j.status === "live" ? '<button class="btn btn-sm btn-line" data-act="ask-now" data-id="' + esc(a.id) + '">Ask now</button>' : "") + '<button class="btn btn-sm btn-ghost" data-act="del-ask" data-id="' + esc(a.id) + '" aria-label="Remove">✕</button>';
+      else if (a.status === "maybe") btns = '<button class="btn btn-sm" data-act="decide" data-id="' + esc(a.id) + '" data-ok="1">Book</button><button class="btn btn-sm btn-line" data-act="decide" data-id="' + esc(a.id) + '" data-ok="0">Pass</button>';
+      else if (a.status === "no_reply" && j.status === "live") btns = '<button class="btn btn-sm btn-line" data-act="ask-now" data-id="' + esc(a.id) + '">Ask again</button>';
+      return '<li style="align-items:flex-start"><span class="rank">' + (i + 1) + "</span>" + av(c.name) + '<div class="grow"><div class="t">' + esc(c.name || "Removed crew") + ' <span class="small muted" style="font-weight:400">' + esc(c.role || "") + "</span></div><div class=\"small muted\">" + esc(when) + (a.agreed_rate != null && a.status === "confirmed" ? " · " + esc(money(a.agreed_rate, cur())) + "/day" : "") + (a.counter_rate != null && a.status === "maybe" ? " · asked for " + esc(money(a.counter_rate, cur())) + "/day" : "") + "</div>" + (a.reply_note ? '<div class="note">“' + esc(a.reply_note) + '”</div>' : "") + "</div>" + pill(a.status, ASK_LABEL[a.status]) + '<div class="mini" style="gap:6px">' + btns + "</div></li>";
+    }).join("") + "</ul>" : '<p class="muted small" style="margin:6px 0">Nobody on the list yet.</p>') +
+    '<button class="btn btn-sm btn-line" data-act="add-ask" data-id="' + esc(r.id) + '" style="margin-top:8px">+ Add people to ask</button></div>';
+}
+function roleForm(jobId, r) {
+  r = r || {};
+  openDrawer(r.id ? "Edit role" : "Add a role", '<form id="rf2" novalidate><label>Role<input name="title" list="rolelist" required value="' + esc(r.title) + '"></label><div class="f"><label>How many<input name="positions" type="number" min="1" max="50" value="' + esc(r.positions || 1) + '"></label><label>Day rate<input name="rate" type="number" min="0" value="' + esc(r.day_rate) + '"></label></div>' + roleList() + '<p class="err"></p></form>',
+    (r.id ? '<button class="btn btn-ghost danger" data-act="del-role" data-id="' + esc(r.id) + '">Delete role</button>' : "") + '<button class="btn btn-line" data-close>Cancel</button><button class="btn" type="submit" form="rf2">Save</button>');
+  $("#rf2").addEventListener("submit", async function (e) {
+    e.preventDefault(); var el = e.target.elements; if (!el.title.value.trim()) return;
+    var data = { title: el.title.value.trim(), positions: Math.max(1, Math.min(50, +el.positions.value || 1)), day_rate: el.rate.value === "" ? null : Number(el.rate.value) };
+    await run(async function () { if (r.id) q(await sb.from("job_roles").update(data).eq("id", r.id)); else q(await sb.from("job_roles").insert(Object.assign({ job_id: jobId }, data))); closeDrawer(); await refresh(); }, document.querySelector('[form="rf2"]')).catch(function () { });
+  });
+}
+function addAskForm(r) {
+  var on = S.asks.filter(function (a) { return a.role_id === r.id; }).map(function (a) { return a.crew_id; });
+  var norm = function (s) { return String(s || "").toLowerCase(); };
+  var fits = function (c) { var x = norm(c.role).trim(), t = norm(r.title).trim(); return !!x && !!t && (x.indexOf(t) > -1 || t.indexOf(x) > -1); };
+  var list = S.crew.filter(function (c) { return on.indexOf(c.id) < 0; }).sort(function (a, b) { return (fits(b) - fits(a)) || String(a.name).localeCompare(b.name); });
+  var picked = [];
+  openDrawer("Who to ask: " + r.title, (list.length ? '<p class="muted" style="margin-top:0">Tick people in the order you\'d like them asked. People who do this role are at the top.</p><input id="aq" class="search" placeholder="Search your crew" style="margin-bottom:10px"><ul class="rows" id="alist">' + list.map(function (c) { return '<li data-cid="' + esc(c.id) + '" data-s="' + esc(norm(c.name + " " + c.role + " " + c.town)) + '"><label class="inline grow" style="margin:0;cursor:pointer"><input type="checkbox" value="' + esc(c.id) + '">' + av(c.name) + '<span class="grow"><b>' + esc(c.name) + '</b><br><span class="small muted">' + esc([c.role, c.town, c.day_rate != null ? money(c.day_rate, cur()) + "/day" : ""].filter(Boolean).join(" · ")) + '</span></span></label><span class="rank small" data-order></span></li>'; }).join("") + "</ul>" : '<div class="empty">Everyone on your crew list is already on this role.</div>') + '<p><button class="link" data-act="add-crew">+ Add someone new to your crew</button></p><p class="err"></p>',
+    '<button class="btn btn-line" data-close>Cancel</button><button class="btn" id="aadd" disabled>Add to list</button>');
+  var ul = $("#alist"); if (!ul) return;
+  $("#aq").addEventListener("input", function (e) { var v = norm(e.target.value); ul.querySelectorAll("li").forEach(function (li) { li.style.display = li.dataset.s.indexOf(v) > -1 ? "" : "none"; }); });
+  ul.addEventListener("change", function (e) {
+    var id = e.target.value; if (e.target.checked) picked.push(id); else picked = picked.filter(function (x) { return x !== id; });
+    ul.querySelectorAll("[data-order]").forEach(function (s) { var i = picked.indexOf(s.closest("li").dataset.cid); s.textContent = i > -1 ? "#" + (i + 1) : ""; });
+    $("#aadd").disabled = !picked.length; $("#aadd").textContent = picked.length ? "Add " + picked.length + " to list" : "Add to list";
+  });
+  $("#aadd").addEventListener("click", async function (e) {
+    var max = S.asks.filter(function (a) { return a.role_id === r.id; }).reduce(function (m, a) { return Math.max(m, a.rank); }, 0);
+    await run(async function () { q(await sb.from("asks").insert(picked.map(function (cid, i) { return { role_id: r.id, crew_id: cid, rank: max + i + 1 }; }))); closeDrawer(); await refresh(); toast(picked.length + " added"); }, e.target).catch(function () { });
+  });
+}
+async function moveRank(a, d) {
+  var list = S.asks.filter(function (x) { return x.role_id === a.role_id && x.status === "queued"; }).sort(function (x, y) { return x.rank - y.rank || (x.created_at < y.created_at ? -1 : 1); });
+  var i = list.findIndex(function (x) { return x.id === a.id; }), k = i + d; if (k < 0 || k >= list.length) return;
+  var other = list[k], ra = a.rank, rb = other.rank; if (ra === rb) rb = ra + d;
+  q(await sb.from("asks").update({ rank: rb }).eq("id", a.id)); q(await sb.from("asks").update({ rank: ra }).eq("id", other.id));
+  await refresh();
+}
+
+/* ---------- crew ---------- */
+function viewCrew(page, title, acts) {
+  title.textContent = "Crew";
+  acts.innerHTML = '<button class="btn btn-line" data-act="import">Import</button><button class="btn" data-act="add-crew">+ Add crew</button>';
+  var v = V.crewQ.toLowerCase();
+  var cs = S.crew.filter(function (c) { return !v || [c.name, c.role, c.town, c.email].join(" ").toLowerCase().indexOf(v) > -1; });
+  page.innerHTML = '<div class="toolbar"><input id="cq" class="search" placeholder="Search name, role, town" value="' + esc(V.crewQ) + '"><span class="sp"></span><span class="small muted">' + S.crew.length + " on your list</span></div>" +
+    (S.crew.length ? '<section class="card"><div class="card-b" style="padding-top:6px"><table class="tbl"><thead><tr><th>Name</th><th>Role</th><th class="hide-m">Town</th><th class="hide-m">Day rate</th><th class="hide-m">Booked</th></tr></thead><tbody>' +
+      cs.map(function (c) { var n = S.asks.filter(function (a) { return a.crew_id === c.id && a.status === "confirmed"; }).length; return '<tr data-act="edit-crew" data-id="' + esc(c.id) + '"><td><b>' + esc(c.name) + '</b><div class="small muted">' + esc(c.email) + "</div></td><td>" + esc(c.role) + '</td><td class="hide-m">' + esc(c.town) + '</td><td class="hide-m">' + esc(money(c.day_rate, cur())) + '</td><td class="hide-m">' + (n ? n + " job" + (n === 1 ? "" : "s") : "") + "</td></tr>"; }).join("") + "</tbody></table>" + (cs.length ? "" : '<div class="empty">No matches.</div>') + "</div></section>"
+      : '<div class="card empty"><div class="big">👥</div><p>Your crew list is empty. Add the people you book, or import a spreadsheet.</p><div class="toolbar" style="justify-content:center"><button class="btn" data-act="add-crew">+ Add crew</button><button class="btn btn-line" data-act="import">Import a list</button></div></div>');
+  var cq = $("#cq"); if (cq) cq.addEventListener("input", function () { V.crewQ = cq.value; var p = cq.selectionStart; render(); var n = $("#cq"); n.focus(); n.setSelectionRange(p, p); });
+}
+function crewForm(c, then) {
+  c = c || {};
+  openDrawer(c.id ? "Edit crew" : "Add crew", '<form id="cf" novalidate><div class="f"><label class="full">Name<input name="name" required maxlength="120" value="' + esc(c.name) + '"></label><label>Email<input name="email" type="email" required value="' + esc(c.email) + '"></label><label>Mobile<input name="phone" type="tel" value="' + esc(c.phone) + '"></label><label>Role<input name="role" list="rolelist" value="' + esc(c.role) + '"></label><label>Town<input name="town" value="' + esc(c.town) + '"></label><label>Day rate<input name="rate" type="number" min="0" value="' + esc(c.day_rate) + '"></label><label class="full">Notes<textarea name="notes" placeholder="Kit, credits, anything to remember">' + esc(c.notes) + "</textarea></label></div>" + roleList() + '<p class="small muted">Holdsy emails crew to ask if they\'re free, so an email address is needed.</p><p class="err"></p></form>',
+    (c.id ? '<button class="btn btn-ghost danger" data-act="del-crew" data-id="' + esc(c.id) + '">Delete</button>' : "") + '<button class="btn btn-line" data-close>Cancel</button><button class="btn" type="submit" form="cf">Save</button>');
+  $("#cf").addEventListener("submit", async function (e) {
+    e.preventDefault(); var el = e.target.elements, err = e.target.querySelector(".err");
+    if (!el.name.value.trim() || !el.email.value.trim()) { err.textContent = "Add a name and email."; return; }
+    var data = { name: el.name.value.trim(), email: el.email.value.trim().toLowerCase(), phone: el.phone.value.trim() || null, role: el.role.value.trim() || null, town: el.town.value.trim() || null, day_rate: el.rate.value === "" ? null : Number(el.rate.value), notes: el.notes.value.trim() || null };
+    await run(async function () {
+      if (c.id) q(await sb.from("crew").update(data).eq("id", c.id)); else q(await sb.from("crew").insert(Object.assign({ company_id: S.cid }, data)));
+      closeDrawer(); await refresh(); toast(c.id ? "Saved" : data.name + " added"); if (then) then();
+    }, document.querySelector('[form="cf"]')).catch(function () { });
+  });
+}
+// CSV / spreadsheet paste: name, email, phone, role, town, day rate (headers optional, any order if headers given).
+export function parseCrew(text) {
+  var lines = String(text || "").replace(/\r/g, "").split("\n").filter(function (l) { return l.trim(); });
+  if (!lines.length) return [];
+  var sep = lines[0].indexOf("\t") > -1 ? "\t" : ",";
+  function split(l) { var out = [], cur2 = "", qq = false; for (var i = 0; i < l.length; i++) { var ch = l[i]; if (ch === '"') { if (qq && l[i + 1] === '"') { cur2 += '"'; i++; } else qq = !qq; } else if (ch === sep && !qq) { out.push(cur2); cur2 = ""; } else cur2 += ch; } out.push(cur2); return out.map(function (s) { return s.trim(); }); }
+  var head = split(lines[0]).map(function (h) { return h.toLowerCase(); });
+  var hasHead = head.some(function (h) { return /name|email|mail|phone|mobile|role|job|town|city|rate/.test(h); });
+  var idx = { name: 0, email: 1, phone: 2, role: 3, town: 4, rate: 5 };
+  if (hasHead) {
+    idx = {};
+    head.forEach(function (h, i) {
+      if (/e-?mail/.test(h)) idx.email = i; else if (/phone|mobile|tel/.test(h)) idx.phone = i; else if (/rate|£|day/.test(h)) idx.rate = i;
+      else if (/role|job|position|dept|title/.test(h)) idx.role = i; else if (/town|city|location|based|area/.test(h)) idx.town = i; else if (/name/.test(h) && idx.name == null) idx.name = i;
+    });
+    lines = lines.slice(1);
+  }
+  return lines.map(function (l) {
+    var c = split(l); function g(k) { return idx[k] != null ? (c[idx[k]] || "").trim() : ""; }
+    var email = g("email"); if (!email) { var m = l.match(/[^\s,;<>"]+@[^\s,;<>"]+\.[^\s,;<>"]+/); email = m ? m[0] : ""; }
+    var rate = g("rate").replace(/[^0-9.]/g, "");
+    return { name: g("name"), email: email.toLowerCase(), phone: g("phone") || null, role: g("role") || null, town: g("town") || null, day_rate: rate ? Number(rate) : null };
+  }).filter(function (r) { return r.name; });
+}
+function importForm() {
+  openDrawer("Import crew", '<p class="muted" style="margin-top:0">Paste from a spreadsheet, or choose a CSV file. Columns: <b>name, email</b>, and if you have them phone, role, town, day rate. A header row helps but isn\'t needed.</p><label>CSV file<input type="file" id="icsv" accept=".csv,text/csv,.txt"></label><label>Or paste<textarea id="ipaste" style="min-height:160px" placeholder="Name,Email,Phone,Role,Town,Day rate&#10;Jess Hartley,jess@example.com,07700 900123,DoP,Leeds,650"></textarea></label><div id="iprev" class="small"></div><p class="err"></p>',
+    '<button class="btn btn-line" data-close>Cancel</button><button class="btn" id="igo" disabled>Import</button>');
+  var rows = [];
+  function prev() {
+    rows = parseCrew($("#ipaste").value);
+    var have = {}; S.crew.forEach(function (c) { have[c.email] = 1; });
+    var ok = rows.filter(function (r) { return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(r.email) && !have[r.email]; });
+    var bad = rows.length - ok.length;
+    rows = ok;
+    $("#iprev").innerHTML = rows.length ? "<b>" + rows.length + " to add</b>" + (bad ? ", " + bad + " skipped (no valid email, or already on your list)" : "") + ': ' + rows.slice(0, 6).map(function (r) { return esc(r.name); }).join(", ") + (rows.length > 6 ? "…" : "") : (bad ? bad + " rows skipped: each person needs a valid email that isn't already on your list." : "");
+    $("#igo").disabled = !rows.length;
+  }
+  $("#ipaste").addEventListener("input", prev);
+  $("#icsv").addEventListener("change", function (e) { var f = e.target.files[0]; if (!f) return; var r = new FileReader(); r.onload = function () { $("#ipaste").value = r.result; prev(); }; r.readAsText(f); });
+  $("#igo").addEventListener("click", async function (e) {
+    await run(async function () {
+      for (var i = 0; i < rows.length; i += 200) q(await sb.from("crew").insert(rows.slice(i, i + 200).map(function (r) { return Object.assign({ company_id: S.cid }, r); })));
+      closeDrawer(); await refresh(); toast(rows.length + " crew imported");
+    }, e.target).catch(function () { });
+  });
+}
+
+/* ---------- team ---------- */
+function viewTeam(page, title, acts) {
+  title.textContent = "Team";
+  acts.innerHTML = isOwner() ? '<button class="btn" data-act="invite">+ Invite someone</button>' : "";
+  page.innerHTML = '<div class="cols"><section class="card"><div class="card-h"><h2>' + esc(S.company.name) + '</h2></div><div class="card-b"><ul class="rows">' +
+    S.members.map(function (m) { var me = m.user_id === S.user.id; return "<li>" + av(m.name || m.email) + '<div class="grow"><div class="t">' + esc(m.name || m.email) + (me ? ' <span class="small muted">(you)</span>' : "") + '</div><div class="small muted">' + esc(m.email) + "</div></div>" + pill(m.role === "owner" ? "confirmed" : "asked", m.role === "owner" ? "Owner" : "Booker") + (isOwner() && !me ? '<button class="btn btn-sm btn-ghost danger" data-act="remove-member" data-id="' + esc(m.user_id) + '">Remove</button>' : "") + "</li>"; }).join("") + "</ul>" +
+    (S.invites.length ? '<div style="font-weight:800;margin-top:14px">Invites waiting</div><ul class="rows">' + S.invites.map(function (i) { var exp = new Date(i.created_at).getTime() + 14 * 864e5 < Date.now(); return '<li><div class="grow">' + esc(i.email) + '<div class="small muted">' + (exp ? "Expired" : "Sent " + ago(i.created_at)) + '</div></div><button class="btn btn-sm btn-ghost danger" data-act="cancel-invite" data-id="' + esc(i.id) + '">Cancel</button></li>'; }).join("") + "</ul>" : "") +
+    (isOwner() ? "" : '<p class="small muted">Only the owner can invite or remove people.</p>') + "</div></section>" +
+    '<section class="card"><div class="card-h"><h2>How teams work</h2></div><div class="card-b small"><p style="margin-top:0">Everyone on the team works from the same crew list and jobs, and gets an email when a crew member says maybe or a list runs out.</p><p>Invites are emailed and last 14 days. The person signs up with the email you invited.</p><p>Each company\'s data is only visible to its own team.</p></div></section></div>';
+}
+function inviteForm() {
+  openDrawer("Invite someone", '<form id="if" novalidate><label>Their email<input name="email" type="email" required></label><p class="small muted">We\'ll email them a link to join ' + esc(S.company.name) + ". They'll be able to add crew and run jobs.</p><p class=\"err\"></p></form>", '<button class="btn btn-line" data-close>Cancel</button><button class="btn" type="submit" form="if">Send invite</button>');
+  $("#if").addEventListener("submit", async function (e) { e.preventDefault(); var em = e.target.elements.email.value.trim(); await run(async function () { q(await sb.rpc("invite_member", { p_company: S.cid, p_email: em })); closeDrawer(); await refresh(); toast("Invite sent to " + em); }, document.querySelector('[form="if"]')).catch(function () { }); });
+}
+
+/* ---------- settings ---------- */
+function viewSettings(page, title, acts) {
+  title.textContent = "Settings"; acts.innerHTML = "";
+  var c = S.company, own = isOwner();
+  page.innerHTML = '<div class="cols"><section class="card"><div class="card-h"><h2>Company</h2></div><div class="card-b"><form id="sf" novalidate><label>Company name<input name="name" required maxlength="120" value="' + esc(c.name) + '"' + (own ? "" : " disabled") + '></label><label>Replies go to<input name="reply" type="email" value="' + esc(c.reply_to_email) + '"' + (own ? "" : " disabled") + '></label><p class="small muted" style="margin-top:-6px">When crew reply to a Holdsy email, it goes here.</p>' +
+    '<div class="f"><label>Currency<select name="cur"' + (own ? "" : " disabled") + ">" + ["GBP", "EUR", "USD"].map(function (x) { return "<option" + (c.currency === x ? " selected" : "") + ">" + x + "</option>"; }).join("") + '</select></label><label>Time zone<input name="tz" value="' + esc(c.timezone) + '"' + (own ? "" : " disabled") + "></label></div><p class=\"err\"></p>" + (own ? '<button class="btn">Save</button>' : '<p class="small muted">Only the owner can change these.</p>') + "</form></div></section>" +
+    '<section class="card"><div class="card-h"><h2>Your plan</h2></div><div class="card-b">' + trialLine() + '<p class="small muted">Plans and checkout are coming next. Everything is switched on while you try Holdsy.</p></div><div class="card-h"><h2>You</h2></div><div class="card-b small">' + esc(S.user.email) + '<p><button class="btn btn-line btn-sm" data-act="signout">Sign out</button></p></div></section></div>';
+  if (own) $("#sf").addEventListener("submit", async function (e) {
+    e.preventDefault(); var el = e.target.elements;
+    await run(async function () { q(await sb.from("companies").update({ name: el.name.value.trim(), reply_to_email: el.reply.value.trim() || null, currency: el.cur.value, timezone: el.tz.value.trim() || "Europe/London" }).eq("id", S.cid)); await loadCompanies(); await refresh(); toast("Saved"); }, e.target.querySelector(".btn")).catch(function () { });
+  });
+}
+
+/* ---------- actions ---------- */
+document.addEventListener("click", async function (e) {
+  if (e.target.closest("[data-close]") || e.target.id === "scrim") { closeDrawer(); return; }
+  var g = e.target.closest("[data-go]"); if (g && !e.target.closest("button[data-act]")) { go(g.getAttribute("data-go")); return; }
+  var au = e.target.closest("[data-auth]"); if (au) { authView(au.getAttribute("data-auth")); return; }
+  var b = e.target.closest("[data-act]"); if (!b) return;
+  var a = b.getAttribute("data-act"), id = b.getAttribute("data-id");
+  try {
+    if (a === "signout") { await sb.auth.signOut(); location.href = "/app.html"; }
+    else if (a === "new-job") jobForm();
+    else if (a === "edit-job") jobForm(byId(S.jobs, id));
+    else if (a === "jobs-f") { V.jobsF = b.getAttribute("data-f"); render(); }
+    else if (a === "del-job") { var jj = byId(S.jobs, id); if (!confirm("Delete \"" + jj.title + "\" and everything on it? Crew won't be told.")) return; await run(async function () { q(await sb.from("jobs").delete().eq("id", id)); closeDrawer(); go("jobs"); await refresh(); toast("Job deleted"); }, b); }
+    else if (a === "start-job") { if (!confirm("Start asking crew? Holdsy will email the first person on each role's list now.")) return; await run(async function () { q(await sb.rpc("start_job", { p_job: id })); await refresh(); toast("Live. Holdsy will start asking within a minute."); }, b); }
+    else if (a === "pause-job") await run(async function () { q(await sb.from("jobs").update({ status: "draft" }).eq("id", id)); await refresh(); toast("Paused. Nobody new will be asked or chased."); }, b);
+    else if (a === "reopen-job") await run(async function () { q(await sb.from("jobs").update({ status: "draft" }).eq("id", id)); await refresh(); }, b);
+    else if (a === "add-role") roleForm(id);
+    else if (a === "edit-role") { var rr = byId(S.roles, id); roleForm(rr.job_id, rr); }
+    else if (a === "del-role") { if (!confirm("Delete this role and its list?")) return; await run(async function () { q(await sb.from("job_roles").delete().eq("id", id)); closeDrawer(); await refresh(); }, b); }
+    else if (a === "add-ask") addAskForm(byId(S.roles, id));
+    else if (a === "del-ask") await run(async function () { q(await sb.from("asks").delete().eq("id", id)); await refresh(); }, b);
+    else if (a === "rank") await run(function () { return moveRank(byId(S.asks, id), +b.getAttribute("data-d")); }, b);
+    else if (a === "ask-now") await run(async function () { q(await sb.rpc("send_ask", { p_ask: id })); await refresh(); toast("Asked. The email goes out within a minute."); }, b);
+    else if (a === "decide") { var ok = b.getAttribute("data-ok") === "1"; await run(async function () { q(await sb.rpc("hirer_decide", { p_ask: id, p_accept: ok })); await refresh(); toast(ok ? "Booked. They'll get a confirmation email." : "Passed. Holdsy will ask the next person."); }, b); }
+    else if (a === "add-crew") crewForm(null);
+    else if (a === "edit-crew") crewForm(byId(S.crew, id));
+    else if (a === "del-crew") { var cc = byId(S.crew, id); if (!confirm("Remove " + cc.name + " from your crew list? They'll also come off any job lists.")) return; await run(async function () { q(await sb.from("crew").delete().eq("id", id)); closeDrawer(); await refresh(); toast("Removed"); }, b); }
+    else if (a === "import") importForm();
+    else if (a === "invite") inviteForm();
+    else if (a === "cancel-invite") await run(async function () { q(await sb.from("invites").delete().eq("id", id)); await refresh(); }, b);
+    else if (a === "remove-member") { var m = S.members.find(function (x) { return x.user_id === id; }); if (!confirm("Remove " + (m.name || m.email) + " from the team?")) return; await run(async function () { q(await sb.from("company_members").delete().eq("company_id", S.cid).eq("user_id", id)); await refresh(); toast("Removed"); }, b); }
+  } catch (x) { /* shown by run() */ }
+});
+document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeDrawer(); });
+
+/* ---------- boot + live refresh ---------- */
+var busy = false;
+async function refresh(full) {
+  if (busy) return; busy = true;
+  try { if (full) await loadCompanies(); await loadAll(); render(); }
+  catch (e) { if (/JWT|session/i.test(String(e && e.message))) location.reload(); else console.warn(e); }
+  finally { busy = false; }
+}
+async function boot() {
+  var s = (await sb.auth.getSession()).data.session;
+  if (location.hash === "#reset" && s) { resetView(); return; }
+  if (!s) { authView(pendingInvite() || location.hash === "#signup" ? "up" : "in"); return; }
+  if (location.hash === "#signup") history.replaceState(null, "", "/app.html");
+  S.user = s.user;
+  await handleInvite();
+  await loadCompanies();
+  if (!S.cid) { onboardView(); return; }
+  await loadAll();
+  route();
+}
+window.addEventListener("hashchange", route);
+setInterval(function () { if (document.visibilityState === "visible" && S.company && !$("#drawer.on")) refresh(); }, 20000);
+document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && S.company) refresh(); });
+sb.auth.onAuthStateChange(function (ev) { if (ev === "PASSWORD_RECOVERY") resetView(); if (ev === "SIGNED_OUT") { S.company = null; } });
+boot().catch(function (e) { app.innerHTML = '<div class="loading">Couldn\'t load Holdsy. ' + esc(friendly(e)) + ' <button class="link" onclick="location.reload()">Try again</button></div>'; });
