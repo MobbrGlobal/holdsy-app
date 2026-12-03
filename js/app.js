@@ -71,10 +71,11 @@ async function loadAll() {
     sb.from("enquiries").select("*").eq("company_id", S.cid).order("created_at", { ascending: false }),
     sb.from("quotes").select("*").eq("company_id", S.cid).order("created_at", { ascending: false }),
     sb.from("job_posts").select("*").eq("company_id", S.cid).order("created_at", { ascending: false }),
-    sb.from("applications").select("*").eq("company_id", S.cid).order("created_at", { ascending: false })
+    sb.from("applications").select("*").eq("company_id", S.cid).order("created_at", { ascending: false }),
+    sb.from("crew_unavailable").select("crew_id, day").eq("company_id", S.cid).gte("day", todayStr()).order("day")
   ]);
   S.company = q(res[0]); S.crew = q(res[1]); S.jobs = q(res[2]); S.roles = q(res[3]); S.asks = q(res[4]); S.activity = q(res[5]); S.members = q(res[6]);
-  S.clients = res[7].error ? [] : res[7].data; S.enquiries = res[8].error ? [] : res[8].data; S.quotes = res[9].error ? [] : res[9].data; S.posts = res[10].error ? [] : res[10].data; S.apps = res[11].error ? [] : res[11].data;
+  S.clients = res[7].error ? [] : res[7].data; S.enquiries = res[8].error ? [] : res[8].data; S.quotes = res[9].error ? [] : res[9].data; S.posts = res[10].error ? [] : res[10].data; S.apps = res[11].error ? [] : res[11].data; S.off = res[12] && !res[12].error ? res[12].data || [] : [];
   S.member = S.members.find(function (m) { return m.user_id === S.user.id; }) || null;
   S.invites = isOwner() ? q(await sb.from("invites").select("*").eq("company_id", S.cid).is("accepted_at", null).order("created_at", { ascending: false })) : [];
 }
@@ -113,11 +114,33 @@ function holdRank(a, job) {
   var t = a.asked_at || a.created_at;
   return 1 + cl.filter(function (o) { var u = o.ask.asked_at || o.ask.created_at; return u < t || (u === t && o.ask.id < a.id); }).length;
 }
+function todayStr() { var d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+function offDays(crewId) { return (S.off || []).filter(function (o) { return o.crew_id === crewId; }).map(function (o) { return o.day; }); }
+// First day this person said they can't work, within the job's dates.
+function awayOn(crewId, job) {
+  if (!job || !job.start_date) return "";
+  var end = job.end_date || job.start_date;
+  return offDays(crewId).filter(function (d) { return d >= job.start_date && d <= end; })[0] || "";
+}
+// "12–14 May, 2 Jun" from a sorted list of days.
+function dayRanges(days, max) {
+  var out = [], i = 0;
+  while (i < days.length) {
+    var a = days[i], b = a;
+    while (i + 1 < days.length && nextDay(days[i]) === days[i + 1]) { i++; b = days[i]; }
+    out.push(dates(a, b)); i++;
+  }
+  return out.slice(0, max || 99).join(", ") + (out.length > (max || 99) ? " +" + (out.length - max) + " more" : "");
+}
+function nextDay(s) { var p = s.split("-"), d = new Date(+p[0], +p[1] - 1, +p[2] + 1); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+function availLink(c) { return location.origin + "/avail.html?t=" + encodeURIComponent(c.avail_token || ""); }
 function ordinal(n) { return n === 1 ? "1st" : n === 2 ? "2nd" : n === 3 ? "3rd" : n + "th"; }
 function clashNote(a, job) {
   var cl = clashes(a.crew_id, job), booked = cl.filter(function (o) { return o.ask.status === "confirmed"; });
   var out = "";
   if (booked.length) out += '<span class="chip ' + (a.status === "confirmed" ? "bad" : "warn") + '" title="' + esc(booked.map(function (o) { return o.job.title + ", " + dates(o.job.start_date, o.job.end_date); }).join("; ")) + '">' + (a.status === "confirmed" ? "Double-booked: " : "Booked on ") + esc(booked[0].job.title) + (booked.length > 1 ? " +" + (booked.length - 1) : "") + "</span>";
+  var aw = a.status !== "confirmed" && awayOn(a.crew_id, job);
+  if (aw) out += '<span class="chip off">Away ' + esc(dates(aw)) + "</span>";
   var hr = holdRank(a, job);
   if (hr) out += '<span class="chip ' + (hr === 1 ? "ok" : "warn") + '" title="Also pencilled on ' + esc(cl.filter(function (o) { return o.ask.status !== "confirmed"; }).map(function (o) { return o.job.title; }).join(", ")) + '">' + ordinal(hr) + " hold</span>";
   return out ? '<div class="chips">' + out + "</div>" : "";
@@ -462,10 +485,10 @@ function addAskForm(r) {
   var norm = function (s) { return String(s || "").toLowerCase(); };
   var fits = function (c) { var x = norm(c.role).trim(), t = norm(r.title).trim(); return !!x && !!t && (x.indexOf(t) > -1 || t.indexOf(x) > -1); };
   var job = byId(S.jobs, r.job_id) || {};
-  var busy = function (c) { var cl = clashes(c.id, job); var b = cl.filter(function (o) { return o.ask.status === "confirmed"; }); return b.length ? { cls: "warn", t: "Booked on " + b[0].job.title } : cl.length ? { cls: "ok", t: "Pencilled on " + cl[0].job.title + " (you'd be " + ordinal(cl.length + 1) + " hold)" } : null; };
+  var busy = function (c) { var cl = clashes(c.id, job); var b = cl.filter(function (o) { return o.ask.status === "confirmed"; }); var aw = awayOn(c.id, job); return b.length ? { cls: "warn", t: "Booked on " + b[0].job.title } : aw ? { cls: "warn", t: "Away " + dates(aw) } : cl.length ? { cls: "ok", t: "Pencilled on " + cl[0].job.title + " (you'd be " + ordinal(cl.length + 1) + " hold)" } : null; };
   var list = S.crew.filter(function (c) { return on.indexOf(c.id) < 0; }).sort(function (a, b) { var ba = busy(a), bb = busy(b); return ((ba && ba.cls === "warn") - (bb && bb.cls === "warn")) || (fits(b) - fits(a)) || String(a.name).localeCompare(b.name); });
   var picked = [];
-  openDrawer("Who to ask: " + r.title, (list.length ? '<p class="muted" style="margin-top:0">Tick people in the order you\'d like them asked. People who do this role are at the top. Anyone already booked on another job those dates is at the bottom, and Holdsy won\'t ask them automatically.</p><input id="aq" class="search" placeholder="Search your crew" style="margin-bottom:10px"><ul class="rows" id="alist">' + list.map(function (c) { return '<li data-cid="' + esc(c.id) + '" data-s="' + esc(norm(c.name + " " + c.role + " " + c.town)) + '"><label class="inline grow" style="margin:0;cursor:pointer"><input type="checkbox" value="' + esc(c.id) + '">' + av(c.name) + '<span class="grow"><b>' + esc(c.name) + '</b><br><span class="small muted">' + esc([c.role, c.town, c.day_rate != null ? money(c.day_rate, cur()) + "/day" : ""].filter(Boolean).join(" · ")) + "</span>" + (busy(c) ? '<span class="chips"><span class="chip ' + busy(c).cls + '">' + esc(busy(c).t) + "</span></span>" : "") + '</span></label><span class="rank small" data-order></span></li>'; }).join("") + "</ul>" : '<div class="empty">Everyone on your crew list is already on this role.</div>') + '<p><button class="link" data-act="add-crew">+ Add someone new to your crew</button></p><p class="err"></p>',
+  openDrawer("Who to ask: " + r.title, (list.length ? '<p class="muted" style="margin-top:0">Tick people in the order you\'d like them asked. People who do this role are at the top. Anyone booked elsewhere or away those dates is at the bottom, and Holdsy won\'t ask them automatically.</p><input id="aq" class="search" placeholder="Search your crew" style="margin-bottom:10px"><ul class="rows" id="alist">' + list.map(function (c) { return '<li data-cid="' + esc(c.id) + '" data-s="' + esc(norm(c.name + " " + c.role + " " + c.town)) + '"><label class="inline grow" style="margin:0;cursor:pointer"><input type="checkbox" value="' + esc(c.id) + '">' + av(c.name) + '<span class="grow"><b>' + esc(c.name) + '</b><br><span class="small muted">' + esc([c.role, c.town, c.day_rate != null ? money(c.day_rate, cur()) + "/day" : ""].filter(Boolean).join(" · ")) + "</span>" + (busy(c) ? '<span class="chips"><span class="chip ' + busy(c).cls + '">' + esc(busy(c).t) + "</span></span>" : "") + '</span></label><span class="rank small" data-order></span></li>'; }).join("") + "</ul>" : '<div class="empty">Everyone on your crew list is already on this role.</div>') + '<p><button class="link" data-act="add-crew">+ Add someone new to your crew</button></p><p class="err"></p>',
     '<button class="btn btn-line" data-close>Cancel</button><button class="btn" id="aadd" disabled>Add to list</button>');
   var ul = $("#alist"); if (!ul) return;
   $("#aq").addEventListener("input", function (e) { var v = norm(e.target.value); ul.querySelectorAll("li").forEach(function (li) { li.style.display = li.dataset.s.indexOf(v) > -1 ? "" : "none"; }); });
@@ -490,18 +513,37 @@ async function moveRank(a, d) {
 /* ---------- crew ---------- */
 function viewCrew(page, title, acts) {
   title.textContent = "Crew";
-  acts.innerHTML = '<button class="btn btn-line" data-act="import">Import from Excel</button><button class="btn" data-act="add-crew">+ Add crew</button>';
+  acts.innerHTML = (S.crew.length ? '<button class="btn btn-line" data-act="avail-all">Ask for availability</button>' : "") + '<button class="btn btn-line" data-act="import">Import from Excel</button><button class="btn" data-act="add-crew">+ Add crew</button>';
   var v = V.crewQ.toLowerCase();
   var cs = S.crew.filter(function (c) { return !v || [c.name, c.role, c.town, c.email].join(" ").toLowerCase().indexOf(v) > -1; });
   page.innerHTML = '<div class="toolbar"><input id="cq" class="search" placeholder="Search name, role, town" value="' + esc(V.crewQ) + '"><span class="sp"></span><span class="small muted">' + S.crew.length + " on your list</span></div>" +
-    (S.crew.length ? '<section class="card"><div class="card-b" style="padding-top:6px"><table class="tbl"><thead><tr><th>Name</th><th>Role</th><th class="hide-m">Town</th><th class="hide-m">Day rate</th><th class="hide-m">Booked</th></tr></thead><tbody>' +
-      cs.map(function (c) { var n = S.asks.filter(function (a) { return a.crew_id === c.id && a.status === "confirmed"; }).length; return '<tr data-act="edit-crew" data-id="' + esc(c.id) + '"><td><b>' + esc(c.name) + '</b><div class="small muted">' + esc(c.email) + "</div></td><td>" + esc(c.role) + '</td><td class="hide-m">' + esc(c.town) + '</td><td class="hide-m">' + esc(money(c.day_rate, cur())) + '</td><td class="hide-m">' + (n ? n + " job" + (n === 1 ? "" : "s") : "") + "</td></tr>"; }).join("") + "</tbody></table>" + (cs.length ? "" : '<div class="empty">No matches.</div>') + "</div></section>"
+    (S.crew.length ? '<section class="card"><div class="card-b" style="padding-top:6px"><table class="tbl"><thead><tr><th>Name</th><th>Role</th><th class="hide-m">Town</th><th class="hide-m">Day rate</th><th class="hide-m">Booked</th><th class="hide-m">Availability</th></tr></thead><tbody>' +
+      cs.map(function (c) { var n = S.asks.filter(function (a) { return a.crew_id === c.id && a.status === "confirmed"; }).length; return '<tr data-act="edit-crew" data-id="' + esc(c.id) + '"><td><b>' + esc(c.name) + '</b><div class="small muted">' + esc(c.email) + "</div></td><td>" + esc(c.role) + '</td><td class="hide-m">' + esc(c.town) + '</td><td class="hide-m">' + esc(money(c.day_rate, cur())) + '</td><td class="hide-m">' + (n ? n + " job" + (n === 1 ? "" : "s") : "") + '</td><td class="hide-m small">' + availSummary(c) + "</td></tr>"; }).join("") + "</tbody></table>" + (cs.length ? "" : '<div class="empty">No matches.</div>') + "</div></section>"
       : '<div class="card empty"><div class="big">👥</div><p>Your crew list is empty. Add the people you book, or import a spreadsheet.</p><div class="toolbar" style="justify-content:center"><button class="btn" data-act="add-crew">+ Add crew</button><button class="btn btn-line" data-act="import">Import a list</button></div></div>');
   var cq = $("#cq"); if (cq) cq.addEventListener("input", function () { V.crewQ = cq.value; var p = cq.selectionStart; render(); var n = $("#cq"); n.focus(); n.setSelectionRange(p, p); });
 }
+function availSummary(c) {
+  var d = offDays(c.id);
+  if (!c.avail_updated_at) return d.length ? '<span class="chip off">Away ' + esc(dayRanges(d, 2)) + "</span>" : '<span class="muted">Not shared</span>';
+  return d.length ? '<span class="chip off">Away ' + esc(dayRanges(d, 2)) + "</span>" : '<span class="muted">Free · updated ' + esc(ago(c.avail_updated_at)) + "</span>";
+}
+function availBlock(c) {
+  var d = offDays(c.id);
+  return '<div class="card" style="margin:0 0 16px"><div class="card-b" style="padding:14px 16px"><div style="display:flex;align-items:center;gap:8px"><b class="grow">Availability</b><span class="small muted">' + (c.avail_updated_at ? "Updated " + esc(ago(c.avail_updated_at)) : "Not shared yet") + "</span></div>" +
+    '<p class="small" style="margin:6px 0 10px">' + (d.length ? "Away: " + esc(dayRanges(d, 6)) : "No days marked away.") + "</p>" +
+    '<p class="small muted" style="margin:0 0 10px">' + esc(first(c.name) || "They") + "'s private link lets them mark days they can't work. Holdsy won't ask them about those dates. Their emails from Holdsy include it too.</p>" +
+    '<div class="toolbar" style="margin:0"><button type="button" class="btn btn-sm" data-act="avail-send" data-id="' + esc(c.id) + '">Email them the link</button><button type="button" class="btn btn-sm btn-line" data-act="avail-copy" data-id="' + esc(c.id) + '">Copy link</button><a class="btn btn-sm btn-ghost" href="' + esc(availLink(c)) + '" target="_blank" rel="noopener">Open calendar</a></div></div></div>';
+}
+// People worth asking: have an email and haven't updated in the last 30 days.
+function availTargets() { var cut = Date.now() - 30 * 864e5; return S.crew.filter(function (c) { return c.email && (!c.avail_updated_at || new Date(c.avail_updated_at).getTime() < cut); }); }
+function availAllForm() {
+  var t = availTargets();
+  openDrawer("Ask crew for their availability", t.length ? '<p style="margin-top:0">Holdsy will email <b>' + t.length + "</b> " + (t.length === 1 ? "person" : "people") + " their private link to mark the days they can't work. Anyone who's updated in the last 30 days is left out.</p>" + '<ul class="rows">' + t.slice(0, 50).map(function (c) { return "<li>" + av(c.name) + '<div class="grow"><b>' + esc(c.name) + '</b><div class="small muted">' + esc(c.email) + "</div></div></li>"; }).join("") + "</ul>" + (t.length > 50 ? '<p class="small muted">and ' + (t.length - 50) + " more</p>" : "") : '<div class="empty">Everyone\'s updated their availability in the last 30 days.</div>',
+    '<button class="btn btn-line" data-close>Cancel</button>' + (t.length ? '<button class="btn" data-act="avail-all-go">Send ' + t.length + " link" + (t.length === 1 ? "" : "s") + "</button>" : ""));
+}
 function crewForm(c, then) {
   c = c || {};
-  openDrawer(c.id ? "Edit crew" : "Add crew", (c.id ? "" : '<label class="drop drop-sm" id="cdrop"><input type="file" id="cfile" accept=".xlsx,.xlsm,.xls,.ods,.numbers,.csv,.tsv,.txt,.vcf,text/csv,text/vcard"><b>Got a list? Drop your spreadsheet here</b><span class="small muted">Excel, Google Sheets, CSV or phone contacts. Holdsy adds everyone for you.</span></label><div class="or"><span>or add one person</span></div>') + '<form id="cf" novalidate><div class="f"><label class="full">Name<input name="name" required maxlength="120" value="' + esc(c.name) + '"></label><label>Email<input name="email" type="email" required value="' + esc(c.email) + '"></label><label>Mobile<input name="phone" type="tel" value="' + esc(c.phone) + '"></label><label>Role<input name="role" list="rolelist" value="' + esc(c.role) + '"></label><label>Town<input name="town" value="' + esc(c.town) + '"></label><label>Day rate<input name="rate" type="number" min="0" value="' + esc(c.day_rate) + '"></label><label class="full">Notes<textarea name="notes" placeholder="Kit, credits, anything to remember">' + esc(c.notes) + "</textarea></label></div>" + roleList() + '<p class="small muted">Holdsy emails crew to ask if they\'re free, so an email address is needed.</p><p class="err"></p></form>',
+  openDrawer(c.id ? "Edit crew" : "Add crew", (c.id ? availBlock(c) : '<label class="drop drop-sm" id="cdrop"><input type="file" id="cfile" accept=".xlsx,.xlsm,.xls,.ods,.numbers,.csv,.tsv,.txt,.vcf,text/csv,text/vcard"><b>Got a list? Drop your spreadsheet here</b><span class="small muted">Excel, Google Sheets, CSV or phone contacts. Holdsy adds everyone for you.</span></label><div class="or"><span>or add one person</span></div>') + '<form id="cf" novalidate><div class="f"><label class="full">Name<input name="name" required maxlength="120" value="' + esc(c.name) + '"></label><label>Email<input name="email" type="email" required value="' + esc(c.email) + '"></label><label>Mobile<input name="phone" type="tel" value="' + esc(c.phone) + '"></label><label>Role<input name="role" list="rolelist" value="' + esc(c.role) + '"></label><label>Town<input name="town" value="' + esc(c.town) + '"></label><label>Day rate<input name="rate" type="number" min="0" value="' + esc(c.day_rate) + '"></label><label class="full">Notes<textarea name="notes" placeholder="Kit, credits, anything to remember">' + esc(c.notes) + "</textarea></label></div>" + roleList() + '<p class="small muted">Holdsy emails crew to ask if they\'re free, so an email address is needed.</p><p class="err"></p></form>',
     (c.id ? '<button class="btn btn-ghost danger" data-act="del-crew" data-id="' + esc(c.id) + '">Delete</button>' : "") + '<button class="btn btn-line" data-close>Cancel</button><button class="btn" type="submit" form="cf">Save</button>');
   var cd = $("#cdrop");
   if (cd) {
@@ -1051,6 +1093,14 @@ document.addEventListener("click", async function (e) {
   var b = e.target.closest("[data-act]"); if (!b) return;
   var a = b.getAttribute("data-act"), id = b.getAttribute("data-id");
   try {
+    if (a === "avail-send") { await run(async function () { q(await sb.rpc("send_avail_link", { p_crew: id })); toast("Link sent"); }, b).catch(function () { }); return; }
+    if (a === "avail-copy") { var cc = byId(S.crew, id); try { await navigator.clipboard.writeText(availLink(cc)); toast("Link copied"); } catch (x) { prompt("Copy this link", availLink(cc)); } return; }
+    if (a === "avail-all") { availAllForm(); return; }
+    if (a === "avail-all-go") {
+      var list = availTargets(), ok = 0, fail = 0; b.disabled = true; b.textContent = "Sending…";
+      for (var i = 0; i < list.length; i++) { var r0 = await sb.rpc("send_avail_link", { p_crew: list[i].id }); if (r0.error) fail++; else ok++; }
+      closeDrawer(); toast(ok + " link" + (ok === 1 ? "" : "s") + " sent" + (fail ? ", " + fail + " skipped" : "")); return;
+    }
     if (a === "signout") { await sb.auth.signOut(); location.href = "/app.html"; }
     else if (a === "new-job") jobForm();
     else if (a === "edit-job") jobForm(byId(S.jobs, id));

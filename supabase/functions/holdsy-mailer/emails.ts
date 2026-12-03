@@ -103,6 +103,9 @@ export function render(o: Outbox, appUrl: string): Rendered {
   const replyLink = `${appUrl}/reply.html?t=${encodeURIComponent(d.token ?? "")}`;
   const jobLink = `${appUrl}/app.html#job/${encodeURIComponent(d.job_id ?? "")}`;
   const when = dates(d.start_date, d.end_date);
+  const availLink = d.avail_token ? `${appUrl}/avail.html?t=${encodeURIComponent(d.avail_token)}` : "";
+  const availHtml = availLink ? `<p style="margin:18px 0 0;padding-top:14px;border-top:1px solid #EFEFEA;font-size:13px;color:#6B6B65">Away or booked elsewhere soon? <a href="${esc(availLink)}" style="color:#101010;font-weight:600">Mark the days you can't work</a> and ${esc(company)} won't ask you about those dates.</p>` : "";
+  const availText = availLink ? `\n\nAway or booked elsewhere soon? Mark the days you can't work:\n${availLink}` : "";
   const base = { replyTo: d.reply_to || undefined, fromName };
   const crewWhy = `You got this because ${company} has you on their crew list in Holdsy.${d.reply_to ? " Reply to this email to reach them directly." : ""}`;
   const teamWhy = `You got this because you book crew for ${company} on Holdsy.`;
@@ -116,8 +119,8 @@ export function render(o: Outbox, appUrl: string): Rendered {
         `<p style="margin:0">Hi ${esc(first(d.crew_name))},</p>
 <p>${esc(company)} would like to book you. Are you free?</p>${details(d)}
 ${button(replyLink, "Reply: yes, maybe or no")}
-<p style="color:#6B6B65;font-size:13px;margin-top:14px">One tap, no account needed.</p>`,
-        `Hi ${first(d.crew_name)},\n\n${company} would like to book you. Are you free?\n\n${detailsText(d)}\n\nReply yes, maybe or no here (no account needed):\n${replyLink}`), ...base };
+<p style="color:#6B6B65;font-size:13px;margin-top:14px">One tap, no account needed.</p>${availHtml}`,
+        `Hi ${first(d.crew_name)},\n\n${company} would like to book you. Are you free?\n\n${detailsText(d)}\n\nReply yes, maybe or no here (no account needed):\n${replyLink}${availText}`), ...base };
     }
     case "chase": {
       const subject = `Quick nudge: ${d.role_title} for ${company}, ${when}`;
@@ -132,8 +135,8 @@ ${button(replyLink, "Reply now")}`,
       return { ...mk(subject, `${when}${d.location ? ", " + d.location : ""}. Keep this email for your booking details.`, crewWhy,
         `<p style="margin:0">Brilliant, ${esc(first(d.crew_name))}. You're booked.</p>${details(d)}
 <p>${esc(company)} will send the call sheet before the shoot. Keep this link to see your booking any time.</p>
-${button(replyLink, "See your booking")}`,
-        `Brilliant, ${first(d.crew_name)}. You're booked.\n\n${detailsText(d)}\n\n${company} will send the call sheet before the shoot. Your booking:\n${replyLink}`), ...base };
+${button(replyLink, "See your booking")}${availHtml}`,
+        `Brilliant, ${first(d.crew_name)}. You're booked.\n\n${detailsText(d)}\n\n${company} will send the call sheet before the shoot. Your booking:\n${replyLink}${availText}`), ...base };
     }
     case "released": {
       const subject = `${d.job_title}: the ${d.role_title} role is now filled`;
@@ -175,6 +178,14 @@ ${button(jobLink, "Approve or pass")}`,
         `<p style="margin:0">${esc(d.inviter)} has invited you to book crew for <strong>${esc(company)}</strong> on Holdsy.</p>
 <p>Sign up with this email address to join. The invite lasts 14 days.</p>${button(link, "Join " + company)}`,
         `${d.inviter} has invited you to book crew for ${company} on Holdsy.\n\nSign up with this email address to join. The invite lasts 14 days:\n${link}`, "Holdsy"), fromName: "Holdsy" };
+    }
+    case "availability": {
+      const subject = `${company}: can you mark the days you can't work?`;
+      return { ...mk(subject, `Takes a minute, no account needed. ${company} won't ask you about days you're away.`, crewWhy,
+        `<p style="margin:0">Hi ${esc(first(d.crew_name))},</p>
+<p>${esc(company)} uses Holdsy to book crew. To save you being asked about days you can't do, tap the days you're away or booked elsewhere.</p>
+<p>It takes a minute and you don't need an account. You can come back and change it any time with the same link.</p>${button(availLink, "Mark my availability")}`,
+        `Hi ${first(d.crew_name)},\n\n${company} uses Holdsy to book crew. To save you being asked about days you can't do, mark the days you're away or booked elsewhere. It takes a minute, no account needed, and you can change it any time:\n${availLink}`), ...base };
     }
     default:
       throw new Error(`Unknown email kind: ${o.kind}`);
