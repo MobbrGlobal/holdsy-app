@@ -1,5 +1,5 @@
 -- Push notifications for the team (PWA). 3 Dec 2026.
--- NOT YET APPLIED to the live database: needs Kieran's OK because it adds a trigger on public.activity.
+-- Applied to the live database 3 Dec 2026 with Kieran's OK.
 -- The trigger is wrapped so a push problem can never stop the booking engine.
 create schema if not exists private;
 revoke all on schema private from public, anon, authenticated;
@@ -134,3 +134,4 @@ select cron.unschedule('holdsy-push') where exists (select 1 from cron.job where
 select cron.schedule('holdsy-push', '* * * * *', $c$
   select public.push_kick() where exists (select 1 from public.push_queue where status <> 'done' and created_at > now() - interval '1 day')
 $c$);
+alter function public.push_worthy(text) set search_path = pg_catalog;
