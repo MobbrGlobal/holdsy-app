@@ -1,0 +1,8 @@
+-- Trial tips get their own queue and sender (holdsy-tips), so the crew mailer and its outbox are untouched.
+-- Applied 3 Dec 2026. Replaces trial_nudges from 20261203_onboarding_admin.sql: it now writes to tips_outbox.
+-- Full SQL as applied: see Supabase migration "tips_outbox". Summary:
+--   tips_outbox table (RLS on, no client grants), claim_tips / finish_tip (service role only),
+--   tips_kick() pokes the holdsy-tips edge function, trial_nudges() queues into tips_outbox and kicks,
+--   cron holdsy-trial-nudges 09:40 UTC daily, holdsy-tips-retry hourly at :17 when something is pending.
+-- Turn on the day 10 / day 13 emails once checkout is live:
+--   update private.flags set enabled = true where key = 'trial_end_emails';

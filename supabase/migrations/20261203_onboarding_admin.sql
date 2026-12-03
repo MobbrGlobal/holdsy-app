@@ -1,4 +1,5 @@
 -- Onboarding: trial emails, tips opt-out, and the platform admin overview. 3 Dec 2026.
+-- NOTE: trial_nudges below was replaced the same day by 20261203_tips_outbox.sql (writes to tips_outbox, not outbox).
 create schema if not exists private;
 
 -- Switches Kieran can flip without a deploy. trial_end_emails stays off until checkout is live,
