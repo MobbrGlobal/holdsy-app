@@ -366,8 +366,15 @@ function viewCrew(page, title, acts) {
 }
 function crewForm(c, then) {
   c = c || {};
-  openDrawer(c.id ? "Edit crew" : "Add crew", '<form id="cf" novalidate><div class="f"><label class="full">Name<input name="name" required maxlength="120" value="' + esc(c.name) + '"></label><label>Email<input name="email" type="email" required value="' + esc(c.email) + '"></label><label>Mobile<input name="phone" type="tel" value="' + esc(c.phone) + '"></label><label>Role<input name="role" list="rolelist" value="' + esc(c.role) + '"></label><label>Town<input name="town" value="' + esc(c.town) + '"></label><label>Day rate<input name="rate" type="number" min="0" value="' + esc(c.day_rate) + '"></label><label class="full">Notes<textarea name="notes" placeholder="Kit, credits, anything to remember">' + esc(c.notes) + "</textarea></label></div>" + roleList() + '<p class="small muted">Holdsy emails crew to ask if they\'re free, so an email address is needed.</p><p class="err"></p></form>',
+  openDrawer(c.id ? "Edit crew" : "Add crew", (c.id ? "" : '<label class="drop drop-sm" id="cdrop"><input type="file" id="cfile" accept=".xlsx,.xlsm,.xls,.ods,.numbers,.csv,.tsv,.txt,.vcf,text/csv,text/vcard"><b>Got a list? Drop your spreadsheet here</b><span class="small muted">Excel, Google Sheets, CSV or phone contacts. Holdsy adds everyone for you.</span></label><div class="or"><span>or add one person</span></div>') + '<form id="cf" novalidate><div class="f"><label class="full">Name<input name="name" required maxlength="120" value="' + esc(c.name) + '"></label><label>Email<input name="email" type="email" required value="' + esc(c.email) + '"></label><label>Mobile<input name="phone" type="tel" value="' + esc(c.phone) + '"></label><label>Role<input name="role" list="rolelist" value="' + esc(c.role) + '"></label><label>Town<input name="town" value="' + esc(c.town) + '"></label><label>Day rate<input name="rate" type="number" min="0" value="' + esc(c.day_rate) + '"></label><label class="full">Notes<textarea name="notes" placeholder="Kit, credits, anything to remember">' + esc(c.notes) + "</textarea></label></div>" + roleList() + '<p class="small muted">Holdsy emails crew to ask if they\'re free, so an email address is needed.</p><p class="err"></p></form>',
     (c.id ? '<button class="btn btn-ghost danger" data-act="del-crew" data-id="' + esc(c.id) + '">Delete</button>' : "") + '<button class="btn btn-line" data-close>Cancel</button><button class="btn" type="submit" form="cf">Save</button>');
+  var cd = $("#cdrop");
+  if (cd) {
+    $("#cfile").addEventListener("change", function (e) { if (e.target.files[0]) importForm(e.target.files[0]); });
+    ["dragenter", "dragover"].forEach(function (ev) { cd.addEventListener(ev, function (e) { e.preventDefault(); cd.classList.add("on"); }); });
+    ["dragleave", "drop"].forEach(function (ev) { cd.addEventListener(ev, function (e) { e.preventDefault(); cd.classList.remove("on"); }); });
+    cd.addEventListener("drop", function (e) { var f = e.dataTransfer && e.dataTransfer.files[0]; if (f) importForm(f); });
+  }
   $("#cf").addEventListener("submit", async function (e) {
     e.preventDefault(); var el = e.target.elements, err = e.target.querySelector(".err");
     if (!el.name.value.trim() || !el.email.value.trim()) { err.textContent = "Add a name and email."; return; }
@@ -450,7 +457,7 @@ async function readCrewFile(f) {
   if (/\.vcf$/.test(n) || /BEGIN:VCARD/i.test(t.slice(0, 200))) return vcfToCrew(t);
   return parseCrew(t);
 }
-function importForm() {
+function importForm(file) {
   openDrawer("Import crew",
     '<p class="muted" style="margin-top:0">Drop in the crew list you already use and Holdsy will add everyone for you. Excel, Google Sheets or Numbers (download as .xlsx or .csv), CSV, or contacts exported from your phone (.vcf).</p>' +
     '<label class="drop" id="idrop"><input type="file" id="ifile" accept=".xlsx,.xlsm,.xls,.ods,.numbers,.csv,.tsv,.txt,.vcf,text/csv,text/vcard"><b>Drop your file here</b><span class="small muted">or tap to choose one</span></label>' +
@@ -485,6 +492,7 @@ function importForm() {
   ["dragleave", "drop"].forEach(function (ev) { d.addEventListener(ev, function (e) { e.preventDefault(); d.classList.remove("on"); }); });
   d.addEventListener("drop", function (e) { take(e.dataTransfer && e.dataTransfer.files[0]); });
   $("#ipaste").addEventListener("input", function () { show(parseCrew($("#ipaste").value), ""); });
+  if (file) take(file);
   $("#igo").addEventListener("click", async function (e) {
     await run(async function () {
       for (var i = 0; i < rows.length; i += 200) q(await sb.from("crew").insert(rows.slice(i, i + 200).map(function (r) { return Object.assign({ company_id: S.cid }, r); })));

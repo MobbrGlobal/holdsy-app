@@ -116,3 +116,8 @@ table.tbl{width:100%;border-collapse:collapse;font-size:14px}.tbl th{text-align:
 .drop:hover,.drop.on{border-color:var(--grn);background:var(--lil3)}
 .drop input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .drop b{font-size:16px}
+
+.drop-sm{padding:16px 12px}.drop-sm b{font-size:14px}
+.or{display:flex;align-items:center;gap:10px;margin:14px 0;color:var(--mut);font-size:12px;font-weight:600}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.drop span{font-weight:400}
