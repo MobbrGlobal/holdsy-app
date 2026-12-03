@@ -26,7 +26,7 @@ export function money(amount: unknown, currency = "GBP"): string {
   const n = Number(amount);
   if (!isFinite(n)) return "";
   const s = SYMBOL[currency] ?? "";
-  return s + (Number.isInteger(n) ? String(n) : n.toFixed(2));
+  return s + n.toLocaleString("en-GB", { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 });
 }
 
 function fmt(d: string, withYear: boolean): string {
@@ -235,6 +235,41 @@ ${d.location ? `<tr><td style="padding:7px 0;color:#6B6B65;font-size:14px;border
       return { ...mk(subject, `Signed online. The signed copy is in Holdsy.`, teamWhy,
         `<p style="margin:0">${esc(d.crew_name)} has signed <strong>${esc(d.title)}</strong>. The signed copy, with the date, time and a fingerprint of what they signed, is in Holdsy.</p>${button(link, "Open in Holdsy")}`,
         `${d.crew_name} has signed ${d.title}. The signed copy is in Holdsy:\n${link}`, "Holdsy"), fromName: "Holdsy" };
+    }
+    case "invoice_request": {
+      const link = `${appUrl}/invoice.html?t=${encodeURIComponent(d.avail_token ?? "")}`;
+      const subject = `${company}: send your invoice for ${d.job_title}`;
+      return { ...mk(subject, `Your agreed rate and days are filled in already. Takes a minute.`, crewWhy,
+        `<p style="margin:0">Hi ${esc(first(d.crew_name))},</p>
+<p>Thanks for your work on <strong>${esc(d.job_title)}</strong> (${esc(dates(d.start_date, d.end_date))}). Send your invoice here and it goes straight to ${esc(company)}, matched to your booking.</p>
+<p>Your agreed rate and days are filled in already. Add any agreed extras and attach your own invoice if you like.</p>${button(link, "Send my invoice")}`,
+        `Hi ${first(d.crew_name)},\n\nThanks for your work on ${d.job_title}. Send your invoice here, your agreed rate and days are filled in already:\n${link}`), ...base };
+    }
+    case "invoice_in": {
+      const subject = `${d.crew_name} ${d.updated ? "updated" : "sent"} their invoice for ${d.job_title}`;
+      const amt = money(d.total, d.currency);
+      return { ...mk(subject, `${amt}${d.matches ? ", matches the booking" : ", check it against the booking"}.`, teamWhy,
+        `<p style="margin:0">${esc(d.crew_name)} has ${d.updated ? "updated" : "sent"} their invoice for <strong>${esc(d.job_title)}</strong>: <strong>${esc(amt)}</strong>.</p>
+<p>${d.matches ? "It matches the agreed rate and days." : "It doesn't match the agreed rate and days exactly, so have a look before you approve it."}</p>${button(`${appUrl}/app.html#invoices`, "Check it in Holdsy")}`,
+        `${d.crew_name} has ${d.updated ? "updated" : "sent"} their invoice for ${d.job_title}: ${amt}. ${d.matches ? "It matches the booking." : "Check it against the booking."}\n${appUrl}/app.html#invoices`, "Holdsy"), fromName: "Holdsy" };
+    }
+    case "invoice_query": {
+      const link = `${appUrl}/invoice.html?t=${encodeURIComponent(d.avail_token ?? "")}`;
+      const subject = `Question about your invoice for ${d.job_title}`;
+      return { ...mk(subject, `${company} needs a change before they can pay it.`, crewWhy,
+        `<p style="margin:0">Hi ${esc(first(d.crew_name))},</p>
+<p>${esc(company)} has a question about your invoice${d.number ? " " + esc(d.number) : ""} for ${esc(d.job_title)}:</p>
+<p style="background:#F6F6F3;border-radius:10px;padding:12px 14px">${esc(d.note)}</p>
+<p>Update it here and they'll get the new version straight away.</p>${button(link, "Update my invoice")}`,
+        `Hi ${first(d.crew_name)},\n\n${company} has a question about your invoice for ${d.job_title}:\n\n"${d.note}"\n\nUpdate it here:\n${link}`), ...base };
+    }
+    case "invoice_paid": {
+      const subject = `${company} has paid your invoice for ${d.job_title}`;
+      const amt = money(d.total, d.currency);
+      return { ...mk(subject, `${amt} is on its way.`, crewWhy,
+        `<p style="margin:0">Hi ${esc(first(d.crew_name))},</p>
+<p>${esc(company)} has marked your invoice${d.number ? " " + esc(d.number) : ""} for ${esc(d.job_title)} as paid: <strong>${esc(amt)}</strong>. Depending on the bank it can take a day or two to show.</p>`,
+        `Hi ${first(d.crew_name)},\n\n${company} has marked your invoice for ${d.job_title} as paid: ${amt}. It can take a day or two to show.`), ...base };
     }
     default:
       throw new Error(`Unknown email kind: ${o.kind}`);

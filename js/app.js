@@ -10,6 +10,7 @@ var ICON = {
   today: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg>',
   jobs: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M8 6V4h8v2"/></svg>',
   crew: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 010 7M21.5 20c-.4-2.4-1.7-4-3.5-4.9"/></svg>',
+  invoices: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>',
   clients: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 17c.6-1.8 2-2.8 3.5-2.8s2.9 1 3.5 2.8M15 10h4M15 14h3"/></svg>',
   team: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M19 8v6M16 11h6"/></svg>',
   settings: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>'
@@ -29,7 +30,7 @@ function wantedPlan() {
   if (m) { try { localStorage.setItem("holdsy-plan", m[1]); } catch (e) { /* storage off */ } return m[1]; }
   try { var v = localStorage.getItem("holdsy-plan"); return v === "solo" ? "solo" : "production"; } catch (e) { return "production"; }
 }
-var NAV = [["today", "Today"], ["jobs", "Jobs"], ["crew", "Crew"], ["clients", "Clients"], ["team", "Team"], ["settings", "Settings"]];
+var NAV = [["today", "Today"], ["jobs", "Jobs"], ["crew", "Crew"], ["invoices", "Invoices"], ["clients", "Clients"], ["team", "Team"], ["settings", "Settings"]];
 var ASK_LABEL = { queued: "Waiting", asked: "Asked", maybe: "Maybe", confirmed: "Booked", declined: "Can't", no_reply: "No reply", released: "Released", cancelled: "Removed" };
 var JOB_LABEL = { draft: "Draft", live: "Asking", done: "Done", cancelled: "Cancelled" };
 
@@ -78,12 +79,13 @@ async function loadAll() {
     sb.from("templates").select("*").eq("company_id", S.cid).order("name"),
     sb.from("call_sheets").select("*").eq("company_id", S.cid),
     sb.from("call_sheet_recipients").select("*").eq("company_id", S.cid),
-    sb.from("memos").select("*").eq("company_id", S.cid).order("created_at", { ascending: false })
+    sb.from("memos").select("*").eq("company_id", S.cid).order("created_at", { ascending: false }),
+    sb.from("invoices").select("*").eq("company_id", S.cid).order("created_at", { ascending: false })
   ]);
   S.company = q(res[0]); S.crew = q(res[1]); S.jobs = q(res[2]); S.roles = q(res[3]); S.asks = q(res[4]); S.activity = q(res[5]); S.members = q(res[6]);
   S.clients = res[7].error ? [] : res[7].data; S.enquiries = res[8].error ? [] : res[8].data; S.quotes = res[9].error ? [] : res[9].data; S.posts = res[10].error ? [] : res[10].data; S.apps = res[11].error ? [] : res[11].data; S.off = res[12] && !res[12].error ? res[12].data || [] : [];
   var opt = function (i) { return res[i] && !res[i].error ? res[i].data || [] : []; };
-  S.files = opt(13); S.forms = opt(14); S.templates = opt(15); S.sheets = opt(16); S.recips = opt(17); S.memos = opt(18);
+  S.files = opt(13); S.forms = opt(14); S.templates = opt(15); S.sheets = opt(16); S.recips = opt(17); S.memos = opt(18); S.invoices = opt(19);
   S.member = S.members.find(function (m) { return m.user_id === S.user.id; }) || null;
   S.invites = isOwner() ? q(await sb.from("invites").select("*").eq("company_id", S.cid).is("accepted_at", null).order("created_at", { ascending: false })) : [];
 }
@@ -162,6 +164,8 @@ function doubleBooked() {
 // Paperwork that needs a person: questions on deal memos, and expired insurance / right to work for crew booked on upcoming jobs.
 function paperIssues() {
   var out = [], today = todayStr(), seen = {};
+  var ic = (S.invoices || []).filter(function (i) { return i.status === "submitted"; });
+  if (ic.length) out.push({ t: ic.length + " invoice" + (ic.length === 1 ? "" : "s") + " to check", s: ic.filter(function (i) { return i.expected != null && +i.subtotal !== +i.expected; }).length + " don't match the booking", b: "Check", btn: 'data-go="invoices"' });
   (S.memos || []).filter(function (m) { return m.status === "declined"; }).forEach(function (m) { var c = byId(S.crew, m.crew_id) || {}; out.push({ t: (c.name || "Someone") + " has a question about " + m.title, s: m.decline_note || "They didn't sign it", b: "Open", btn: 'data-act="memo-open" data-id="' + esc(m.id) + '"' }); });
   S.asks.filter(function (a) { var j = byId(S.jobs, a.job_id); return a.status === "confirmed" && j && j.status !== "done" && j.status !== "cancelled" && (!j.start_date || (j.end_date || j.start_date) >= today); }).forEach(function (a) {
     if (seen[a.crew_id]) return; var f = formOf(a.crew_id); if (!f) return; var j = byId(S.jobs, a.job_id), c = byId(S.crew, a.crew_id) || {};
@@ -269,20 +273,20 @@ function shell() {
     (S.companies.length > 1 ? '<label>Company<select id="cosel">' + S.companies.map(function (c) { return '<option value="' + esc(c.id) + '"' + (c.id === S.cid ? " selected" : "") + ">" + esc(c.name) + "</option>"; }).join("") + "</select></label>" : "") +
     '<button data-go="settings">Settings</button><button data-go="team">Team</button><a href="/help.html" target="_blank" rel="noopener">Help centre</a><button data-act="signout">Sign out</button></div></details></div></header>' +
     '<main><div class="top"><h1 id="title"></h1><span class="sp"></span><div id="topacts" class="toolbar" style="margin:0"></div></div><div id="page"></div></main>' +
-    '<nav class="bnav">' + nav + "</nav>";
+    '<nav class="bnav">' + NAV.filter(function (x) { return x[0] !== "team" && x[0] !== "settings"; }).map(function (x) { return '<button data-go="' + x[0] + '" aria-current="' + (V.view === x[0] || (x[0] === "jobs" && V.view === "job")) + '">' + ICON[x[0]] + esc(x[1]) + (x[0] === "today" && n ? '<span class="count">' + n + "</span>" : "") + "</button>"; }).join("") + "</nav>";
   var cs = $("#cosel"); if (cs) cs.addEventListener("change", function () { S.cid = cs.value; try { localStorage.setItem("holdsy-company", S.cid); } catch (e) { /* storage off */ } refresh(true); });
 }
 function render() {
   shell();
   var page = $("#page"), title = $("#title"), acts = $("#topacts");
-  var views = { today: viewToday, jobs: viewJobs, job: viewJob, crew: viewCrew, clients: viewClients, team: viewTeam, settings: viewSettings };
+  var views = { invoices: viewInvoices, today: viewToday, jobs: viewJobs, job: viewJob, crew: viewCrew, clients: viewClients, team: viewTeam, settings: viewSettings };
   (views[V.view] || viewToday)(page, title, acts);
   if (S.inviteMsg) { toast(S.inviteMsg, S.inviteBad); S.inviteMsg = ""; S.inviteBad = false; }
 }
 function go(h) { location.hash = h; }
 function route() {
   var h = location.hash.replace(/^#/, ""); var p = h.split("/");
-  if (p[0] === "job" && p[1]) { if (V.id !== p[1]) V.jtab = "crew"; V.view = "job"; V.id = p[1]; } else if (["today", "jobs", "crew", "clients", "team", "settings"].indexOf(p[0]) > -1) { V.view = p[0]; V.id = ""; } else { V.view = "today"; V.id = ""; }
+  if (p[0] === "job" && p[1]) { if (V.id !== p[1]) V.jtab = "crew"; V.view = "job"; V.id = p[1]; } else if (["today", "jobs", "crew", "invoices", "clients", "team", "settings"].indexOf(p[0]) > -1) { V.view = p[0]; V.id = ""; } else { V.view = "today"; V.id = ""; }
   if (S.company) render();
 }
 
@@ -1282,11 +1286,11 @@ function paperworkHTML(j) {
   var bk = bookedOn(j);
   if (!bk.length) return '<div class="card empty">Nobody\'s booked on this job yet. Once crew say yes, their start forms and deal memos show here.</div>';
   var missing = bk.filter(function (a) { var f = formOf(a.crew_id); return !f || !f.submitted_at; }).length;
-  return '<section class="card"><div class="card-h"><h2>Booked crew</h2>' + (missing ? '<button class="btn btn-sm btn-line" data-act="sf-send-job" data-id="' + esc(j.id) + '">Send start form to ' + missing + " without one</button>" : "") + '</div><div class="card-b"><ul class="rows">' +
+  return '<section class="card"><div class="card-h"><h2>Booked crew</h2>' + (missing ? '<button class="btn btn-sm btn-line" data-act="sf-send-job" data-id="' + esc(j.id) + '">Send start form to ' + missing + " without one</button>" : "") + (bk.some(function (a) { return !invOf(a.crew_id, j.id); }) ? '<button class="btn btn-sm btn-line" data-act="inv-req" data-id="' + esc(j.id) + '">Ask for invoices</button>' : "") + '</div><div class="card-b"><ul class="rows">' +
     bk.map(function (a) {
       var c = byId(S.crew, a.crew_id) || {}, r = byId(S.roles, a.role_id) || {}, ms = (S.memos || []).filter(function (m) { return m.crew_id === c.id && m.job_id === j.id && m.status !== "void"; });
       var m = ms[0];
-      return '<li style="align-items:flex-start">' + av(c.name) + '<div class="grow"><div class="t">' + esc(c.name) + ' <span class="small muted" style="font-weight:400">' + esc(r.title || "") + '</span></div><div class="pw">' + paperChips(c.id) + (m ? pill(MEMO_CLS[m.status], "Memo: " + MEMO_LABEL[m.status]) : '<span class="chip">No deal memo</span>') + "</div></div>" +
+      return '<li style="align-items:flex-start">' + av(c.name) + '<div class="grow"><div class="t">' + esc(c.name) + ' <span class="small muted" style="font-weight:400">' + esc(r.title || "") + '</span></div><div class="pw">' + paperChips(c.id) + (m ? pill(MEMO_CLS[m.status], "Memo: " + MEMO_LABEL[m.status]) : '<span class="chip">No deal memo</span>') + (invOf(c.id, j.id) ? '<button class="pill s-' + INV_CLS[invOf(c.id, j.id).status] + '" style="border:0;cursor:pointer" data-act="inv-open" data-id="' + esc(invOf(c.id, j.id).id) + '">Invoice: ' + esc(INV_LABEL[invOf(c.id, j.id).status]) + " · " + esc(money(invOf(c.id, j.id).total, cur())) + "</button>" : '<span class="chip">No invoice yet</span>') + "</div></div>" +
         '<div class="acts">' + (m ? '<button class="btn btn-sm btn-line" data-act="memo-open" data-id="' + esc(m.id) + '">Memo</button>' : '<button class="btn btn-sm" data-act="memo-new" data-id="' + esc(c.id) + '" data-job="' + esc(j.id) + '">Send deal memo</button>') + '<button class="btn btn-sm btn-ghost" data-act="edit-crew" data-id="' + esc(c.id) + '">Profile</button></div></li>';
     }).join("") + "</ul></div></section>";
 }
@@ -1401,7 +1405,7 @@ function download(name, text, type) {
 function csvCell(v) { v = v == null ? "" : String(v); if (/^[=+\-@]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
 function exportJSON() {
   var stamp = new Date().toISOString().slice(0, 10), slug = String(S.company.name).toLowerCase().replace(/[^a-z0-9]+/g, "-");
-  var out = isOwner() ? { exported_at: new Date().toISOString(), company: S.company, team: S.members, crew: S.crew, availability: S.off, start_forms: S.forms, files: (S.files || []).map(function (f) { return { name: f.name, kind: f.kind, crew_id: f.crew_id, created_at: f.created_at }; }), jobs: S.jobs, roles: S.roles, bookings_and_asks: S.asks, call_sheets: S.sheets, call_sheet_recipients: S.recips, deal_memos: S.memos, templates: S.templates, clients: S.clients, enquiries: S.enquiries, quotes: S.quotes, job_posts: S.posts, applications: (S.apps || []).map(function (x) { var y = Object.assign({}, x); delete y.cv_text; return y; }), activity: S.activity }
+  var out = isOwner() ? { exported_at: new Date().toISOString(), company: S.company, team: S.members, crew: S.crew, availability: S.off, start_forms: S.forms, files: (S.files || []).map(function (f) { return { name: f.name, kind: f.kind, crew_id: f.crew_id, created_at: f.created_at }; }), jobs: S.jobs, roles: S.roles, bookings_and_asks: S.asks, call_sheets: S.sheets, call_sheet_recipients: S.recips, deal_memos: S.memos, crew_invoices: S.invoices, templates: S.templates, clients: S.clients, enquiries: S.enquiries, quotes: S.quotes, job_posts: S.posts, applications: (S.apps || []).map(function (x) { var y = Object.assign({}, x); delete y.cv_text; return y; }), activity: S.activity }
     : { exported_at: new Date().toISOString(), you: { email: S.user.email, name: S.member && S.member.name, role: S.member && S.member.role, joined: S.member && S.member.created_at }, company: { name: S.company.name } };
   download("holdsy-" + slug + "-" + stamp + ".json", JSON.stringify(out, null, 2), "application/json");
 }
@@ -1442,6 +1446,71 @@ function deleteAccountForm() {
   });
 }
 
+
+/* ======================================================================
+   Crew invoices (3 Dec 2026)
+   ====================================================================== */
+var INV_LABEL = { submitted: "To check", queried: "Queried", approved: "Approved", paid: "Paid", void: "Cancelled" };
+var INV_CLS = { submitted: "asked", queried: "declined", approved: "maybe", paid: "confirmed", void: "cancelled" };
+function invLink(c) { return location.origin + "/invoice.html?t=" + encodeURIComponent(c.avail_token || ""); }
+function invOf(crewId, jobId) { return (S.invoices || []).find(function (i) { return i.crew_id === crewId && i.job_id === jobId && i.status !== "void"; }) || null; }
+function invMatch(i) {
+  if (i.expected == null) return '<span class="chip">No agreed rate</span>';
+  var d = Math.round((+i.subtotal - +i.expected) * 100) / 100;
+  if (d === 0) return '<span class="chip ok">Matches booking</span>';
+  return '<span class="chip ' + (d > 0 ? "warn" : "ok") + '">' + esc(money(Math.abs(d), cur())) + (d > 0 ? " over" : " under") + " agreed</span>";
+}
+function invDue(i) { var n = daysTo(i.due_date); if (n == null || i.status === "paid") return ""; return n < 0 ? '<span class="chip bad">Overdue ' + -n + "d</span>" : n <= 7 ? '<span class="chip warn">Due in ' + n + "d</span>" : '<span class="small muted">Due ' + esc(dates(i.due_date)) + "</span>"; }
+function bankOf(crewId) { var f = formOf(crewId); var d = f && f.data || {}; return d.sort_code && d.account_number ? { name: d.account_name || d.legal_name || "", sort: d.sort_code, acc: d.account_number } : null; }
+function viewInvoices(page, title, acts) {
+  title.textContent = "Invoices";
+  var all = (S.invoices || []).filter(function (i) { return i.status !== "void"; }), tab = V.itab || "submitted";
+  var sum = function (st) { return all.filter(function (i) { return i.status === st; }).reduce(function (n, i) { return n + +i.total; }, 0); };
+  var cnt = function (st) { return all.filter(function (i) { return i.status === st; }).length; };
+  var monthStart = todayStr().slice(0, 8) + "01";
+  var paidMonth = all.filter(function (i) { return i.status === "paid" && i.paid_at && i.paid_at.slice(0, 10) >= monthStart; }).reduce(function (n, i) { return n + +i.total; }, 0);
+  acts.innerHTML = "";
+  var rows = all.filter(function (i) { return i.status === tab; }).sort(function (a, b) { return String(a.due_date || "").localeCompare(String(b.due_date || "")); });
+  page.innerHTML = '<div class="stats"><div class="stat' + (cnt("submitted") ? " hl" : "") + '"><b>' + cnt("submitted") + '</b><span>To check · ' + esc(shortMoney(sum("submitted"))) + '</span></div><div class="stat"><b>' + cnt("queried") + '</b><span>Queried, waiting on crew</span></div><div class="stat"><b>' + esc(shortMoney(sum("approved"))) + "</b><span>Approved, to pay (" + cnt("approved") + ')</span></div><div class="stat"><b>' + esc(shortMoney(paidMonth)) + "</b><span>Paid this month</span></div></div>" +
+    '<div class="tabs">' + [["submitted", "To check"], ["queried", "Queried"], ["approved", "To pay"], ["paid", "Paid"]].map(function (t) { return '<button data-act="itab" data-p="' + t[0] + '" aria-selected="' + (tab === t[0]) + '">' + t[1] + (cnt(t[0]) && t[0] !== "paid" ? " (" + cnt(t[0]) + ")" : "") + "</button>"; }).join("") + "</div>" +
+    (rows.length ? '<section class="card"><div class="card-b" style="padding-top:6px">' +
+      (tab === "approved" ? '<div class="toolbar" style="margin:8px 0"><label class="inline" style="margin:0"><input type="checkbox" id="iall" checked> Select all</label><span class="sp"></span><button class="btn btn-sm btn-line" data-act="inv-export">Download payment file (CSV)</button><button class="btn btn-sm" data-act="inv-paid-sel">Mark selected as paid</button></div>' : "") +
+      '<table class="tbl"><thead><tr>' + (tab === "approved" ? "<th></th>" : "") + '<th>Crew</th><th>Job</th><th class="hide-m">Invoice</th><th>Total</th><th class="hide-m">Check</th><th class="hide-m">' + (tab === "paid" ? "Paid" : "Due") + "</th></tr></thead><tbody>" +
+      rows.map(function (i) { var c = byId(S.crew, i.crew_id) || {}, j = byId(S.jobs, i.job_id) || {}; return '<tr data-act="inv-open" data-id="' + esc(i.id) + '">' + (tab === "approved" ? '<td><input type="checkbox" class="isel" value="' + esc(i.id) + '" checked aria-label="Select ' + esc(c.name) + '"></td>' : "") + "<td><b>" + esc(c.name || "Removed crew") + '</b>' + (tab === "approved" && !bankOf(i.crew_id) ? '<div><span class="chip bad">No bank details</span></div>' : "") + "</td><td>" + esc(j.title || "") + '</td><td class="hide-m">' + esc(i.number || "") + '<div class="small muted">' + esc(dates(i.invoice_date)) + "</div></td><td><b>" + esc(money(i.total, cur())) + '</b></td><td class="hide-m">' + invMatch(i) + '</td><td class="hide-m">' + (tab === "paid" ? esc(dates(String(i.paid_at).slice(0, 10))) : invDue(i)) + "</td></tr>"; }).join("") + "</tbody></table></div></section>"
+      : '<div class="card empty"><div class="big">🧾</div><p>' + (tab === "submitted" ? "No invoices waiting to be checked." : tab === "queried" ? "No queried invoices." : tab === "approved" ? "Nothing approved and waiting to be paid." : "No paid invoices yet.") + "</p>" + (all.length ? "" : '<p class="small muted">After a job, open it, go to <b>Paperwork</b> and press <b>Ask for invoices</b>. Crew send them from a link with their agreed rate and days filled in, and they land here.</p>') + "</div>");
+  var ia = $("#iall"); if (ia) ia.addEventListener("change", function () { page.querySelectorAll(".isel").forEach(function (x) { x.checked = ia.checked; }); });
+  page.querySelectorAll(".isel").forEach(function (x) { x.addEventListener("click", function (e) { e.stopPropagation(); }); });
+}
+function invoiceView(i) {
+  var c = byId(S.crew, i.crew_id) || {}, j = byId(S.jobs, i.job_id) || {}, f = i.file_id ? (S.files || []).find(function (x) { return x.id === i.file_id; }) : null, bk = bankOf(i.crew_id);
+  var KL = { fee: "Fee", overtime: "Overtime", kit: "Kit hire", expenses: "Expenses", other: "Other" };
+  openDrawer("Invoice from " + (c.name || "crew"),
+    '<div class="pw" style="margin:0 0 10px">' + pill(INV_CLS[i.status], INV_LABEL[i.status]) + invMatch(i) + invDue(i) + "</div>" +
+    '<p class="small" style="margin:0 0 10px"><b>' + esc(j.title || "") + "</b> · " + esc(dates(j.start_date, j.end_date)) + (i.number ? " · " + esc(i.number) : "") + " · dated " + esc(dates(i.invoice_date)) + "</p>" +
+    '<table class="tbl qtbl"><thead><tr><th>Line</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Amount</th></tr></thead><tbody>' + (i.lines || []).map(function (l) { return "<tr><td>" + esc(l.desc) + (l.kind !== "fee" ? ' <span class="chip warn">' + esc(KL[l.kind] || l.kind) + "</span>" : "") + '</td><td class="r">' + esc(l.qty) + '</td><td class="r">' + esc(money(l.rate, cur())) + '</td><td class="r">' + esc(money(l.amount, cur())) + "</td></tr>"; }).join("") + "</tbody></table>" +
+    '<div class="qtot"><div><span>Subtotal</span><b>' + esc(money(i.subtotal, cur())) + "</b></div>" + (+i.vat ? "<div><span>VAT " + (+i.vat_rate) + "%</span><b>" + esc(money(i.vat, cur())) + "</b></div>" : "") + '<div class="qt"><span>Total</span><b>' + esc(money(i.total, cur())) + "</b></div>" + (i.expected != null ? '<div class="small muted"><span>Agreed for the booking</span><span>' + esc(money(i.expected, cur())) + "</span></div>" : "") + "</div>" +
+    (f ? '<p><button class="btn btn-sm btn-line" data-act="file-open" data-id="' + esc(f.id) + '">Their invoice: ' + esc(f.name) + "</button></p>" : "") +
+    '<div class="card" style="margin:12px 0"><div class="card-b" style="padding:12px 14px"><b class="small">Pay to</b>' + (bk ? '<dl class="kv" style="margin-top:6px"><dt>Name</dt><dd>' + esc(bk.name) + '</dd><dt>Sort code</dt><dd><span class="secret" data-reveal>' + esc(bk.sort.replace(/(\d\d)(\d\d)(\d\d)/, "$1-$2-$3")) + '</span></dd><dt>Account</dt><dd><span class="secret" data-reveal>' + esc(bk.acc) + "</span></dd></dl>" : '<p class="small" style="margin:4px 0 0"><span class="chip bad">No bank details</span> Ask them to fill in their start form. <button class="link" data-act="sf-send" data-id="' + esc(c.id) + '">Send it</button></p>') + "</div></div>" +
+    (i.status === "queried" && i.query_note ? '<div class="note"><b>You asked:</b> ' + esc(i.query_note) + "</div>" : "") +
+    (i.status === "paid" ? '<p class="small muted">Paid ' + esc(dates(String(i.paid_at).slice(0, 10))) + (i.paid_ref ? " · " + esc(i.paid_ref) : "") + "</p>" : "") +
+    (i.approved_by ? '<p class="small muted">Approved by ' + esc(i.approved_by) + " " + esc(ago(i.approved_at)) + "</p>" : "") +
+    (["submitted", "approved", "queried"].indexOf(i.status) > -1 ? '<form id="iqf" novalidate hidden><label>What needs changing?<textarea name="note" placeholder="e.g. Kit hire wasn\'t agreed, please take it off"></textarea></label><p class="err"></p><button class="btn btn-sm">Send question</button></form>' : "") +
+    (i.status === "approved" ? '<form id="ipf" novalidate hidden><label>Payment reference (optional)<input name="ref" placeholder="e.g. BACS 4 Aug"></label><p class="err"></p><button class="btn btn-sm">Mark as paid and tell them</button></form>' : ""),
+    (i.status === "submitted" ? '<button class="btn btn-ghost danger" data-act="inv-void" data-id="' + esc(i.id) + '">Cancel invoice</button><button class="btn btn-line" data-act="inv-q" data-id="' + esc(i.id) + '">Query it</button><button class="btn" data-act="inv-set" data-s="approved" data-id="' + esc(i.id) + '">Approve</button>' : "") +
+    (i.status === "approved" ? '<button class="btn btn-line" data-act="inv-q" data-id="' + esc(i.id) + '">Query it</button><button class="btn" data-act="inv-p" data-id="' + esc(i.id) + '">Mark as paid</button>' : "") +
+    (i.status === "queried" ? '<button class="btn btn-line" data-act="inv-set" data-s="approved" data-id="' + esc(i.id) + '">Approve as it is</button>' : "") +
+    (i.status === "paid" ? '<button class="btn btn-line" data-close>Close</button>' : ""));
+  $("#dbody").addEventListener("click", function (e) { var s = e.target.closest("[data-reveal]"); if (s) s.classList.toggle("on"); });
+  var qf = $("#iqf"); if (qf) qf.addEventListener("submit", async function (e) { e.preventDefault(); var n = qf.elements.note.value.trim(); if (n.length < 3) { qf.querySelector(".err").textContent = "Say what needs changing so they can fix it."; return; } await run(async function () { q(await sb.rpc("invoice_set_status", { p_invoice: i.id, p_status: "queried", p_note: n })); closeDrawer(); await refresh(); toast("Question sent to " + (c.name || "them")); }, qf.querySelector(".btn")).catch(function () { }); });
+  var pf = $("#ipf"); if (pf) pf.addEventListener("submit", async function (e) { e.preventDefault(); await run(async function () { q(await sb.rpc("invoice_set_status", { p_invoice: i.id, p_status: "paid", p_ref: pf.elements.ref.value.trim() || null })); closeDrawer(); await refresh(); toast("Marked as paid. " + (c.name || "They") + " has been told"); }, pf.querySelector(".btn")).catch(function () { }); });
+}
+function exportPayments(ids) {
+  var rows = [["Payee name", "Sort code", "Account number", "Amount", "Reference"]], missing = 0;
+  ids.forEach(function (id) { var i = (S.invoices || []).find(function (x) { return x.id === id; }); if (!i) return; var b = bankOf(i.crew_id), c = byId(S.crew, i.crew_id) || {}; if (!b) { missing++; return; } rows.push([b.name || c.name, b.sort, b.acc, (+i.total).toFixed(2), (i.number || ("Holdsy " + String(i.id).slice(0, 8))).slice(0, 18)]); });
+  download("holdsy-payments-" + todayStr() + ".csv", rows.map(function (r) { return r.map(csvCell).join(","); }).join("\n"), "text/csv");
+  toast((rows.length - 1) + " payment" + (rows.length === 2 ? "" : "s") + " in the file" + (missing ? ". " + missing + " left out: no bank details" : ""), !!missing);
+}
+
 /* ---------- actions ---------- */
 document.addEventListener("click", async function (e) {
   if (e.target.closest("[data-close]") || e.target.id === "scrim") { closeDrawer(); return; }
@@ -1451,6 +1520,20 @@ document.addEventListener("click", async function (e) {
   var b = e.target.closest("[data-act]"); if (!b) return;
   var a = b.getAttribute("data-act"), id = b.getAttribute("data-id");
   try {
+    if (a === "itab") { V.itab = b.getAttribute("data-p"); render(); return; }
+    if (a === "inv-open") { invoiceView((S.invoices || []).find(function (x) { return x.id === id; })); return; }
+    if (a === "inv-set") { await run(async function () { q(await sb.rpc("invoice_set_status", { p_invoice: id, p_status: b.getAttribute("data-s") })); closeDrawer(); await refresh(); toast("Approved"); }, b).catch(function () { }); return; }
+    if (a === "inv-void") { if (!confirm("Cancel this invoice? They can send a new one.")) return; await run(async function () { q(await sb.rpc("invoice_set_status", { p_invoice: id, p_status: "void" })); closeDrawer(); await refresh(); toast("Cancelled"); }, b).catch(function () { }); return; }
+    if (a === "inv-q") { var qf0 = $("#iqf"); if (qf0) { qf0.hidden = false; qf0.elements.note.focus(); } return; }
+    if (a === "inv-p") { var pf0 = $("#ipf"); if (pf0) { pf0.hidden = false; pf0.elements.ref.focus(); } return; }
+    if (a === "inv-req") { await run(async function () { var n1 = q(await sb.rpc("invoice_request", { p_job: id })); await refresh(); toast(n1 ? "Asked " + n1 + " for their invoice" : "Everyone's sent one or was asked today"); }, b).catch(function () { }); return; }
+    if (a === "inv-export") { var ids = Array.prototype.map.call(document.querySelectorAll(".isel:checked"), function (x) { return x.value; }); if (!ids.length) { toast("Tick the invoices to pay", true); return; } exportPayments(ids); return; }
+    if (a === "inv-paid-sel") {
+      var ids2 = Array.prototype.map.call(document.querySelectorAll(".isel:checked"), function (x) { return x.value; }); if (!ids2.length) { toast("Tick the invoices you've paid", true); return; }
+      if (!confirm("Mark " + ids2.length + " invoice" + (ids2.length === 1 ? "" : "s") + " as paid? Crew will get an email to say so.")) return;
+      var okn = 0; b.disabled = true; for (var pi = 0; pi < ids2.length; pi++) { var rp = await sb.rpc("invoice_set_status", { p_invoice: ids2[pi], p_status: "paid" }); if (!rp.error) okn++; }
+      await refresh(); toast(okn + " marked as paid"); return;
+    }
     if (a === "jtab") { V.jtab = b.getAttribute("data-p"); render(); return; }
     if (a === "sf-view") { formView(byId(S.crew, id)); return; }
     if (a === "sf-send") { await run(async function () { q(await sb.rpc("send_start_form", { p_crew: id })); await refresh(); toast("Start form sent"); }, b).catch(function () { }); return; }

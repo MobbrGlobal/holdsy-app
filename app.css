@@ -266,3 +266,8 @@ details.range{border:1px solid var(--line);border-radius:12px;padding:10px 14px;
 .secret{filter:blur(5px);cursor:pointer;user-select:none}.secret.on{filter:none;user-select:auto}
 .flist{list-style:none;margin:0;padding:0}.flist li{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.flist li:last-child{border:0}
 .jtabs{margin-top:-6px}
+/* invoices */
+.inv-l{display:grid;grid-template-columns:2fr 1fr .8fr .9fr 32px;gap:6px;align-items:end;margin-bottom:4px}
+.inv-l label{margin-bottom:6px}.inv-l input,.inv-l select{padding:8px 9px;font-size:14px}
+@media(max-width:620px){.inv-l{grid-template-columns:1fr 1fr;padding:8px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px}.inv-l label:first-child{grid-column:1/-1}.inv-l button{grid-column:2;justify-self:end}}
+.inv-sum{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px}.inv-sum .stat{flex:1;min-width:160px}

@@ -7,6 +7,7 @@ Disallow: /avail.html
 Disallow: /startform.html
 Disallow: /callsheet.html
 Disallow: /memo.html
+Disallow: /invoice.html
 Disallow: /enquire.html
 
 Sitemap: https://holdsy.app/sitemap.xml
