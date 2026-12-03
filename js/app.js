@@ -178,10 +178,15 @@ async function handleInvite() {
 function shell() {
   var n = needsYou().length + emptyRoles().length + S.apps.filter(function (x) { return x.status === "new"; }).length + (bizOn() ? S.enquiries.filter(function (e) { return e.status === "new"; }).length : 0);
   var nav = NAV.map(function (x) { return '<button data-go="' + x[0] + '" aria-current="' + (V.view === x[0] || (x[0] === "jobs" && V.view === "job")) + '">' + ICON[x[0]] + esc(x[1]) + (x[0] === "today" && n ? '<span class="count">' + n + "</span>" : "") + "</button>"; }).join("");
-  app.innerHTML = '<div class="shell"><aside class="side"><div class="brand"><i></i>holdsy</div>' +
-    (S.companies.length > 1 ? '<select id="cosel">' + S.companies.map(function (c) { return '<option value="' + esc(c.id) + '"' + (c.id === S.cid ? " selected" : "") + ">" + esc(c.name) + "</option>"; }).join("") + "</select>" : "") +
-    nav + '<span class="sp"></span><div class="who">' + esc((S.member && S.member.name) || S.user.email) + "<br>" + esc(S.company ? S.company.name : "") + '</div><button data-act="signout">Sign out</button></aside>' +
-    '<main><div class="top"><h1 id="title"></h1><span class="sp"></span><div id="topacts" class="toolbar" style="margin:0"></div></div><div id="page"></div></main></div>' +
+  var who = (S.member && S.member.name) || S.user.email;
+  var navTop = NAV.map(function (x) { return '<button data-go="' + x[0] + '" aria-current="' + (V.view === x[0] || (x[0] === "jobs" && V.view === "job")) + '">' + esc(x[1]) + (x[0] === "today" && n ? '<span class="count">' + n + "</span>" : "") + "</button>"; }).join("");
+  app.innerHTML = '<header class="hdr"><div class="hwrap"><button class="brand" data-go="today" aria-label="Holdsy home"><i></i>holdsy</button>' +
+    '<nav class="tnav" aria-label="Main">' + navTop + '</nav>' +
+    '<details class="acct"><summary aria-label="Account"><span class="av">' + esc(initials(who)) + '</span><span class="acct-n">' + esc(S.company ? S.company.name : "") + '</span></summary><div class="acct-m">' +
+    '<div class="acct-who"><b>' + esc(who) + '</b><span>' + esc(S.user.email) + '</span></div>' +
+    (S.companies.length > 1 ? '<label>Company<select id="cosel">' + S.companies.map(function (c) { return '<option value="' + esc(c.id) + '"' + (c.id === S.cid ? " selected" : "") + ">" + esc(c.name) + "</option>"; }).join("") + "</select></label>" : "") +
+    '<button data-go="settings">Settings</button><button data-go="team">Team</button><a href="/help.html" target="_blank" rel="noopener">Help centre</a><button data-act="signout">Sign out</button></div></details></div></header>' +
+    '<main><div class="top"><h1 id="title"></h1><span class="sp"></span><div id="topacts" class="toolbar" style="margin:0"></div></div><div id="page"></div></main>' +
     '<nav class="bnav">' + nav + "</nav>";
   var cs = $("#cosel"); if (cs) cs.addEventListener("change", function () { S.cid = cs.value; try { localStorage.setItem("holdsy-company", S.cid); } catch (e) { /* storage off */ } refresh(true); });
 }
@@ -998,6 +1003,7 @@ function planCard() {
 /* ---------- actions ---------- */
 document.addEventListener("click", async function (e) {
   if (e.target.closest("[data-close]") || e.target.id === "scrim") { closeDrawer(); return; }
+  var ac = document.querySelector("details.acct[open]"); if (ac && (!e.target.closest("details.acct") || e.target.closest(".acct-m button,.acct-m a"))) ac.removeAttribute("open");
   var g = e.target.closest("[data-go]"); if (g && !e.target.closest("button[data-act]")) { go(g.getAttribute("data-go")); return; }
   var au = e.target.closest("[data-auth]"); if (au) { authView(au.getAttribute("data-auth")); return; }
   var b = e.target.closest("[data-act]"); if (!b) return;
