@@ -31,6 +31,8 @@ function wantedPlan() {
   if (m) { try { localStorage.setItem("holdsy-plan", m[1]); } catch (e) { /* storage off */ } return m[1]; }
   try { var v = localStorage.getItem("holdsy-plan"); return v === "solo" ? "solo" : "production"; } catch (e) { return "production"; }
 }
+// What the page was opened with (Supabase clears its own tokens from the address bar).
+var ARRIVED = location.hash;
 var NAV = [["today", "Today"], ["jobs", "Jobs"], ["crew", "Crew"], ["invoices", "Invoices"], ["clients", "Clients"], ["team", "Team"], ["settings", "Settings"]];
 var ASK_LABEL = { queued: "Waiting", asked: "Asked", maybe: "Maybe", confirmed: "Booked", declined: "Can't", no_reply: "No reply", released: "Released", cancelled: "Removed" };
 var JOB_LABEL = { draft: "Draft", live: "Asking", done: "Done", cancelled: "Cancelled" };
@@ -193,7 +195,7 @@ function jobStats(j) {
 }
 
 /* ---------- auth ---------- */
-function authView(mode, msg) {
+function authView(mode, msg, good) {
   mode = mode || "in";
   var inv = !!pendingInvite();
   app.innerHTML = '<div class="auth"><div class="box"><div class="brand"><i></i>holdsy</div>' +
@@ -202,18 +204,18 @@ function authView(mode, msg) {
     (mode === "reset" ? '<form id="af"><p class="muted" style="margin-top:0">We\'ll email you a link to set a new password.</p><label>Email<input name="email" type="email" required autocomplete="email"></label><p class="err"></p><button class="btn" style="width:100%">Send reset link</button><p class="small" style="text-align:center"><button type="button" class="link" data-auth="in">Back to sign in</button></p></form>'
       : '<form id="af">' + (mode === "up" ? '<label>Your name<input name="name" required autocomplete="name"></label>' : "") +
       '<label>Email<input name="email" type="email" required autocomplete="email"></label><label>Password<input name="password" type="password" required minlength="8" autocomplete="' + (mode === "up" ? "new-password" : "current-password") + '"></label>' +
-      '<p class="err">' + esc(msg || "") + '</p><button class="btn" style="width:100%">' + (mode === "up" ? "Create account" : "Sign in") + "</button>" +
+      '<p class="err' + (good ? " ok" : "") + '">' + esc(msg || "") + '</p><button class="btn" style="width:100%">' + (mode === "up" ? "Create account" : "Sign in") + "</button>" +
       (mode === "in" ? '<p class="small" style="text-align:center"><button type="button" class="link" data-auth="reset">Forgotten your password?</button></p>' : '<p class="small muted" style="text-align:center">14 days free, every tool switched on. You add a card to start, nothing is taken today.<br>By creating an account you agree to our <a class="link" href="/terms.html" target="_blank">terms</a> and <a class="link" href="/privacy.html" target="_blank">privacy policy</a>.</p>') + "</form>") +
     "</div></div>";
   var f = $("#af");
   f.addEventListener("submit", async function (e) {
     e.preventDefault(); var el = f.elements, err = f.querySelector(".err"), b = f.querySelector(".btn"); err.textContent = ""; b.disabled = true;
     try {
-      var redirect = location.origin + "/app.html" + location.hash;
+      var redirect = location.origin + "/app.html";
       if (mode === "reset") { q(await sb.auth.resetPasswordForEmail(el.email.value.trim(), { redirectTo: location.origin + "/app.html#reset" })); f.innerHTML = '<p>Check your inbox for a link to set a new password.</p>'; return; }
       if (mode === "up") {
         var r = await sb.auth.signUp({ email: el.email.value.trim(), password: el.password.value, options: { data: { name: el.name.value.trim() }, emailRedirectTo: redirect } });
-        q(r); if (!r.data.session) { f.innerHTML = "<p><b>Check your inbox.</b> We've sent a link to " + esc(el.email.value.trim()) + " to confirm your email. Open it on this device to carry on.</p>"; return; }
+        q(r); if (!r.data.session) { f.innerHTML = "<p><b>Check your inbox.</b> We've sent a link to " + esc(el.email.value.trim()) + " to confirm your email. Tap it and you'll be signed straight in.</p><p class=\"small muted\">Nothing there? Check your junk folder, or <button type=\"button\" class=\"link\" data-auth=\"in\">sign in</button> once you've confirmed.</p>"; return; }
       } else q(await sb.auth.signInWithPassword({ email: el.email.value.trim(), password: el.password.value }));
       await boot();
     } catch (x) { err.textContent = friendly(x); b.disabled = false; }
@@ -226,6 +228,7 @@ function resetView() {
 
 /* ---------- onboarding ---------- */
 function onboardView() {
+  if (S.inviteMsg) { setTimeout(function () { toast(S.inviteMsg, S.inviteBad); S.inviteMsg = ""; S.inviteBad = false; }, 50); }
   var nm = (S.user.user_metadata && S.user.user_metadata.name) || "";
   app.innerHTML = '<div class="auth"><div class="box"><div class="brand"><i></i>holdsy</div><h2 class="d up" style="font-size:22px;margin-bottom:6px">Set up your company</h2><p class="muted" style="margin-top:0">This is the name crew see when Holdsy asks them if they\'re free.</p>' +
     '<form id="of"><label>Company name<input name="name" required maxlength="120" placeholder="e.g. Northern Lights Productions"></label><label>Your name<input name="me" required value="' + esc(nm) + '"></label>' +
@@ -1865,7 +1868,13 @@ async function boot() {
   var s = (await sb.auth.getSession()).data.session;
   if (location.hash === "#reset" && s) { resetView(); return; }
   var su = /^#signup/.test(location.hash); if (su) wantedPlan();
-  if (!s) { authView(pendingInvite() || su ? "up" : "in"); return; }
+  if (!s) {
+    // Came from a confirmation email but no session: link expired, already used, or opened in a different app.
+    if (/error_code=|error=/.test(ARRIVED)) { history.replaceState(null, "", "/app.html"); authView("in", /otp_expired|expired/.test(ARRIVED) ? "That link has expired or was already used. If you've confirmed your email, just sign in." : "That link didn't work. If you've confirmed your email, just sign in."); return; }
+    if (/type=(signup|email)/.test(ARRIVED)) { history.replaceState(null, "", "/app.html"); authView("in", "Email confirmed. Sign in to carry on.", true); return; }
+    authView(pendingInvite() || su ? "up" : "in"); return;
+  }
+  if (/type=(signup|email)/.test(ARRIVED)) { S.inviteMsg = "Email confirmed. Welcome to Holdsy!"; ARRIVED = ""; }
   if (su) history.replaceState(null, "", "/app.html");
   S.user = s.user;
   await handleInvite();

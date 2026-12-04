@@ -283,3 +283,4 @@ details.range{border:1px solid var(--line);border-radius:12px;padding:10px 14px;
 .cv-steps li:first-child::before{background:#1F9D63}
 .cv-steps li:last-child{padding-bottom:0}
 .cv-steps span{color:var(--mut)}
+.err.ok{color:#0B6B43}
