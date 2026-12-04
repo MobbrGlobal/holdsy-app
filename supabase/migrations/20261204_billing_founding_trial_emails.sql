@@ -1,0 +1,8 @@
+-- 4 Dec 2026 (applied live via MCP): Stripe billing follow-ups.
+-- 1) A trial counts only once a card is on file (Stripe subscription exists).
+-- 2) Founding price: £99/$119/€115 a month for life, first 20 Production companies.
+--    founding_left() (public), billing_mark_founding() (service role), companies.price_founding.
+-- 3) trial_nudges(): new 'trial_card' nudge for companies with no card; d1/d3/d10/d13 only with a card;
+--    d10/d13 skipped if cancelled; data now includes price, founding and trial_ends_at.
+-- 4) private.flags trial_end_emails = true.
+-- See migrations trial_needs_card, founding_price, founding_price_mark, trial_emails_with_card in Supabase.

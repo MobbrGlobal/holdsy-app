@@ -7,6 +7,8 @@ const ADDRESS = "Holdsy is run by Mobbr Ltd, 23 Broome Way, Huntington, York, YO
 export function esc(v: unknown): string {
   return String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
+function longDate(v: unknown): string { const t = new Date(String(v ?? "")); return isNaN(t.getTime()) ? "the day your trial ends" : t.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/London" }); }
+function planName(p: unknown): string { return p === "solo" ? "Solo PM" : p === "studio" ? "Studio" : "Production company"; }
 function first(name: unknown): string { return String(name ?? "").trim().split(/\s+/)[0] || "there"; }
 function shell(company: string, subject: string, preview: string, why: string, body: string, appUrl: string): string {
   const pad = "&#847;&zwnj;&nbsp;".repeat(40);
@@ -35,6 +37,7 @@ export function render(o: Tip, appUrl: string): Rendered {
   const mk = (subject: string, preview: string, why: string, body: string, text: string, co = company) =>
     ({ subject, html: shell(co, subject, preview, why, body, appUrl), text: text + `\n\n--\n${why}\nSent with Holdsy. ${ADDRESS}.` });
   switch (o.kind) {
+    case "trial_card":
     case "trial_d1":
     case "trial_d3":
     case "trial_d10":
@@ -86,17 +89,29 @@ export function render(o: Tip, appUrl: string): Rendered {
           cta = app; ctaLabel = "Open Holdsy";
         }
       } else if (o.kind === "trial_d10") {
-        subject = `${d.days_left || 4} days left of your Holdsy trial`;
-        preview = "Here's what you've done so far, and how to keep it going.";
-        paras = ["Kieran here. Your trial has a few days left, so here's where you're at:",
+        const when = longDate(d.trial_ends_at), price = String(d.price || "");
+        subject = `${d.days_left || 4} days left of your free trial`;
+        preview = `Your plan starts on ${when}. Nothing to do if you're happy.`;
+        paras = ["Kieran here. Your free trial has a few days left, so here's where you're at:",
           `${crew} crew on your list, ${jobs} job${jobs === 1 ? "" : "s"}, ${asks} ask${asks === 1 ? "" : "s"} sent and ${booked} booking${booked === 1 ? "" : "s"}.`,
-          "To keep going, pick a plan in Settings. Everything you've set up stays exactly as it is."];
-        cta = settings; ctaLabel = "Choose my plan";
+          `On ${when} your ${planName(d.plan)} plan starts at ${price} a month${d.founding ? ", your founding price, locked in for life" : ""}. You don't need to do anything to keep going.`,
+          "Not for you? Cancel in Settings before then and you won't pay a penny. I'd really like to know why, though."];
+        cta = app; ctaLabel = "Open Holdsy";
+      } else if (o.kind === "trial_d13") {
+        const price = String(d.price || "");
+        subject = "Your free trial ends tomorrow";
+        preview = `Tomorrow your plan starts at ${price} a month. Everything stays as it is.`;
+        paras = ["Kieran here. A quick heads up that your free trial ends tomorrow.",
+          `From then your ${planName(d.plan)} plan is ${price} a month${d.founding ? " (your founding price, for life)" : ""}, taken from the card you added. Your crew list, jobs and paperwork all stay exactly as they are.`,
+          "To change plan or cancel, go to Settings, then Your plan, then Manage billing. Cancel before tomorrow and you won't be charged."];
+        cta = settings; ctaLabel = "Manage my plan";
       } else {
-        subject = "Your Holdsy trial ends tomorrow";
-        preview = "Pick a plan and nothing changes. Your crew list and jobs stay put.";
-        paras = ["Kieran here. Just a heads up that your trial ends tomorrow.", "Pick a plan in Settings and nothing changes: your crew list, jobs and paperwork all stay put.", "If Holdsy isn't right for you, I'd really like to know why. Just reply."];
-        cta = settings; ctaLabel = "Choose my plan";
+        subject = "You're one step from your Holdsy trial";
+        preview = "Add a card and your 14-day free trial starts. Nothing is taken today.";
+        paras = [`Kieran here. You set up ${company} on Holdsy but didn't quite finish.`,
+          "Add a card and your 14-day free trial starts straight away. Nothing is taken today, and you can cancel any time before the trial ends.",
+          "If something put you off, just reply and tell me. It genuinely helps."];
+        cta = `${appUrl}/app.html`; ctaLabel = "Finish setting up";
       }
       const html = `<p style="margin:0">${esc(hi)}</p>${paras.map((p) => `<p>${esc(p)}</p>`).join("")}${button(cta, ctaLabel)}${signHtml}`;
       const text = `${hi}\n\n${paras.join("\n\n")}\n\n${ctaLabel}:\n${cta}\n\n${sign}`;
