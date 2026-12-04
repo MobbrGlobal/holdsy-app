@@ -57,6 +57,7 @@ p{margin:0}
 .links a:hover{color:var(--k)}
 .links .btn{color:#fff;min-height:40px;padding:0 16px}
 .links .login{color:var(--k)}
+.links .btn-line{color:var(--k);margin-right:-14px}
 
 /* hero */
 .hero{padding:88px 0 96px}
@@ -192,6 +193,7 @@ footer a{color:var(--k)}
 .hero{padding:56px 0 72px}
 .stages{grid-template-columns:1fr}
 .links{gap:16px}
+.links .nav-demo{display:none}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
 
@@ -347,7 +349,8 @@ footer a{color:var(--k)}
 <a href="#features">Features</a>
 <a href="#pricing">Pricing</a>
 <a href="/app.html" class="login">Log in</a>
-<a href="#demo" class="btn">Book a demo</a>
+<a href="#demo" class="btn btn-line nav-demo">Book a demo</a>
+<a href="/app.html#signup" class="btn">Start free trial</a>
 </nav>
 </div>
 </header>
