@@ -6,3 +6,4 @@
 --    d10/d13 skipped if cancelled; data now includes price, founding and trial_ends_at.
 -- 4) private.flags trial_end_emails = true.
 -- See migrations trial_needs_card, founding_price, founding_price_mark, trial_emails_with_card in Supabase.
+-- founding_left() now counts trials on the founding price (migration founding_counts_trials).
