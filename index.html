@@ -163,6 +163,8 @@ p{margin:0}
 .hot{position:absolute;top:-13px;left:30px;background:var(--m);color:var(--k);font-size:12px;font-weight:700;letter-spacing:.06em;padding:4px 10px;border-radius:999px}
 .plan h3{font-size:20px}
 .plan .for{color:var(--mut);font-size:15px;margin-top:6px;min-height:48px}
+.trial-lead{margin:18px 0 0;display:inline-block;padding:4px 10px;border-radius:999px;background:#E9FFF4;color:#0B3D26;font-size:13px;font-weight:600}
+.trial-lead+.amt{margin-top:10px}
 .amt{font-size:44px;font-weight:700;letter-spacing:-.04em;margin:18px 0 22px;line-height:1}
 .amt small{font-size:15px;font-weight:500;letter-spacing:0;color:var(--mut)}
 .plan .btn{width:100%;margin-bottom:24px}
@@ -679,7 +681,7 @@ footer a{color:var(--k)}
 <div class="sec-head">
 <span class="eyebrow">Pricing</span>
 <h2>One price. No cut of anything.</h2>
-<p>You pay for the tool, per company, not per booking. Your crew never pay a penny.</p>
+<p>Every plan starts with <b>14 days free</b>, with nothing taken today. Cancel before it ends and you pay nothing. After that you pay for the tool, per company, not per booking. Your crew never pay a penny.</p>
 </div>
 <div class="cur" role="group" aria-label="Currency">
 <button type="button" data-cur="gbp" aria-pressed="true">£ GBP</button>
@@ -690,6 +692,7 @@ footer a{color:var(--k)}
 <div class="plans">
 <div class="plan">
 <h3>Solo PM</h3><p class="for">For one production manager or coordinator.</p>
+<p class="trial-lead">14 days free, then</p>
 <p class="amt"><span class="ub-price" data-gbp="£49" data-usd="$59" data-eur="€55">£49</span><small> / month</small></p>
 <a href="/app.html#signup-solo" class="btn btn-line">Try free for 14 days</a>
 <ul>
@@ -705,6 +708,7 @@ footer a{color:var(--k)}
 <div class="plan plan-hot">
 <span class="hot">MOST TEAMS</span>
 <h3>Production company</h3><p class="for">For a small team running several jobs at once.</p>
+<p class="trial-lead">14 days free, then</p>
 <p class="amt"><span class="ub-price" data-gbp="£129" data-usd="$159" data-eur="€149">£129</span><small> / month</small></p>
 <a href="/app.html#signup-production" class="btn">Try free for 14 days</a>
 <p class="found" id="found" hidden><b>Founding offer:</b> the first 20 production companies pay <b><span class="ub-price" data-gbp="£99" data-usd="$119" data-eur="€115">£99</span> a month for life</b>. <span id="foundn"></span></p>
