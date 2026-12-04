@@ -83,6 +83,9 @@ async function trackView(v) {
 
 export default {
   async fetch(request, env, ctx) {
+    // One address for search engines: send www.holdsy.app to holdsy.app.
+    const u = new URL(request.url);
+    if (u.hostname === "www.holdsy.app") { u.hostname = "holdsy.app"; return Response.redirect(u.toString(), 301); }
     const res = await env.ASSETS.fetch(request);
     try { const v = res.ok ? viewFor(request) : null; if (v && ctx) ctx.waitUntil(trackView(v)); } catch (e) { /* ignore */ }
     return res;
