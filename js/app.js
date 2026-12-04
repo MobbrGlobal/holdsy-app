@@ -1181,15 +1181,77 @@ function viewAdmin(page, title, acts) {
   }
   adminRender(page);
 }
+/* ---------- Holdsy admin: website traffic (cookieless counts recorded by the Worker) ---------- */
+var TRAFFIC = { days: 30, data: null, at: 0, err: "", busy: false };
+function trafficLoad() {
+  if (TRAFFIC.busy || (TRAFFIC.data && TRAFFIC.data.days === TRAFFIC.days && Date.now() - TRAFFIC.at < 60000)) return;
+  TRAFFIC.busy = true;
+  sb.rpc("admin_traffic", { p_days: TRAFFIC.days }).then(function (r) {
+    TRAFFIC.busy = false; TRAFFIC.err = r.error ? (r.error.message || "Couldn't load traffic") : "";
+    if (!r.error) { TRAFFIC.data = r.data; TRAFFIC.at = Date.now(); }
+    if (V.view === "admin") adminRender($("#page"));
+  });
+}
+var COUNTRY = { GB: "United Kingdom", IE: "Ireland", US: "United States", FR: "France", DE: "Germany", ES: "Spain", NL: "Netherlands", CA: "Canada", AU: "Australia", IN: "India" };
+var PAGE_NAME = { "/": "Home page", "/app.html": "App (sign up / log in)", "/help.html": "Help centre", "/jobs.html": "Jobs board", "/privacy.html": "Privacy policy", "/terms.html": "Terms" };
+function trendTxt(now, before) {
+  if (!before) return now ? "new this period" : "";
+  var pc = Math.round((now - before) / before * 100);
+  return (pc > 0 ? "▲ " : pc < 0 ? "▼ " : "") + Math.abs(pc) + "% vs previous " + TRAFFIC.days + " days";
+}
+function trafficChart(series) {
+  if (!series || !series.length) return "";
+  var W = 720, H = 180, pad = 26, max = Math.max.apply(null, series.map(function (d) { return +d.visitors; }).concat([1]));
+  var step = (W - pad) / series.length, bw = Math.max(2, Math.min(26, step - 3));
+  var ticks = [0, Math.ceil(max / 2), max];
+  var grid = ticks.map(function (t) { var y = H - 20 - (t / max) * (H - 34); return '<line x1="' + pad + '" x2="' + W + '" y1="' + y + '" y2="' + y + '" stroke="#E6E6E0" stroke-width="1"/><text x="' + (pad - 6) + '" y="' + (y + 4) + '" font-size="11" text-anchor="end" fill="#55554f">' + t + "</text>"; }).join("");
+  var every = Math.ceil(series.length / 8);
+  var bars = series.map(function (d, i) {
+    var v = +d.visitors, h = v ? Math.max(3, (v / max) * (H - 34)) : 0, x = pad + i * step + (step - bw) / 2, y = H - 20 - h;
+    var dt = new Date(d.day), lab = dt.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+    return '<g><rect x="' + (pad + i * step) + '" y="0" width="' + step + '" height="' + (H - 20) + '" fill="transparent"><title>' + esc(lab) + ": " + v + " visitor" + (v === 1 ? "" : "s") + ", " + d.views + " page view" + (+d.views === 1 ? "" : "s") + "</title></rect>" +
+      (h ? '<rect x="' + x + '" y="' + y + '" width="' + bw + '" height="' + h + '" rx="3" fill="#1C3019" pointer-events="none"/>' : "") +
+      (i % every === 0 ? '<text x="' + (x + bw / 2) + '" y="' + (H - 4) + '" font-size="11" text-anchor="middle" fill="#55554f">' + esc(lab) + "</text>" : "") + "</g>";
+  }).join("");
+  return '<svg viewBox="0 0 ' + W + " " + H + '" style="width:100%;height:auto;display:block" role="img" aria-label="Visitors per day">' + grid + bars + "</svg>";
+}
+function trafficList(title, rows, name, total) {
+  rows = rows || [];
+  return '<section class="card"><div class="card-h"><h2>' + esc(title) + '</h2></div><div class="card-b">' +
+    (rows.length ? rows.map(function (r) { var pc = total ? Math.round(r.v / total * 100) : 0; return '<div style="margin:0 0 10px"><div class="small" style="display:flex;justify-content:space-between;gap:10px"><b style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(name ? name(r.k) : r.k) + "</b><span>" + r.v + (total ? " · " + pc + "%" : "") + '</span></div><div class="bar"><i style="width:' + pc + '%"></i></div></div>'; }).join("")
+      : '<p class="small muted" style="margin:0">Nothing yet.</p>') + "</div></section>";
+}
+function trafficHtml() {
+  var t = TRAFFIC.data, sel = '<div class="toolbar" style="margin:0">' + [7, 30, 90].map(function (d) { return '<button class="btn btn-sm ' + (TRAFFIC.days === d ? "" : "btn-line") + '" data-act="traffic-days" data-days="' + d + '">' + d + " days</button>"; }).join("") + "</div>";
+  var head = '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px"><h2 style="margin:0;font-size:20px">Website</h2>' + sel + "</div>";
+  if (!t) return head + '<div class="card empty">' + esc(TRAFFIC.err || "Loading website visits…") + "</div>";
+  var conv = t.visitors ? (t.trials / t.visitors * 100) : 0;
+  return head +
+    '<div class="stats"><div class="stat hl"><b>' + t.visitors + '</b><span>Visitors</span><div class="small muted">' + esc(trendTxt(t.visitors, t.prev_visitors)) + '</div></div>' +
+    '<div class="stat"><b>' + t.views + '</b><span>Page views</span><div class="small muted">' + esc(trendTxt(t.views, t.prev_views)) + '</div></div>' +
+    '<div class="stat"><b>' + t.trials + '</b><span>Trials started</span><div class="small muted">' + t.signups + " account" + (t.signups === 1 ? "" : "s") + " created</div></div>" +
+    '<div class="stat"><b>' + (t.visitors ? conv.toFixed(conv < 10 ? 1 : 0) + "%" : "–") + '</b><span>Visitors → trial</span><div class="small muted">' + t.paying + " paying · " + t.updates + " joined updates</div></div></div>" +
+    '<section class="card"><div class="card-h"><h2>Visitors per day</h2><span class="small muted">' + t.today_visitors + " today · hover a day for details</span></div><div class=\"card-b\">" + trafficChart(t.series) +
+    (t.views ? "" : '<p class="small muted" style="margin:8px 0 0">Counting started on 4 December. Visits will appear here as people land on holdsy.app.</p>') + "</div></section>" +
+    '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:0 16px">' +
+    trafficList("Where they came from", t.referrers, null, t.visitors) +
+    trafficList("Top pages", t.pages, function (k) { return PAGE_NAME[k] || k; }, t.visitors) +
+    trafficList("Campaigns (UTM links)", t.campaigns, null, t.visitors) +
+    trafficList("Countries", t.countries, function (k) { return COUNTRY[k] || k; }, t.visitors) +
+    trafficList("Devices", t.devices, null, t.visitors) + "</div>" +
+    '<p class="small muted" style="margin:0 0 22px">Counted without cookies: no IP addresses are stored and people can\'t be tracked between days, so there\'s no consent banner needed. Bots and link previews are left out. Your own visits are included.</p>' +
+    '<h2 style="margin:0 0 12px;font-size:20px">Sign-ups</h2>';
+}
 function adminRender(page) {
-  if (ADMIN.err && !ADMIN.data) { page.innerHTML = '<div class="card empty">' + esc(ADMIN.err) + "</div>"; return; }
+  trafficLoad();
+  if (ADMIN.err && !ADMIN.data) { page.innerHTML = trafficHtml() + '<div class="card empty">' + esc(ADMIN.err) + "</div>"; return; }
   var all = ADMIN.data || [], wk = Date.now() - 7 * 864e5;
   var real = all.filter(function (c) { return c.status !== "comped"; });
   var trials = real.filter(function (c) { return c.status === "trialing"; });
   var newWk = real.filter(function (c) { return new Date(c.created_at) > wk; }).length;
   var activeWk = real.filter(function (c) { return c.last_activity && new Date(c.last_activity) > wk; }).length;
   var reached = STAGES.map(function (s, i) { return real.filter(function (c) { return STAGES.findIndex(function (x) { return x[0] === adminStage(c); }) >= i; }).length; });
-  page.innerHTML = '<div class="stats"><div class="stat hl"><b>' + real.length + '</b><span>Companies</span></div><div class="stat"><b>' + trials.length + '</b><span>On a trial</span></div><div class="stat"><b>' + newWk + '</b><span>New this week</span></div><div class="stat"><b>' + activeWk + '</b><span>Active this week</span></div></div>' +
+  page.innerHTML = trafficHtml() + '<div class="stats"><div class="stat hl"><b>' + real.length + '</b><span>Companies</span></div><div class="stat"><b>' + trials.length + '</b><span>On a trial</span></div><div class="stat"><b>' + newWk + '</b><span>New this week</span></div><div class="stat"><b>' + activeWk + '</b><span>Active this week</span></div></div>' +
     '<section class="card"><div class="card-h"><h2>How far they get</h2><span class="small muted">Your own comped company left out</span></div><div class="card-b">' +
     STAGES.map(function (s, i) { var n = reached[i], pc = real.length ? Math.round(n / real.length * 100) : 0; return '<div style="margin:0 0 10px"><div class="small" style="display:flex;justify-content:space-between"><b>' + esc(s[1]) + "</b><span>" + n + (real.length ? " · " + pc + "%" : "") + '</span></div><div class="bar"><i style="width:' + pc + '%"></i></div></div>'; }).join("") +
     (real.length ? "" : '<p class="small muted" style="margin:0">No sign-ups yet. They\'ll show here as soon as someone starts a trial.</p>') + "</div></section>" +
@@ -1790,7 +1852,8 @@ document.addEventListener("click", async function (e) {
     else if (a === "del-crew") { var cc = byId(S.crew, id); if (!confirm("Remove " + cc.name + " from your crew list? They'll also come off any job lists.")) return; await run(async function () { q(await sb.from("crew").delete().eq("id", id)); closeDrawer(); await refresh(); toast("Removed"); }, b); }
     else if (a === "import") importForm();
     else if (a === "add-me") { await run(async function () { var nm = (S.member && S.member.name) || (S.user.user_metadata && S.user.user_metadata.name) || S.user.email.split("@")[0]; q(await sb.from("crew").insert({ company_id: S.cid, name: nm, email: S.user.email, role: "Test (me)", notes: "Added to try Holdsy on myself" })); await refresh(); toast("You're on your crew list. Ask yourself for a test role."); }, b).catch(function () { }); }
-    else if (a === "admin-reload") { ADMIN.at = 0; render(); }
+    else if (a === "admin-reload") { ADMIN.at = 0; TRAFFIC.at = 0; render(); }
+    else if (a === "traffic-days") { TRAFFIC.days = +b.getAttribute("data-days") || 30; TRAFFIC.data = null; TRAFFIC.at = 0; adminRender($("#page")); }
     else if (a === "hide-checklist") { try { localStorage.setItem("holdsy-checklist-" + S.cid, "hidden"); } catch (x) { /* storage off */ } render(); toast("Hidden. It's in Settings if you want it back."); }
     else if (a === "show-checklist") { try { localStorage.removeItem("holdsy-checklist-" + S.cid); } catch (x) { /* storage off */ } go("today"); }
     else if (a === "tips") { await run(async function () { q(await sb.rpc("set_tips", { p_company: S.cid, p_off: !S.company.tips_off })); await refresh(); toast(S.company.tips_off ? "Tips emails off" : "Tips emails on"); }, b).catch(function () { }); }

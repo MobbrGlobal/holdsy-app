@@ -1,0 +1,3 @@
+-- Applied via Supabase MCP on 4 Dec 2026: website_analytics + website_analytics_salt_fix
+-- page_views (cookieless, daily-rotating visitor hash, no IPs stored), analytics_salt,
+-- track_view(...) (anon, called by the Worker), admin_traffic(p_days) (platform admins only).

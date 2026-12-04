@@ -52,8 +52,41 @@ async function postToHoldsy(payload) {
   return { status: r.status, body: await r.text() };
 }
 
+// Cookieless page-view counting for the marketing pages (see track_view in Supabase).
+// Nothing is stored on the visitor's device; the IP is only used to make a daily-rotating hash and is never saved.
+export const TRACKED = new Set(["/", "/index.html", "/help.html", "/jobs.html", "/privacy.html", "/terms.html", "/app.html"]);
+const BOT = /bot|crawl|spider|slurp|preview|monitor|headless|lighthouse|pingdom|uptime|curl|wget|python|go-http|java\/|axios|node-fetch|facebookexternalhit|embedly|whatsapp|telegram|discord|slack|vercel|semrush|ahrefs|bing|yandex|baidu|duckduck|petal|gptbot|claude|anthropic|perplexity|bytespider/i;
+export function viewFor(request) {
+  if (request.method !== "GET") return null;
+  const url = new URL(request.url);
+  if (!TRACKED.has(url.pathname)) return null;
+  const ua = request.headers.get("user-agent") || "";
+  if (!ua || BOT.test(ua)) return null;
+  if (request.headers.get("purpose") === "prefetch" || request.headers.get("sec-purpose")) return null;
+  if (!/text\/html/.test(request.headers.get("accept") || "")) return null;
+  let ref = "";
+  try { const r = new URL(request.headers.get("referer") || ""); if (!/(^|\.)holdsy\.app$/.test(r.hostname)) ref = r.hostname.replace(/^www\./, ""); } catch (e) { /* no referrer */ }
+  const q = url.searchParams;
+  return {
+    p_path: url.pathname === "/index.html" ? "/" : url.pathname,
+    p_ref: ref || (q.get("ref") || ""),
+    p_utm_source: q.get("utm_source") || "", p_utm_medium: q.get("utm_medium") || "", p_utm_campaign: q.get("utm_campaign") || "",
+    p_country: (request.cf && request.cf.country) || "",
+    p_device: /ipad|tablet/i.test(ua) ? "Tablet" : /mobi|android|iphone/i.test(ua) ? "Mobile" : "Desktop",
+    p_ip: request.headers.get("cf-connecting-ip") || "",
+    p_ua: ua.slice(0, 300),
+  };
+}
+async function trackView(v) {
+  try { await fetch(SB_URL + "/rest/v1/rpc/track_view", { method: "POST", headers: { apikey: SB_KEY, "Content-Type": "application/json" }, body: JSON.stringify(v) }); } catch (e) { /* never break the page */ }
+}
+
 export default {
-  async fetch(request, env) { return env.ASSETS.fetch(request); },
+  async fetch(request, env, ctx) {
+    const res = await env.ASSETS.fetch(request);
+    try { const v = res.ok ? viewFor(request) : null; if (v && ctx) ctx.waitUntil(trackView(v)); } catch (e) { /* ignore */ }
+    return res;
+  },
   async email(message, env) {
     try {
       if (message.rawSize > 8 * 1024 * 1024) { message.setReject("Message too large"); return; }
