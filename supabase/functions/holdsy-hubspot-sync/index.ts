@@ -21,13 +21,14 @@ async function mark(ids: string[], error: string | null) {
 
 Deno.serve(async () => {
   if (!TOKEN) return Response.json({ ok: false, reason: "HUBSPOT_TOKEN not set" });
-  const rows: any[] = await db("marketing_contacts?needs_hubspot=eq.true&select=id,email,name,company_name,opted_in,unsubscribed_at&limit=100") ?? [];
+  const rows: any[] = await db("marketing_contacts?needs_hubspot=eq.true&select=id,email,name,company_name,source,opted_in,unsubscribed_at&limit=100") ?? [];
   const yes = rows.filter((r) => r.opted_in && !r.unsubscribed_at), no = rows.filter((r) => !(r.opted_in && !r.unsubscribed_at));
   let synced = 0, failed = 0;
   if (yes.length) {
     const inputs = yes.map((r) => {
       const [first, ...rest] = String(r.name ?? "").trim().split(/\s+/);
       const properties: Record<string, string> = { email: r.email };
+      if (["signup", "landing", "settings"].includes(r.source)) properties.holdsy_source = r.source;
       if (first) properties.firstname = first;
       if (rest.length) properties.lastname = rest.join(" ");
       if (r.company_name) properties.company = r.company_name;
