@@ -96,6 +96,7 @@ Deno.serve(async (req) => {
       const keepTrial = co.subscription_status === "trialing" && trialEnd > Date.now() / 1000 + 48 * 3600;
       const s = await stripe("POST", "checkout/sessions", {
         mode: "subscription", customer, client_reference_id: co.id,
+        managed_payments: { enabled: false }, // Mobbr Ltd sells directly (not Stripe as merchant of record)
         currency: ["gbp", "usd", "eur"].includes(String(co.currency).toLowerCase()) ? String(co.currency).toLowerCase() : "gbp",
         line_items: [{ price: prices.data[0].id, quantity: 1 }],
         subscription_data: { metadata: { company_id: co.id, plan }, ...(keepTrial ? { trial_end: trialEnd } : {}) },
