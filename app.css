@@ -271,3 +271,9 @@ details.range{border:1px solid var(--line);border-radius:12px;padding:10px 14px;
 .inv-l label{margin-bottom:6px}.inv-l input,.inv-l select{padding:8px 9px;font-size:14px}
 @media(max-width:620px){.inv-l{grid-template-columns:1fr 1fr;padding:8px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px}.inv-l label:first-child{grid-column:1/-1}.inv-l button{grid-column:2;justify-self:end}}
 .inv-sum{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px}.inv-sum .stat{flex:1;min-width:160px}
+/* billing */
+.bill{border-top:1px solid var(--line);margin-top:12px;padding-top:4px}
+.note.bad{background:#FDECEC;color:#8A1F1F}
+.paywall{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:#FFF4E5;border:1px solid #F2C98A;border-radius:12px;padding:12px 14px;margin:0 0 14px;font-size:14px}
+.paywall.warn{background:#FDECEC;border-color:#F0B4B4}
+.paywall .btn{margin-left:auto}
