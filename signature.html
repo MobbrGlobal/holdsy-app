@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Holdsy email signature</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+body{margin:0;background:#F6F6F3;font-family:Inter,'Helvetica Neue',Arial,sans-serif;color:#101010}
+.wrap{max-width:640px;margin:0 auto;padding:40px 20px}
+h1{font-size:24px;margin:0 0 6px}
+p.lead{color:#6B6B65;margin:0 0 24px;font-size:15px;line-height:1.5}
+.card{background:#fff;border:1px solid #E6E6E0;border-radius:16px;padding:28px}
+.btn{display:inline-block;background:#101010;color:#fff;border:0;border-radius:10px;padding:13px 20px;font:inherit;font-weight:700;font-size:15px;cursor:pointer;margin-top:20px}
+.msg{display:inline-block;margin-left:12px;color:#0B6B43;font-size:14px}
+ol{color:#4A4A45;font-size:14px;line-height:1.7;padding-left:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Holdsy email signature</h1>
+<p class="lead">Click <b>Copy signature</b>, then paste it into Gmail's signature box for hello@holdsy.app.</p>
+
+<div class="card">
+<div id="sig">
+<table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;font-family:Arial,Helvetica,sans-serif;color:#101010">
+<tr>
+<td style="vertical-align:top;padding:2px 14px 0 0"><a href="https://holdsy.app" style="text-decoration:none"><img src="https://holdsy.app/email/holdsy-badge.png" width="52" height="52" alt="Holdsy" style="display:block;width:52px;height:52px;border:0"></a></td>
+<td style="vertical-align:top;border-left:2px solid #2BFF9E;padding:0 0 0 14px">
+<div style="font-size:15px;font-weight:bold;line-height:20px;color:#101010">Kieran Nicholson</div>
+<div style="font-size:13px;line-height:18px;color:#6B6B65">Founder, Holdsy</div>
+<div style="font-size:13px;line-height:18px;color:#101010;padding-top:6px">Your production office, <span style="background:#2BFF9E;padding:0 3px;font-weight:bold">sorted.</span></div>
+<div style="font-size:13px;line-height:20px;padding-top:6px"><a href="https://holdsy.app" style="color:#101010;text-decoration:none;font-weight:bold">holdsy.app</a> <span style="color:#B5B5AE">&nbsp;·&nbsp;</span> <a href="mailto:hello@holdsy.app" style="color:#101010;text-decoration:none">hello@holdsy.app</a></div>
+<div style="padding-top:10px"><a href="https://holdsy.app/app.html#signup-production" style="display:inline-block;background:#1C3019;color:#2BFF9E;text-decoration:none;font-size:12px;font-weight:bold;line-height:16px;padding:6px 10px;border-radius:6px">Try Holdsy free for 14 days &rarr;</a></div>
+</td>
+</tr>
+<tr><td colspan="2" style="padding-top:12px;font-size:11px;line-height:15px;color:#8A8A83">Holdsy is run by Mobbr Ltd, 23 Broome Way, Huntington, York, YO32 9RL</td></tr>
+</table>
+</div>
+<button class="btn" id="copy" type="button">Copy signature</button><span class="msg" id="msg" role="status"></span>
+</div>
+
+<h2 style="font-size:17px;margin:28px 0 8px">Adding it to Gmail</h2>
+<ol>
+<li>In Gmail on a computer, click the cog, then <b>See all settings</b>.</li>
+<li>On the <b>General</b> tab, find <b>Signature</b> and click <b>Create new</b>. Name it <b>Holdsy</b>.</li>
+<li>Click in the signature box and paste (Cmd + V on a Mac, Ctrl + V on Windows).</li>
+<li>Under <b>Signature defaults</b>, choose <b>hello@holdsy.app</b>, and set both dropdowns to <b>Holdsy</b>.</li>
+<li>Scroll down and click <b>Save changes</b>.</li>
+</ol>
+<p class="lead" style="font-size:13px">If the copy button doesn't work in your browser, drag to highlight the whole signature above, copy it, and paste it into Gmail.</p>
+</div>
+<script>
+document.getElementById("copy").addEventListener("click", async function () {
+  var el = document.getElementById("sig"), msg = document.getElementById("msg");
+  try {
+    var html = el.innerHTML, text = el.innerText;
+    await navigator.clipboard.write([new ClipboardItem({ "text/html": new Blob([html], { type: "text/html" }), "text/plain": new Blob([text], { type: "text/plain" }) })]);
+    msg.textContent = "Copied. Now paste it into Gmail.";
+  } catch (e) {
+    var r = document.createRange(); r.selectNodeContents(el); var s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    try { document.execCommand("copy"); msg.textContent = "Copied. Now paste it into Gmail."; } catch (x) { msg.textContent = "Highlight the signature and press Cmd + C."; }
+  }
+});
+</script>
+</body>
+</html>
