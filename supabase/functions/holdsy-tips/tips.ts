@@ -77,7 +77,7 @@ export function render(o: Tip, appUrl: string): Rendered {
         if (!asks) {
           subject = "Try Holdsy on yourself (two minutes)";
           preview = "Add yourself as crew, make a test job and ask yourself. You'll see both sides.";
-          paras = ["Kieran here. The best way to get a feel for Holdsy is to be the crew for a minute.", "Add yourself to your crew list, make a test job and ask yourself for a role. You'll get the email, reply on your phone, and watch Holdsy book you and send your start form.", "Or if it's easier, reply to this and we'll set it up together on a quick call. Bring your crew list."];
+          paras = ["Kieran here. The best way to get a feel for Holdsy is to be the crew for a minute.", "Add yourself to your crew list, make a test job and ask yourself for a role. You'll get the email, reply on your phone, and watch Holdsy book you and send your start form.", "Stuck on anything? Just reply and tell me where. It comes straight to me."];
           cta = app; ctaLabel = "Try it on myself";
         } else {
           subject = "Three things people miss in their first week";
