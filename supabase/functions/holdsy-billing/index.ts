@@ -31,6 +31,15 @@ async function stripe(method: string, path: string, params?: Record<string, unkn
   if (!res.ok) throw new Error(data?.error?.message ?? `Stripe ${res.status}`);
   return data;
 }
+// Founding customers get a portal without plan switching, so they keep £99 and nobody else can pick it.
+async function portal(co: any) {
+  let configuration: string | undefined;
+  if (co.price_founding) {
+    const list = await stripe("GET", "billing_portal/configurations", { active: true, limit: 20 });
+    configuration = list.data?.find((c: any) => c.metadata?.kind === "founding")?.id;
+  }
+  return stripe("POST", "billing_portal/sessions", { customer: co.stripe_customer_id, return_url: `${APP_URL}/app.html#settings`, ...(configuration ? { configuration } : {}) });
+}
 async function db(path: string, init: RequestInit = {}) {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { ...init, headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, "Content-Type": "application/json", ...(init.headers ?? {}) } });
   if (!res.ok) throw new Error(`db ${res.status}: ${await res.text()}`);
@@ -52,13 +61,13 @@ Deno.serve(async (req) => {
     if (!/^[0-9a-f-]{36}$/.test(cid)) return json(req, { error: "Unknown company" }, 400);
     const mem = await db(`company_members?company_id=eq.${cid}&user_id=eq.${user.id}&select=role`);
     if (!mem?.length || mem[0].role !== "owner") return json(req, { error: "Only the account owner can manage billing." }, 403);
-    const co = (await db(`companies?id=eq.${cid}&select=id,name,currency,plan,subscription_status,trial_ends_at,stripe_customer_id,stripe_subscription_id`))[0];
+    const co = (await db(`companies?id=eq.${cid}&select=id,name,currency,plan,subscription_status,trial_ends_at,stripe_customer_id,stripe_subscription_id,price_founding`))[0];
     if (!co) return json(req, { error: "Unknown company" }, 404);
     if (co.subscription_status === "comped") return json(req, { error: "This account is complimentary, so there's nothing to pay." }, 400);
 
     if (body.action === "portal") {
       if (!co.stripe_customer_id) return json(req, { error: "There's no billing set up yet. Choose a plan first." }, 400);
-      const s = await stripe("POST", "billing_portal/sessions", { customer: co.stripe_customer_id, return_url: `${APP_URL}/app.html#settings` });
+      const s = await portal(co);
       return json(req, { url: s.url });
     }
 
@@ -66,7 +75,7 @@ Deno.serve(async (req) => {
       const plan = String(body.plan), interval = body.interval === "year" ? "year" : "month";
       if (!["solo", "production"].includes(plan)) return json(req, { error: "Studio is set up with our team. Email hello@holdsy.app." }, 400);
       if (co.stripe_subscription_id && ["active", "trialing", "past_due"].includes(co.subscription_status)) {
-        const s = await stripe("POST", "billing_portal/sessions", { customer: co.stripe_customer_id, return_url: `${APP_URL}/app.html#settings` });
+        const s = await portal(co);
         return json(req, { url: s.url, portal: true });
       }
       // Founding price: £99/month for life while places are left (first 20 Production companies).
