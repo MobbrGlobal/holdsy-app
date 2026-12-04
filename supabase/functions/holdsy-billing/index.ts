@@ -102,7 +102,6 @@ Deno.serve(async (req) => {
         metadata: { company_id: co.id, plan },
         allow_promotion_codes: true, billing_address_collection: "required", tax_id_collection: { enabled: true },
         customer_update: { name: "auto", address: "auto" },
-        ...(keepTrial ? { custom_text: { submit: { message: "Nothing is taken today. Cancel any time before your free trial ends and you won't pay a thing." } } } : {}),
         success_url: body.from === "signup" ? `${APP_URL}/app.html#welcome` : `${APP_URL}/app.html#settings/billing-done`,
         cancel_url: body.from === "signup" ? `${APP_URL}/app.html#card` : `${APP_URL}/app.html#settings/billing-cancelled`,
       });
