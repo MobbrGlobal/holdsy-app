@@ -1,5 +1,5 @@
 // Holdsy billing: creates Stripe Checkout and Billing Portal sessions for a company owner.
-// POST { action: "checkout", company_id, plan: "solo"|"production", interval: "month"|"year", founding?: boolean, from?: "signup" }
+// POST { action: "checkout", company_id, plan: "solo"|"production", interval: "month"|"year", from?: "signup" }
 // POST { action: "portal", company_id }
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -69,8 +69,11 @@ Deno.serve(async (req) => {
         const s = await stripe("POST", "billing_portal/sessions", { customer: co.stripe_customer_id, return_url: `${APP_URL}/app.html#settings` });
         return json(req, { url: s.url, portal: true });
       }
-      const key = body.founding && plan === "production" ? `holdsy_production_founding_${interval}ly` : `holdsy_${plan}_${interval}ly`;
-      const prices = await stripe("GET", "prices", { lookup_keys: [key], active: true });
+      // Founding price: £99/month for life while places are left (first 20 Production companies).
+      let founding = false;
+      if (plan === "production" && interval === "month") founding = (await db("rpc/founding_left", { method: "POST", body: "{}" })) > 0;
+      let prices = founding ? await stripe("GET", "prices", { lookup_keys: ["holdsy_production_founding_monthly"], active: true }) : { data: [] };
+      if (!prices.data?.length) prices = await stripe("GET", "prices", { lookup_keys: [`holdsy_${plan}_${interval}ly`], active: true });
       if (!prices.data?.length) return json(req, { error: "That plan isn't available right now." }, 400);
       if (co.plan !== plan && co.subscription_status === "trialing" && !co.stripe_subscription_id) await db(`companies?id=eq.${co.id}`, { method: "PATCH", body: JSON.stringify({ plan }) });
       let customer = co.stripe_customer_id;

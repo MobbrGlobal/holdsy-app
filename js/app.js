@@ -22,6 +22,7 @@ var PLANS = {
   studio: { name: "Studio", price: { GBP: 349, USD: 449, EUR: 399 }, seats: null, blurb: "For bigger teams and broadcasters." }
 };
 var SYM = { GBP: "£", USD: "$", EUR: "€" };
+var FOUND = { GBP: 99, USD: 119, EUR: 115 }; // founding price, first 20 Production companies, for life
 function priceOf(p, c) { return SYM[c || "GBP"] + PLANS[p].price[c || "GBP"]; }
 function viewAs() { if (!S.admin) return ""; try { var v = localStorage.getItem("holdsy-view-as") || ""; return PLANS[v] ? v : ""; } catch (e) { return ""; } }
 function planKey() { return viewAs() || (S.company && PLANS[S.company.plan] ? S.company.plan : "production"); }
@@ -1204,6 +1205,8 @@ function adminRender(page) {
     }).join("") + "</ul>" : '<div class="empty">No companies yet.</div>') + "</div></section>";
 }
 /* ---------- sign-up step 2: add a card to start the free trial ---------- */
+function foundOn(p) { return p === "production" && S.foundLeft > 0; }
+function cardPrice(p, cur) { return foundOn(p) ? SYM[cur] + FOUND[cur] : priceOf(p, cur); }
 function cardGrace() { try { return Date.now() - (+sessionStorage.getItem("holdsy-card-at") || 0) < 120000; } catch (e) { return false; } }
 function needsCard() { var c = S.company; return !!(c && c.subscription_status === "trialing" && !c.stripe_subscription_id && !viewAs() && !cardGrace()); }
 function cardView() {
@@ -1211,12 +1214,12 @@ function cardView() {
   var ends = c.trial_ends_at ? longDate(c.trial_ends_at) : "", owner = isOwner();
   app.innerHTML = '<div class="auth"><div class="box"><div class="brand"><i></i>holdsy</div>' +
     (owner ? '<p class="small muted" style="margin:0 0 4px">Last step</p><h2 class="d up" style="font-size:22px;margin:0 0 6px">Start your free trial</h2><p class="muted" style="margin-top:0">Add a card to unlock Holdsy for ' + esc(c.name) + '. Nothing is taken today.</p>' +
-      '<div class="plans-pick" id="cvp">' + ["solo", "production"].map(function (p) { return '<label class="plan-opt"><input type="radio" name="cplan" value="' + p + '"' + (p === k ? " checked" : "") + '><span><b>' + esc(PLANS[p].name) + (p === "production" ? " <em>Most teams</em>" : "") + '</b><span class="small muted">' + esc(PLANS[p].blurb) + " " + (p === "solo" ? "Just you." : "Up to 5 people.") + '</span></span><span class="pp">' + priceOf(p, cur) + "/mo</span></label>"; }).join("") + "</div>" +
-      '<ul class="cv-steps"><li><b>Today</b><span>' + SYM[cur] + '0. Every tool switched on.</span></li><li><b>' + esc(ends || "In 14 days") + '</b><span>Your plan starts: <span id="cvprice">' + priceOf(k, cur) + '</span> a month.</span></li><li><b>Any time before then</b><span>Cancel in Settings and you won\'t pay a thing.</span></li></ul>' +
+      '<div class="plans-pick" id="cvp">' + ["solo", "production"].map(function (p) { return '<label class="plan-opt"><input type="radio" name="cplan" value="' + p + '"' + (p === k ? " checked" : "") + '><span><b>' + esc(PLANS[p].name) + (p === "production" ? " <em>Most teams</em>" : "") + '</b><span class="small muted">' + esc(PLANS[p].blurb) + " " + (p === "solo" ? "Just you." : "Up to 5 people.") + (foundOn(p) ? '<span class="found-tag">Founding price for life · ' + S.foundLeft + " of 20 left</span>" : "") + '</span></span><span class="pp">' + (foundOn(p) ? "<s>" + priceOf(p, cur) + "</s> " : "") + cardPrice(p, cur) + "/mo</span></label>"; }).join("") + "</div>" +
+      '<ul class="cv-steps"><li><b>Today</b><span>' + SYM[cur] + '0. Every tool switched on.</span></li><li><b>' + esc(ends || "In 14 days") + '</b><span>Your plan starts: <span id="cvprice">' + cardPrice(k, cur) + " a month" + (foundOn(k) ? ", locked in for life" : "") + '</span>.</span></li><li><b>Any time before then</b><span>Cancel in Settings and you won\'t pay a thing.</span></li></ul>' +
       '<p class="err"></p><button class="btn" style="width:100%" data-act="card-go">Add card and start free trial</button><p class="small muted" style="text-align:center;margin:8px 0 0">Secure card entry by Stripe. Holdsy never sees your card number.</p>'
     : '<h2 class="d up" style="font-size:22px;margin-bottom:6px">Nearly there</h2><p class="muted" style="margin-top:0">' + esc(c.name) + "'s free trial starts once the account owner adds a card. Ask them to sign in to Holdsy and finish setting up.</p>") +
     '<p class="small muted" style="text-align:center;margin-top:14px">Questions? <a class="link" href="mailto:hello@holdsy.app">hello@holdsy.app</a><br><button class="link" data-act="signout">Sign out</button></p></div></div>';
-  var cvp = $("#cvp"); if (cvp) cvp.addEventListener("change", function () { var p = (cvp.querySelector("[name=cplan]:checked") || {}).value; $("#cvprice").textContent = priceOf(p, cur); });
+  var cvp = $("#cvp"); if (cvp) cvp.addEventListener("change", function () { var p = (cvp.querySelector("[name=cplan]:checked") || {}).value; $("#cvprice").textContent = cardPrice(p, cur) + " a month" + (foundOn(p) ? ", locked in for life" : ""); });
 }
 
 /* ---------- billing (Stripe) ---------- */
@@ -1880,6 +1883,7 @@ async function boot() {
   await handleInvite();
   await loadCompanies();
   if (!S.cid) { onboardView(); return; }
+  try { S.foundLeft = +q(await sb.rpc("founding_left")) || 0; } catch (x) { S.foundLeft = 0; }
   await loadAll();
   route();
   helpMount();

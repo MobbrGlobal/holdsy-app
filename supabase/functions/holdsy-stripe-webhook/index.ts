@@ -30,6 +30,10 @@ async function apply(sub: any) {
       p_interval: price.recurring?.interval ?? null, p_period_end: end ? new Date(end * 1000).toISOString() : null, p_cancel_at_end: !!sub.cancel_at_period_end }),
   });
   if (!res.ok) throw new Error(`billing_apply ${res.status}: ${await res.text()}`);
+  // A founding place counts once the first payment has gone through.
+  if (String(price.lookup_key ?? "").includes("_founding_") && sub.status === "active") {
+    await fetch(`${SUPABASE_URL}/rest/v1/rpc/billing_mark_founding`, { method: "POST", headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, "Content-Type": "application/json" }, body: JSON.stringify({ p_customer: sub.customer, p_founding: true }) });
+  }
 }
 
 Deno.serve(async (req) => {

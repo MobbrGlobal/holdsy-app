@@ -284,3 +284,5 @@ details.range{border:1px solid var(--line);border-radius:12px;padding:10px 14px;
 .cv-steps li:last-child{padding-bottom:0}
 .cv-steps span{color:var(--mut)}
 .err.ok{color:#0B6B43}
+.found-tag{display:inline-block;margin-top:4px;font-size:12px;font-weight:600;color:#0B6B43}
+.plan-opt s{color:var(--mut);font-weight:400;margin-right:2px}
