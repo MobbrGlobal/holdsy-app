@@ -22,7 +22,8 @@ async function apply(sub: any) {
   const item = sub.items?.data?.[0] ?? {};
   const price = item.price ?? {};
   const plan = (String(price.lookup_key ?? "").match(/^holdsy_(solo|production|studio)_/) ?? [])[1] ?? price.metadata?.plan ?? sub.metadata?.plan ?? null;
-  const end = item.current_period_end ?? sub.current_period_end ?? sub.trial_end ?? null;
+  // An ended subscription stops at the moment it ended, not at the end of the period it was in.
+  const end = (sub.status === "canceled" && sub.ended_at) ? sub.ended_at : (item.current_period_end ?? sub.current_period_end ?? sub.trial_end ?? null);
   const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/billing_apply`, {
     method: "POST", headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, "Content-Type": "application/json" },
     body: JSON.stringify({ p_customer: sub.customer, p_company: sub.metadata?.company_id ?? null, p_subscription: sub.id, p_status: sub.status, p_plan: plan,
