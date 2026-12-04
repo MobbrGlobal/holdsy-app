@@ -1,5 +1,5 @@
 // Holdsy billing: creates Stripe Checkout and Billing Portal sessions for a company owner.
-// POST { action: "checkout", company_id, plan: "solo"|"production", interval: "month"|"year", founding?: boolean }
+// POST { action: "checkout", company_id, plan: "solo"|"production", interval: "month"|"year", founding?: boolean, from?: "signup" }
 // POST { action: "portal", company_id }
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -72,6 +72,7 @@ Deno.serve(async (req) => {
       const key = body.founding && plan === "production" ? `holdsy_production_founding_${interval}ly` : `holdsy_${plan}_${interval}ly`;
       const prices = await stripe("GET", "prices", { lookup_keys: [key], active: true });
       if (!prices.data?.length) return json(req, { error: "That plan isn't available right now." }, 400);
+      if (co.plan !== plan && co.subscription_status === "trialing" && !co.stripe_subscription_id) await db(`companies?id=eq.${co.id}`, { method: "PATCH", body: JSON.stringify({ plan }) });
       let customer = co.stripe_customer_id;
       if (!customer) {
         const c = await stripe("POST", "customers", { email: user.email, name: co.name, metadata: { company_id: co.id } });
@@ -89,7 +90,9 @@ Deno.serve(async (req) => {
         metadata: { company_id: co.id, plan },
         allow_promotion_codes: true, billing_address_collection: "required", tax_id_collection: { enabled: true },
         customer_update: { name: "auto", address: "auto" },
-        success_url: `${APP_URL}/app.html#settings/billing-done`, cancel_url: `${APP_URL}/app.html#settings/billing-cancelled`,
+        ...(keepTrial ? { custom_text: { submit: { message: "Nothing is taken today. Cancel any time before your free trial ends and you won't pay a thing." } } } : {}),
+        success_url: body.from === "signup" ? `${APP_URL}/app.html#welcome` : `${APP_URL}/app.html#settings/billing-done`,
+        cancel_url: body.from === "signup" ? `${APP_URL}/app.html#card` : `${APP_URL}/app.html#settings/billing-cancelled`,
       });
       return json(req, { url: s.url });
     }
