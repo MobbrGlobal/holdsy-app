@@ -204,7 +204,8 @@ function authView(mode, msg, good) {
     '<div class="tabs" role="tablist"><button data-auth="in" aria-selected="' + (mode === "in") + '">Sign in</button><button data-auth="up" aria-selected="' + (mode === "up") + '">Create account</button></div>' +
     (mode === "reset" ? '<form id="af"><p class="muted" style="margin-top:0">We\'ll email you a link to set a new password.</p><label>Email<input name="email" type="email" required autocomplete="email"></label><p class="err"></p><button class="btn" style="width:100%">Send reset link</button><p class="small" style="text-align:center"><button type="button" class="link" data-auth="in">Back to sign in</button></p></form>'
       : '<form id="af">' + (mode === "up" ? '<label>Your name<input name="name" required autocomplete="name"></label>' : "") +
-      '<label>Email<input name="email" type="email" required autocomplete="email"></label><label>Password<input name="password" type="password" required minlength="8" autocomplete="' + (mode === "up" ? "new-password" : "current-password") + '"></label>' +
+      '<label>Email<input name="email" type="email" required autocomplete="email"></label><label>Password<input name="password" type="password" required minlength="' + (mode === "up" ? 10 : 6) + '" autocomplete="' + (mode === "up" ? "new-password" : "current-password") + '"></label>' +
+      (mode === "up" ? '<label class="tick-opt"><input type="checkbox" name="news"> <span>Send me the occasional Holdsy update: new features and tips. No spam, unsubscribe any time.</span></label>' : "") +
       '<p class="err' + (good ? " ok" : "") + '">' + esc(msg || "") + '</p><button class="btn" style="width:100%">' + (mode === "up" ? "Create account" : "Sign in") + "</button>" +
       (mode === "in" ? '<p class="small" style="text-align:center"><button type="button" class="link" data-auth="reset">Forgotten your password?</button></p>' : '<p class="small muted" style="text-align:center">14 days free, every tool switched on. You add a card to start, nothing is taken today.<br>By creating an account you agree to our <a class="link" href="/terms.html" target="_blank">terms</a> and <a class="link" href="/privacy.html" target="_blank">privacy policy</a>.</p>') + "</form>") +
     "</div></div>";
@@ -215,7 +216,7 @@ function authView(mode, msg, good) {
       var redirect = location.origin + "/app.html";
       if (mode === "reset") { q(await sb.auth.resetPasswordForEmail(el.email.value.trim(), { redirectTo: location.origin + "/app.html#reset" })); f.innerHTML = '<p>Check your inbox for a link to set a new password.</p>'; return; }
       if (mode === "up") {
-        var r = await sb.auth.signUp({ email: el.email.value.trim(), password: el.password.value, options: { data: { name: el.name.value.trim() }, emailRedirectTo: redirect } });
+        var r = await sb.auth.signUp({ email: el.email.value.trim(), password: el.password.value, options: { data: { name: el.name.value.trim(), marketing: !!(el.news && el.news.checked) }, emailRedirectTo: redirect } });
         q(r); if (!r.data.session) { f.innerHTML = "<p><b>Check your inbox.</b> We've sent a link to " + esc(el.email.value.trim()) + " to confirm your email. Tap it and you'll be signed straight in.</p><p class=\"small muted\">Nothing there? Check your junk folder, or <button type=\"button\" class=\"link\" data-auth=\"in\">sign in</button> once you've confirmed.</p>"; return; }
       } else q(await sb.auth.signInWithPassword({ email: el.email.value.trim(), password: el.password.value }));
       await boot();
@@ -223,7 +224,7 @@ function authView(mode, msg, good) {
   });
 }
 function resetView() {
-  app.innerHTML = '<div class="auth"><div class="box"><div class="brand"><i></i>holdsy</div><form id="rf"><label>New password<input name="p" type="password" minlength="8" required autocomplete="new-password"></label><p class="err"></p><button class="btn" style="width:100%">Save password</button></form></div></div>';
+  app.innerHTML = '<div class="auth"><div class="box"><div class="brand"><i></i>holdsy</div><form id="rf"><label>New password<input name="p" type="password" minlength="10" required autocomplete="new-password"></label><p class="small muted" style="margin:-6px 0 10px">At least 10 characters.</p><p class="err"></p><button class="btn" style="width:100%">Save password</button></form></div></div>';
   $("#rf").addEventListener("submit", async function (e) { e.preventDefault(); try { q(await sb.auth.updateUser({ password: e.target.elements.p.value })); history.replaceState(null, "", "/app.html"); boot(); } catch (x) { e.target.querySelector(".err").textContent = friendly(x); } });
 }
 
@@ -1158,7 +1159,7 @@ function viewSettings(page, title, acts) {
   var c = S.company, own = isOwner();
   page.innerHTML = '<div class="cols"><section class="card"><div class="card-h"><h2>Company</h2></div><div class="card-b"><form id="sf" novalidate><label>Company name<input name="name" required maxlength="120" value="' + esc(c.name) + '"' + (own ? "" : " disabled") + '></label><label>Replies go to<input name="reply" type="email" value="' + esc(c.reply_to_email) + '"' + (own ? "" : " disabled") + '></label><p class="small muted" style="margin-top:-6px">When crew reply to a Holdsy email, it goes here.</p>' +
     '<div class="f"><label>Currency<select name="cur"' + (own ? "" : " disabled") + ">" + ["GBP", "EUR", "USD"].map(function (x) { return "<option" + (c.currency === x ? " selected" : "") + ">" + x + "</option>"; }).join("") + '</select></label><label>Time zone<input name="tz" value="' + esc(c.timezone) + '"' + (own ? "" : " disabled") + "></label></div><p class=\"err\"></p>" + (own ? '<button class="btn">Save</button>' : '<p class="small muted">Only the owner can change these.</p>') + "</form></div></section>" +
-    '<section class="card"><div class="card-h"><h2>Your plan</h2></div><div class="card-b">' + planCard() + '</div><div class="card-h"><h2>You</h2></div><div class="card-b small">' + esc(S.user.email) + '<p><button class="btn btn-line btn-sm" data-act="signout">Sign out</button>' + (checklistHidden() && checklistSteps().some(function (x) { return !x.done; }) ? ' <button class="btn btn-ghost btn-sm" data-act="show-checklist">Show the getting-started list</button>' : "") + '</p></div></section></div>' +
+    '<section class="card"><div class="card-h"><h2>Your plan</h2></div><div class="card-b">' + planCard() + '</div><div class="card-h"><h2>You</h2></div><div class="card-b small">' + esc(S.user.email) + '<p class="mkt-line">Holdsy updates by email: <b>' + (S.mkt ? "on" : "off") + '</b> <button class="link" data-act="mkt">' + (S.mkt ? "Turn off" : "Turn on") + '</button></p><p><button class="btn btn-line btn-sm" data-act="signout">Sign out</button>' + (checklistHidden() && checklistSteps().some(function (x) { return !x.done; }) ? ' <button class="btn btn-ghost btn-sm" data-act="show-checklist">Show the getting-started list</button>' : "") + '</p></div></section></div>' +
     '<div class="cols">' + appCardHtml() + templatesCard() + "</div>" + '<div class="cols">' + dataCard() + "</div>";
   fillPushBox().catch(function () { });
   if (own) $("#sf").addEventListener("submit", async function (e) {
@@ -1172,7 +1173,7 @@ var ADMIN = { data: null, at: 0, err: "" };
 var STAGES = [["signed", "Signed up"], ["crew", "Added crew"], ["job", "Added a job"], ["ask", "Sent asks"], ["booked", "Booked crew"]];
 function adminStage(c) { return +c.booked ? "booked" : +c.asks_sent ? "ask" : +c.jobs ? "job" : +c.crew ? "crew" : "signed"; }
 function viewAdmin(page, title, acts) {
-  title.textContent = "Holdsy admin"; acts.innerHTML = '<button class="btn btn-line" data-act="admin-reload">Refresh</button>';
+  title.textContent = "Holdsy admin"; acts.innerHTML = '<button class="btn btn-line" data-act="mkt-export">Export marketing list</button><button class="btn btn-line" data-act="admin-reload">Refresh</button>';
   if (!ADMIN.data || Date.now() - ADMIN.at > 60000) {
     if (!ADMIN.data) page.innerHTML = '<div class="card empty">Loading sign-ups…</div>';
     sb.rpc("admin_overview").then(function (r) { ADMIN.err = r.error ? (r.error.message || "Couldn't load") : ""; if (!r.error) { ADMIN.data = r.data || []; ADMIN.at = Date.now(); } if (V.view === "admin") adminRender($("#page")); });
@@ -1207,6 +1208,13 @@ function adminRender(page) {
 /* ---------- sign-up step 2: add a card to start the free trial ---------- */
 function foundOn(p) { return p === "production" && S.foundLeft > 0; }
 function cardPrice(p, cur) { return foundOn(p) ? SYM[cur] + FOUND[cur] : priceOf(p, cur); }
+// Sign-up choice about Holdsy updates, saved once with a timestamp as proof of consent.
+async function recordSignupConsent() {
+  var md = S.user.user_metadata || {}, k = "holdsy-mkt-" + S.user.id;
+  if (typeof md.marketing !== "boolean") return;
+  try { if (localStorage.getItem(k)) return; } catch (e) { /* storage off */ }
+  try { q(await sb.rpc("set_marketing", { p_opt: md.marketing, p_source: "signup", p_only_if_new: true })); try { localStorage.setItem(k, "1"); } catch (e) { /* storage off */ } } catch (e) { /* try again next time */ }
+}
 function cardGrace() { try { return Date.now() - (+sessionStorage.getItem("holdsy-card-at") || 0) < 120000; } catch (e) { return false; } }
 function needsCard() { var c = S.company; return !!(c && c.subscription_status === "trialing" && !c.stripe_subscription_id && !viewAs() && !cardGrace()); }
 function cardView() {
@@ -1787,6 +1795,8 @@ document.addEventListener("click", async function (e) {
     else if (a === "show-checklist") { try { localStorage.removeItem("holdsy-checklist-" + S.cid); } catch (x) { /* storage off */ } go("today"); }
     else if (a === "tips") { await run(async function () { q(await sb.rpc("set_tips", { p_company: S.cid, p_off: !S.company.tips_off })); await refresh(); toast(S.company.tips_off ? "Tips emails off" : "Tips emails on"); }, b).catch(function () { }); }
     else if (a === "invite") inviteForm();
+    else if (a === "mkt") { await run(async function () { S.mkt = !!q(await sb.rpc("set_marketing", { p_opt: !S.mkt, p_source: "settings" })); render(); toast(S.mkt ? "You'll get the occasional Holdsy update" : "You won't get Holdsy updates"); }, b); }
+    else if (a === "mkt-export") { await run(async function () { var rows = q(await sb.rpc("admin_marketing_list")) || []; if (!rows.length) { toast("Nobody has signed up for updates yet"); return; } var csv = "Email,Name,Company,Source,Agreed on\n" + rows.map(function (r) { return [r.email, r.name, r.company_name, r.source, r.consent_at ? r.consent_at.slice(0, 10) : ""].map(csvCell).join(","); }).join("\n"); var a2 = document.createElement("a"); a2.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a2.download = "holdsy-marketing-list.csv"; a2.click(); toast(rows.length + " contact" + (rows.length === 1 ? "" : "s") + " exported"); }, b); }
     else if (a === "card-go") { var cp = (document.querySelector("[name=cplan]:checked") || {}).value || "production"; try { await billingGo("checkout", cp, b, "signup"); } catch (x) { var er = document.querySelector(".box .err"); if (er) er.textContent = friendly(x); } }
     else if (a === "billing-checkout" || a === "billing-portal") { await billingGo(a === "billing-portal" ? "portal" : "checkout", b.getAttribute("data-plan"), b); }
     else if (a === "set-plan") { var np = b.getAttribute("data-plan"); if (!confirm("Switch to " + PLANS[np].name + "?")) return; await run(async function () { q(await sb.rpc("set_plan", { p_company: S.cid, p_plan: np })); await refresh(); toast("You're now trying " + PLANS[np].name); }, b); }
@@ -1848,7 +1858,7 @@ function helpDraw() {
         var r = await sb.functions.invoke("holdsy-support", { body: { action: "escalate", page: V.view, company_id: S.cid || null, note: m, messages: [] } });
         if (r.error) throw r.error;
         box.innerHTML = '<div class="empty" style="padding:30px 10px"><div class="big">✓</div><b>Thanks, we\'ve got your message.</b><br>We\'ll reply to ' + esc(S.user.email) + ".</div>";
-      } catch (x) { e.target.querySelector(".err").innerHTML = 'That didn\'t send. Please email <a class="link" href="mailto:hello@mobbr.co">hello@mobbr.co</a>.'; btn.disabled = false; }
+      } catch (x) { e.target.querySelector(".err").innerHTML = 'That didn\'t send. Please email <a class="link" href="mailto:hello@holdsy.app">hello@holdsy.app</a>.'; btn.disabled = false; }
     });
     setTimeout(function () { var t = box.querySelector("textarea"); if (t) t.focus(); }, 50);
   } else {
@@ -1882,7 +1892,9 @@ async function boot() {
   S.user = s.user;
   await handleInvite();
   await loadCompanies();
+  await recordSignupConsent();
   if (!S.cid) { onboardView(); return; }
+  try { S.mkt = !!q(await sb.rpc("my_marketing")); } catch (x) { S.mkt = false; }
   try { S.foundLeft = +q(await sb.rpc("founding_left")) || 0; } catch (x) { S.foundLeft = 0; }
   await loadAll();
   route();

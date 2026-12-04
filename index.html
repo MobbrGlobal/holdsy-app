@@ -167,6 +167,12 @@ details p{padding:0 0 22px;color:var(--mut);max-width:620px}
 /* cta */
 .cta-box{background:var(--k);color:#fff;border-radius:28px;padding:72px 56px;display:grid;grid-template-columns:minmax(0,1.3fr) auto;gap:40px;align-items:center;position:relative;overflow:hidden}
 .cta-box h2{color:#fff}
+.keep{margin-top:20px;border:1px solid var(--line);border-radius:20px;padding:24px 28px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px 28px;align-items:center}
+.keep h3{margin:0 0 4px;font-size:18px}.keep p{margin:0;color:var(--mut);font-size:14px}.keep a{color:inherit}
+.keep-f{display:flex;gap:10px}.keep-f input[type=email]{flex:1;min-width:0;min-height:46px;border:1px solid var(--line);border-radius:12px;padding:0 14px;font:inherit;font-size:15px}
+.keep-msg{grid-column:1/-1;font-size:14px}.keep-msg:empty{display:none}.keep-msg.ok{color:#0B6B43}.keep-msg.bad{color:#B42318}
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (max-width:760px){.keep{grid-template-columns:1fr}.keep-f{flex-direction:column}}
 .cta-box p{color:#C4C4C4;margin-top:14px;max-width:560px;font-size:17px}
 .cta-mark{position:absolute;right:-70px;bottom:-90px;width:320px;height:320px;color:var(--m);opacity:.08;pointer-events:none}
 
@@ -722,7 +728,7 @@ footer a{color:var(--k)}
 
 <section class="sec sec-alt faq">
 <div class="wrap">
-<div class="sec-head"><span class="eyebrow">Fair questions</span><h2>Ask away.</h2><p>Anything else, drop us a line at <a href="mailto:hello@mobbr.co">hello@mobbr.co</a>.</p></div>
+<div class="sec-head"><span class="eyebrow">Fair questions</span><h2>Ask away.</h2><p>Anything else, drop us a line at <a href="mailto:hello@holdsy.app">hello@holdsy.app</a>.</p></div>
 <div>
 <details open><summary>Do my crew need an account?</summary><p>No. They reply, fill in their start form, confirm call sheets and sign deal memos from a link in their email. No app, no password.</p></details>
 <details><summary>Do you take a cut when I book someone?</summary><p>Never. Not from you, not from the crew. That's been the Mobbr rule from day one.</p></details>
@@ -740,8 +746,13 @@ footer a{color:var(--k)}
 <h2>Twenty minutes. Your crew list. No slides.</h2>
 <p>We'll set it up with your real crew on the call so you can see if it saves you time. If it doesn't, no hard feelings.</p>
 </div>
-<a href="mailto:hello@mobbr.co?subject=Holdsy%20demo" class="btn btn-mint">Book a demo</a>
+<a href="mailto:hello@holdsy.app?subject=Holdsy%20demo" class="btn btn-mint">Book a demo</a>
 </div>
+<form class="keep" id="keep" novalidate>
+<div><h3>Not ready yet?</h3><p>Leave your email and we'll send the occasional Holdsy update. No spam, unsubscribe any time. <a href="/privacy.html">Privacy policy</a>.</p></div>
+<div class="keep-f"><label class="vh" for="keep-e">Email</label><input id="keep-e" name="email" type="email" required placeholder="you@company.co.uk" autocomplete="email"><input class="vh" name="website" tabindex="-1" autocomplete="off" aria-hidden="true"><button class="btn">Keep me posted</button></div>
+<p class="keep-msg" role="status" aria-live="polite"></p>
+</form>
 </div>
 </section>
 
@@ -751,12 +762,14 @@ footer a{color:var(--k)}
 <div class="wrap">
 <a href="#top" class="logo" aria-label="Back to top"><svg class="badge-mark" viewBox="0 0 400 400" aria-hidden="true" focusable="false"><circle cx="200" cy="200" r="196" fill="#1C3019"/><g transform="translate(100 100)" fill="none" stroke="#2BFF9E" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><line x1="45" y1="30" x2="45" y2="170"/><line x1="155" y1="30" x2="155" y2="170"/><polyline points="70,108 98,136 150,80"/></g></svg>Holdsy</a>
 <span>A Mobbr production · Built by freelancers, for the people who hire them</span>
-<span><a href="mailto:hello@mobbr.co">hello@mobbr.co</a> · <a href="https://mobbr.co">mobbr.co</a> · <a href="/app.html">Log in</a> · <a href="/help.html">Help</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></span>
+<span><a href="mailto:hello@holdsy.app">hello@holdsy.app</a> · <a href="https://mobbr.co">mobbr.co</a> · <a href="/app.html">Log in</a> · <a href="/help.html">Help</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></span>
 </div>
 </footer>
 
 <script>
 (function(){
+var kf=document.getElementById("keep");if(kf)kf.addEventListener("submit",function(e){e.preventDefault();var m=kf.querySelector(".keep-msg"),b=kf.querySelector("button"),em=kf.elements.email.value.trim();m.className="keep-msg";if(kf.elements.website.value)return;if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){m.className="keep-msg bad";m.textContent="Please enter a valid email address.";return;}b.disabled=true;
+fetch("https://hiudnsbslwwesqlpmqhy.supabase.co/rest/v1/rpc/marketing_signup",{method:"POST",headers:{apikey:"sb_publishable_ig8TZf7qr4oxSKlYFk45Gg_n5CSWGXo","Content-Type":"application/json"},body:JSON.stringify({p_email:em})}).then(function(r){if(!r.ok)throw 0;m.className="keep-msg ok";m.textContent="Thanks, you're on the list.";kf.elements.email.value="";}).catch(function(){m.className="keep-msg bad";m.textContent="That didn't go through. Please try again, or email hello@holdsy.app.";b.disabled=false;});});
 fetch("https://hiudnsbslwwesqlpmqhy.supabase.co/rest/v1/rpc/founding_left",{method:"POST",headers:{apikey:"sb_publishable_ig8TZf7qr4oxSKlYFk45Gg_n5CSWGXo","Content-Type":"application/json"},body:"{}"})
 .then(function(r){return r.ok?r.json():0;}).then(function(n){n=+n||0;if(n>0){document.getElementById("foundn").textContent=n+" of 20 places left.";document.getElementById("found").hidden=false;}}).catch(function(){});
 })();

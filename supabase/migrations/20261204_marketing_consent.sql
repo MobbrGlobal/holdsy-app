@@ -1,0 +1,5 @@
+-- 4 Dec 2026 (applied live via MCP as migration "marketing_consent"):
+-- public.marketing_contacts (no client access; RLS on, all grants revoked) with consent_at, consent_text, unsubscribed_at.
+-- set_marketing(p_opt, p_source, p_only_if_new) for signed-in users; my_marketing(); marketing_signup(email, name) for the
+-- landing page (anon, validated, rate-limited); admin_marketing_list() for platform admins only.
+-- Crew, applicant and client details are never added here.
