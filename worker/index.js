@@ -54,7 +54,9 @@ async function postToHoldsy(payload) {
 
 // Cookieless page-view counting for the marketing pages (see track_view in Supabase).
 // Nothing is stored on the visitor's device; the IP is only used to make a daily-rotating hash and is never saved.
-export const TRACKED = new Set(["/", "/index.html", "/help.html", "/jobs.html", "/privacy.html", "/terms.html", "/app.html"]);
+export const TRACKED = new Set(["/", "/index.html", "/help.html", "/jobs.html", "/privacy.html", "/terms.html", "/app.html", "/help", "/jobs", "/privacy", "/terms", "/app"]);
+// Cloudflare serves /x.html at /x, so count both under the .html name the dashboard already uses.
+const CANON = { "/index.html": "/", "/help": "/help.html", "/jobs": "/jobs.html", "/privacy": "/privacy.html", "/terms": "/terms.html", "/app": "/app.html" };
 const BOT = /bot|crawl|spider|slurp|preview|monitor|headless|lighthouse|pingdom|uptime|curl|wget|python|go-http|java\/|axios|node-fetch|facebookexternalhit|embedly|whatsapp|telegram|discord|slack|vercel|semrush|ahrefs|bing|yandex|baidu|duckduck|petal|gptbot|claude|anthropic|perplexity|bytespider/i;
 export function viewFor(request) {
   if (request.method !== "GET") return null;
@@ -68,7 +70,7 @@ export function viewFor(request) {
   try { const r = new URL(request.headers.get("referer") || ""); if (!/(^|\.)holdsy\.app$/.test(r.hostname)) ref = r.hostname.replace(/^www\./, ""); } catch (e) { /* no referrer */ }
   const q = url.searchParams;
   return {
-    p_path: url.pathname === "/index.html" ? "/" : url.pathname,
+    p_path: CANON[url.pathname] || url.pathname,
     p_ref: ref || (q.get("ref") || ""),
     p_utm_source: q.get("utm_source") || "", p_utm_medium: q.get("utm_medium") || "", p_utm_campaign: q.get("utm_campaign") || "",
     p_country: (request.cf && request.cf.country) || "",
