@@ -87,9 +87,9 @@ function form() {
     var data = {}; keys.forEach(function (k) { if (el[k]) data[k] = el[k].value; });
     btn.disabled = true; btn.textContent = "Saving…";
     try {
-      var r = await sb.rpc("startform_save", Object.assign({ p_token: token, p_data: data,
-        p_ins: { provider: el.ins_provider.value, policy: el.ins_policy.value, expiry: el.ins_expiry.value, file: uploads.insurance },
-        p_rtw: isUS() ? {} : { type: el.rtw_type.value, expiry: el.rtw_expiry.value, file: uploads.rtw }, p_declared: true }, isUS() ? { p_w9: { file: uploads.w9 } } : {}));
+      var r = await sb.rpc("startform_save", { p_token: token, p_data: data,
+        p_ins: Object.assign({ provider: el.ins_provider.value, policy: el.ins_policy.value, expiry: el.ins_expiry.value, file: uploads.insurance }, isUS() ? { w9_file: uploads.w9 } : {}),
+        p_rtw: isUS() ? {} : { type: el.rtw_type.value, expiry: el.rtw_expiry.value, file: uploads.rtw }, p_declared: true });
       if (r.error) throw r.error;
       if (!r.data || !r.data.ok) throw new Error("This link doesn't work any more.");
       msg("Thanks, that's sent", "Your start form is with " + esc(D.company) + ". You can come back to this link any time to update it, for example when your insurance renews.");

@@ -7,42 +7,10 @@ alter table public.companies
 -- Owners can change it from Settings (RLS already limits company updates to the company's owner).
 grant update (country) on public.companies to authenticated;
 
--- Two new file kinds: a crew member's W-9, and a signed deal memo uploaded by the team (US paperwork).
-alter table public.files drop constraint if exists files_kind_check;
-alter table public.files add constraint files_kind_check
-  check (kind = any (array['cv','portfolio','insurance','rtw','contract','certificate','other','w9','deal_memo']));
-
--- create_company gains p_country (default GB). Same behaviour for every existing caller, who never pass it.
-drop function if exists public.create_company(text, text, text, text, text);
-create or replace function public.create_company(p_name text, p_my_name text, p_currency text default 'GBP', p_timezone text default 'Europe/London', p_plan text default 'production', p_country text default 'GB')
- returns uuid
- language plpgsql
- security definer
- set search_path to 'public'
-as $function$
-declare cid uuid; uemail text;
-begin
-  if auth.uid() is null then raise exception 'Please sign in first'; end if;
-  p_plan := coalesce(p_plan, 'production');
-  if p_plan not in ('solo','production','studio') then raise exception 'Unknown plan'; end if;
-  if p_plan = 'studio' and not public.is_platform_admin() then
-    raise exception 'Studio is set up with our team. Pick Production company to start, and we''ll move you over.';
-  end if;
-  p_country := upper(coalesce(nullif(trim(p_country), ''), 'GB'));
-  if p_country !~ '^[A-Z]{2}$' then p_country := 'GB'; end if;
-  if (select count(*) from public.company_members where user_id = auth.uid() and role = 'owner') >= 3 then
-    raise exception 'You already own 3 companies';
-  end if;
-  select email into uemail from auth.users where id = auth.uid();
-  insert into public.companies(name, currency, timezone, reply_to_email, plan, country)
-    values (trim(p_name), coalesce(p_currency,'GBP'), coalesce(p_timezone,'Europe/London'), uemail, p_plan, p_country)
-    returning id into cid;
-  insert into public.company_members(company_id, user_id, role, name, email)
-    values (cid, auth.uid(), 'owner', nullif(trim(p_my_name),''), uemail);
-  return cid;
-end $function$;
-revoke all on function public.create_company(text, text, text, text, text, text) from public, anon;
-grant execute on function public.create_company(text, text, text, text, text, text) to authenticated, service_role;
+-- US paperwork on files: a label says which file is a W-9 (kind 'other') or a signed deal memo (kind 'contract').
+-- A new nullable column, so existing files and the UK app are untouched.
+alter table public.files add column if not exists label text
+  constraint files_label_check check (label is null or label in ('w9','deal_memo'));
 
 -- Crew pages (no login) ask which country the company is in, from the private link they were sent.
 -- Returns only a two-letter code, and GB for anything it doesn't recognise.
@@ -88,12 +56,11 @@ begin
     'data', d, 'submitted_at', f.submitted_at,
     'insurance_provider', f.insurance_provider, 'insurance_policy', f.insurance_policy, 'insurance_expiry', f.insurance_expiry, 'has_insurance_file', f.insurance_file is not null,
     'rtw_type', f.rtw_type, 'rtw_expiry', f.rtw_expiry, 'has_rtw_file', f.rtw_file is not null,
-    'has_w9_file', exists (select 1 from public.files x where x.crew_id = c.id and x.kind = 'w9'));
+    'has_w9_file', exists (select 1 from public.files x where x.crew_id = c.id and x.label = 'w9'));
 end $function$;
 
--- Start form save: gains p_w9 (a W-9 upload). The UK form never sends it, and the rest is unchanged.
-drop function if exists public.startform_save(uuid, jsonb, jsonb, jsonb, boolean);
-create or replace function public.startform_save(p_token uuid, p_data jsonb, p_ins jsonb, p_rtw jsonb, p_declared boolean, p_w9 jsonb default null)
+-- Start form save: same signature. A US form can add a W-9 upload as p_ins->>'w9_file'. The UK form never sends it, and the rest is unchanged.
+create or replace function public.startform_save(p_token uuid, p_data jsonb, p_ins jsonb, p_rtw jsonb, p_declared boolean)
  returns jsonb
  language plpgsql
  security definer
@@ -135,13 +102,13 @@ begin
     rtw_notice = case when rtw_expiry is distinct from nullif(p_rtw->>'expiry', '')::date then null else rtw_notice end
   where crew_id = c.id;
   foreach k in array array['insurance','rtw','w9'] loop
-    p := case k when 'insurance' then p_ins->>'file' when 'rtw' then p_rtw->>'file' else p_w9->>'file' end;
+    p := case k when 'insurance' then p_ins->>'file' when 'rtw' then p_rtw->>'file' else p_ins->>'w9_file' end;
     if p is not null and p <> '' then
       if p !~ '^incoming/[0-9a-f-]{36}\.(pdf|docx?|jpe?g|png|heic|heif)$' then raise exception 'Upload failed, please try again'; end if;
       if not exists (select 1 from storage.objects where bucket_id = 'docs' and name = p) then raise exception 'Upload failed, please try again'; end if;
       if exists (select 1 from public.files where bucket = 'docs' and path = p) then raise exception 'Upload failed, please try again'; end if;
-      insert into public.files(company_id, crew_id, kind, name, bucket, path, uploaded_by)
-        values (c.company_id, c.id, k, case k when 'insurance' then 'Insurance certificate' when 'rtw' then 'Right to work document' else 'W-9' end, 'docs', p, 'crew') returning id into fid;
+      insert into public.files(company_id, crew_id, kind, name, bucket, path, uploaded_by, label)
+        values (c.company_id, c.id, case k when 'w9' then 'other' else k end, case k when 'insurance' then 'Insurance certificate' when 'rtw' then 'Right to work document' else 'W-9' end, 'docs', p, 'crew', case k when 'w9' then 'w9' end) returning id into fid;
       if k = 'insurance' then update public.start_forms set insurance_file = fid where crew_id = c.id;
       elsif k = 'rtw' then update public.start_forms set rtw_file = fid, rtw_checked_by = null, rtw_checked_at = null where crew_id = c.id; end if;
     end if;
@@ -151,5 +118,3 @@ begin
     format('%s %s their start form', c.name, case when first_time then 'filled in' else 'updated' end));
   return jsonb_build_object('ok', true);
 end $function$;
-revoke all on function public.startform_save(uuid, jsonb, jsonb, jsonb, boolean, jsonb) from public;
-grant execute on function public.startform_save(uuid, jsonb, jsonb, jsonb, boolean, jsonb) to anon, authenticated, service_role;

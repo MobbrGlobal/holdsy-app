@@ -272,8 +272,9 @@ function onboardView() {
     try {
       var tz = "Europe/London"; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || tz; } catch (x) { /* default */ }
       var args = { p_name: el.name.value.trim(), p_my_name: el.me.value.trim(), p_currency: el.cur.value, p_timezone: tz, p_plan: (e.target.querySelector("[name=plan]:checked") || {}).value || "production" };
-      if (el.country.value === "US") { args.p_country = "US"; args.p_timezone = usZone(tz); } // UK sign-ups send exactly what they always have
+      if (el.country.value === "US") args.p_timezone = usZone(tz); // UK sign-ups send exactly what they always have
       var cid = q(await sb.rpc("create_company", args));
+      if (el.country.value === "US") q(await sb.from("companies").update({ country: "US" }).eq("id", cid));
       try { localStorage.removeItem("holdsy-plan"); } catch (x) { /* storage off */ }
       try { localStorage.setItem("holdsy-company", cid); } catch (x) { /* storage off */ }
       S.cid = cid;
@@ -1595,7 +1596,7 @@ var RTW_LABEL = { passport_uk_irish: "UK or Irish passport", share_code: "Share 
 var EMP_LABEL = { sole_trader: "Self-employed", ltd: "Limited company", paye: "PAYE" };
 var US_EMP_LABEL = { sole_trader: "Independent contractor (1099)", ltd: "Through my LLC or corporation", paye: "On payroll (W-2)" };
 function crewFiles(id) { return (S.files || []).filter(function (f) { return f.crew_id === id; }); }
-function hasW9(id) { return crewFiles(id).some(function (f) { return f.kind === "w9"; }); }
+function hasW9(id) { return crewFiles(id).some(function (f) { return f.label === "w9"; }); }
 function formOf(id) { return (S.forms || []).find(function (f) { return f.crew_id === id; }) || null; }
 function formLink(c) { return location.origin + "/startform.html?t=" + encodeURIComponent(c.avail_token || ""); }
 function daysTo(d) { if (!d) return null; var p = d.split("-"); return Math.round((new Date(+p[0], +p[1] - 1, +p[2]) - new Date(new Date().toDateString())) / 864e5); }
@@ -1623,7 +1624,10 @@ async function uploadFile(file, crewId, kind) {
   var ext = file.name.split(".").pop().toLowerCase(), path = S.cid + "/" + crypto.randomUUID() + "." + ext;
   var up = await sb.storage.from("docs").upload(path, file, { contentType: file.type || undefined, upsert: false });
   if (up.error) throw up.error;
-  return q(await sb.from("files").insert({ company_id: S.cid, crew_id: crewId || null, kind: kind || "other", name: file.name.slice(0, 200), bucket: "docs", path: path, size: file.size }).select().single());
+  // US paperwork: a W-9 is stored as kind "other" and a signed deal memo as "contract", with a label saying which.
+  var row = { company_id: S.cid, crew_id: crewId || null, kind: kind || "other", name: file.name.slice(0, 200), bucket: "docs", path: path, size: file.size };
+  if (kind === "w9") { row.kind = "other"; row.label = "w9"; } else if (kind === "deal_memo") { row.kind = "contract"; row.label = "deal_memo"; }
+  return q(await sb.from("files").insert(row).select().single());
 }
 
 /* --- crew profile: paperwork block --- */
@@ -1636,10 +1640,10 @@ function paperBlock(c) {
     '<div style="display:flex;align-items:center;gap:8px"><b class="grow">Start form</b>' + (f && f.submitted_at ? '<button type="button" class="btn btn-sm btn-line" data-act="sf-view" data-id="' + esc(c.id) + '">View</button>' : "") + "</div>" + form +
     '<div class="toolbar" style="margin:10px 0 0"><button type="button" class="btn btn-sm" data-act="sf-send" data-id="' + esc(c.id) + '">' + (f && f.submitted_at ? "Ask them to update it" : "Email them the form") + '</button><button type="button" class="btn btn-sm btn-ghost" data-act="sf-copy" data-id="' + esc(c.id) + '">Copy link</button></div></div>' +
     '<div class="card-b" style="padding:14px 16px;border-top:1px solid var(--line)"><div style="display:flex;align-items:center;gap:8px"><b class="grow">CV and files</b><select class="mini-sel" id="upkind" aria-label="File type"><option value="cv">CV</option><option value="portfolio">Portfolio</option><option value="certificate">Certificate</option><option value="contract">Contract</option>' + (isUS() ? '<option value="w9">W-9</option><option value="deal_memo">Signed deal memo</option>' : "") + '<option value="other">Other</option></select><label class="btn btn-sm btn-line" style="margin:0">Upload<input type="file" data-up="' + esc(c.id) + '" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.heic" hidden></label></div>' +
-    (fl.length ? '<ul class="flist">' + fl.map(function (x) { return '<li><span class="chip">' + esc(FILE_KIND[x.kind] || "File") + '</span><button type="button" class="link grow" style="text-align:left" data-act="file-open" data-id="' + esc(x.id) + '">' + esc(x.name) + '</button><span class="small muted">' + esc(ago(x.created_at)) + '</span><button type="button" class="btn btn-ghost btn-sm" data-act="file-del" data-id="' + esc(x.id) + '" aria-label="Delete ' + esc(x.name) + '">✕</button></li>'; }).join("") + "</ul>" : '<p class="small muted" style="margin:6px 0 0">No files yet. Upload their CV, showreel notes, certificates or anything else.</p>') + "</div>" +
+    (fl.length ? '<ul class="flist">' + fl.map(function (x) { return '<li><span class="chip">' + esc(FILE_KIND[x.label || x.kind] || "File") + '</span><button type="button" class="link grow" style="text-align:left" data-act="file-open" data-id="' + esc(x.id) + '">' + esc(x.name) + '</button><span class="small muted">' + esc(ago(x.created_at)) + '</span><button type="button" class="btn btn-ghost btn-sm" data-act="file-del" data-id="' + esc(x.id) + '" aria-label="Delete ' + esc(x.name) + '">✕</button></li>'; }).join("") + "</ul>" : '<p class="small muted" style="margin:6px 0 0">No files yet. Upload their CV, showreel notes, certificates or anything else.</p>') + "</div>" +
     '<div class="card-b" style="padding:14px 16px;border-top:1px solid var(--line)"><div style="display:flex;align-items:center;gap:8px"><b class="grow">Deal memos and contracts</b>' + (isUS() ? '<label class="btn btn-sm btn-ghost" style="margin:0">Upload signed<input type="file" data-upmemo="' + esc(c.id) + '" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.heic" hidden></label>' : "") + '<button type="button" class="btn btn-sm btn-line" data-act="memo-new" data-id="' + esc(c.id) + '">+ New</button></div>' +
-    (ms.length ? '<ul class="flist">' + ms.map(memoRow).join("") + "</ul>" : (isUS() && fl.some(function (x) { return x.kind === "deal_memo"; }) ? "" : '<p class="small muted" style="margin:6px 0 0">Nothing sent yet.</p>')) +
-    (isUS() ? (function () { var dm = fl.filter(function (x) { return x.kind === "deal_memo"; }); return dm.length ? '<ul class="flist">' + dm.map(function (x) { return '<li><button type="button" class="link grow" style="text-align:left" data-act="file-open" data-id="' + esc(x.id) + '">' + esc(x.name) + '</button><span class="chip ok">Uploaded</span></li>'; }).join("") + "</ul>" : ""; })() : "") + "</div></div>";
+    (ms.length ? '<ul class="flist">' + ms.map(memoRow).join("") + "</ul>" : (isUS() && fl.some(function (x) { return x.label === "deal_memo"; }) ? "" : '<p class="small muted" style="margin:6px 0 0">Nothing sent yet.</p>')) +
+    (isUS() ? (function () { var dm = fl.filter(function (x) { return x.label === "deal_memo"; }); return dm.length ? '<ul class="flist">' + dm.map(function (x) { return '<li><button type="button" class="link grow" style="text-align:left" data-act="file-open" data-id="' + esc(x.id) + '">' + esc(x.name) + '</button><span class="chip ok">Uploaded</span></li>'; }).join("") + "</ul>" : ""; })() : "") + "</div></div>";
 }
 var MEMO_LABEL = { draft: "Draft", sent: "Sent", viewed: "Opened", signed: "Signed", declined: "Has a question", void: "Withdrawn" };
 var MEMO_CLS = { draft: "draft", sent: "asked", viewed: "asked", signed: "confirmed", declined: "declined", void: "cancelled" };
@@ -1651,7 +1655,7 @@ function formView(c) {
   var row = function (k, v, secret) { return v ? "<dt>" + esc(k) + "</dt><dd>" + (secret ? '<span class="secret" data-reveal title="Click to show">' + esc(v) + "</span>" : esc(v)) + "</dd>" : ""; };
   var ins = fl(f.insurance_file), rtw = fl(f.rtw_file);
   if (isUS()) {
-    var w9 = crewFiles(c.id).filter(function (x) { return x.kind === "w9"; })[0];
+    var w9 = crewFiles(c.id).filter(function (x) { return x.label === "w9"; })[0];
     openDrawer("Start form: " + c.name,
       '<p class="small muted" style="margin-top:0">Sent ' + esc(ago(f.submitted_at)) + ".</p><dl class=\"kv\">" +
       row("Legal name", d.legal_name) + row("Cell", d.phone) + row("Email", d.email) + row("Address", [d.address, d.postcode].filter(Boolean).join(", ")) + row("Date of birth", d.dob ? dates(d.dob) : "") +
