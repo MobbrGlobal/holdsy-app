@@ -64,6 +64,7 @@ export function viewFor(request) {
   if (!TRACKED.has(url.pathname)) return null;
   const ua = request.headers.get("user-agent") || "";
   if (!ua || BOT.test(ua)) return null;
+  if (/(?:^|;\s*)holdsy_me=1(?:;|$)/.test(request.headers.get("cookie") || "")) return null; // the team's own devices (see ?notrack=1)
   if (request.headers.get("purpose") === "prefetch" || request.headers.get("sec-purpose")) return null;
   if (!/text\/html/.test(request.headers.get("accept") || "")) return null;
   let ref = "";
@@ -88,6 +89,17 @@ export default {
     // One address for search engines: send www.holdsy.app to holdsy.app.
     const u = new URL(request.url);
     if (u.hostname === "www.holdsy.app") { u.hostname = "holdsy.app"; return Response.redirect(u.toString(), 301); }
+    // Team opt-out: open holdsy.app/?notrack=1 once on a device to stop counting its visits (?notrack=0 to undo).
+    const nt = u.searchParams.get("notrack");
+    if (nt === "1" || nt === "0") {
+      const on = nt === "1";
+      return new Response(
+        "<!doctype html><meta name=viewport content='width=device-width'><meta name=robots content=noindex><title>Holdsy stats</title>" +
+        "<body style='font:16px system-ui;padding:32px'><h1 style='font-size:22px'>" + (on ? "This device is no longer counted" : "This device is counted again") + "</h1>" +
+        "<p>" + (on ? "Your visits from this browser won't show in the Holdsy traffic stats." : "Visits from this browser will show in the stats again.") + "</p><p><a href='/'>Back to holdsy.app</a></p>",
+        { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store",
+          "set-cookie": on ? "holdsy_me=1; Max-Age=63072000; Path=/; Secure; SameSite=Lax" : "holdsy_me=; Max-Age=0; Path=/; Secure; SameSite=Lax" } });
+    }
     const res = await env.ASSETS.fetch(request);
     try { const v = res.ok ? viewFor(request) : null; if (v && ctx) ctx.waitUntil(trackView(v)); } catch (e) { /* ignore */ }
     return res;
