@@ -357,7 +357,7 @@ function viewToday(page, title, acts) {
   var fresh = !S.crew.length && !S.jobs.length;
   var booked = S.asks.filter(function (a) { return a.status === "confirmed" && (byId(S.jobs, a.job_id) || {}).status === "live"; }).length;
   var waiting = S.asks.filter(function (a) { return a.status === "asked"; }).length;
-  page.innerHTML = checklistHTML() +
+  page.innerHTML = checklistHTML() + dashHTML() +
     '<div class="stats"><div class="stat hl"><b>' + (mb.length + em.length + newApps.length + dbl.length + pq.length) + '</b><span>Need you</span></div><div class="stat"><b>' + live.length + '</b><span>Jobs asking</span></div><div class="stat"><b>' + waiting + '</b><span>Waiting on replies</span></div><div class="stat"><b>' + booked + "</b><span>Booked on live jobs</span></div></div>" +
     '<div class="cols"><div>' +
     '<section class="card"><div class="card-h"><h2>Needs you</h2></div><div class="card-b">' +
@@ -368,6 +368,64 @@ function viewToday(page, title, acts) {
       : '<div class="empty">No jobs asking crew right now. <button class="link" data-act="new-job">Add a job</button></div>') + "</div></section></div>" +
     '<section class="card"><div class="card-h"><h2>What Holdsy\'s done</h2></div><div class="card-b">' + activityHTML(S.activity.slice(0, 25)) + "</div></section></div>" +
     overviewHTML();
+}
+
+/* ---------- live business dashboard (top of Today) ---------- */
+function dashNumbers(now) {
+  now = now || new Date();
+  var mk = ymd(now).slice(0, 7), today = ymd(now);
+  var inv = (S.cinv || []).filter(function (x) { return x.status !== "void" && x.status !== "draft"; });
+  var paidM = inv.filter(function (x) { return x.status === "paid" && monthKey(x.paid_at) === mk; }).reduce(function (n, x) { return n + +x.total; }, 0);
+  var open = inv.filter(function (x) { return x.status === "sent" || x.status === "viewed"; });
+  var owed = open.reduce(function (n, x) { return n + +x.total; }, 0);
+  var late = open.filter(function (x) { return x.due_date && x.due_date < today; });
+  var lateAmt = late.reduce(function (n, x) { return n + +x.total; }, 0);
+  var oq = (S.quotes || []).filter(function (x) { return x.status === "sent" || x.status === "viewed"; });
+  var pipe = oq.reduce(function (n, x) { return n + +x.total; }, 0);
+  var newEnq = (S.enquiries || []).filter(function (e) { return e.status === "new" || e.status === "contacted"; }).length;
+  var jm = S.jobs.filter(function (j) { return j.status !== "cancelled" && monthKey(j.start_date) === mk; });
+  var conf = S.asks.filter(function (a) { return a.status === "confirmed"; });
+  var days = 0, spend = 0;
+  conf.forEach(function (a) { var j = byId(S.jobs, a.job_id); if (!j || j.status === "cancelled" || monthKey(j.start_date) !== mk) return; var d = jobDays(j); days += d; spend += askRate(a) * d; });
+  var months = [];
+  for (var i = 5; i >= 0; i--) { var d = new Date(now.getFullYear(), now.getMonth() - i, 1), k = ymd(d).slice(0, 7); months.push({ key: k, label: MON[d.getMonth()], now: i === 0,
+    billed: inv.filter(function (x) { return monthKey(x.issue_date) === k; }).reduce(function (n, x) { return n + +x.total; }, 0),
+    paid: inv.filter(function (x) { return x.status === "paid" && monthKey(x.paid_at) === k; }).reduce(function (n, x) { return n + +x.total; }, 0) }); }
+  return { paidM: paidM, owed: owed, openN: open.length, lateN: late.length, lateAmt: lateAmt, pipe: pipe, quotesN: oq.length, newEnq: newEnq, jobsM: jm.length, days: days, spend: spend, months: months };
+}
+function pairBarsSVG(months, colA, colB) {
+  var W = 560, H = 220, top = 24, bot = 26, n = months.length, bw = (W - 8) / n, ph = H - top - bot;
+  var max = Math.max.apply(null, months.map(function (m) { return Math.max(m.billed, m.paid); }).concat([1]));
+  var p = Math.pow(10, Math.floor(Math.log10(max))), f = max / p, cap = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p;
+  var grid = [0.5, 1].map(function (g) { var y = top + ph - ph * g; return '<line x1="4" x2="' + (W - 4) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '" class="gl"/>'; }).join("");
+  function bar(x, w, v, c, lbl, op) { if (!v) return ""; var h = Math.max(3, ph * v / cap), y = top + ph - h, r = Math.min(4, h / 2, w / 2);
+    return '<path d="M' + x.toFixed(1) + "," + (top + ph) + "V" + (y + r).toFixed(1) + "q0,-" + r + " " + r + ",-" + r + "H" + (x + w - r).toFixed(1) + "q" + r + ",0 " + r + "," + r + "V" + (top + ph) + 'Z" fill="' + c + '"' + (op ? ' fill-opacity=".6"' : "") + "><title>" + esc(lbl + ": " + money(v, cur())) + "</title></path>"; }
+  return '<svg viewBox="0 0 ' + W + " " + H + '" class="bars" role="img" aria-label="Invoiced and paid by month">' + grid + months.map(function (m, i) {
+    var w = Math.min(22, bw * 0.3), gap = 4, x0 = 4 + i * bw + (bw - (2 * w + gap)) / 2;
+    return "<g>" + bar(x0, w, m.billed, colA, m.label + " invoiced", !m.now) + bar(x0 + w + gap, w, m.paid, colB, m.label + " paid", !m.now) +
+      (m.paid ? '<text x="' + (x0 + w + gap + w / 2).toFixed(1) + '" y="' + (top + ph - Math.max(3, ph * m.paid / cap) - 6).toFixed(1) + '" text-anchor="middle" class="bv">' + esc(shortMoney(m.paid)) + "</text>" : "") +
+      '<text x="' + (x0 + w + gap / 2).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" class="bl' + (m.now ? " now" : "") + '">' + m.label + "</text></g>";
+  }).join("") + '<line x1="4" x2="' + (W - 4) + '" y1="' + (top + ph) + '" y2="' + (top + ph) + '" stroke="#D9D9D2"/></svg>';
+}
+function dashHTML() {
+  if (!S.jobs.length && !S.crew.length && !(S.cinv || []).length) return "";
+  var d = dashNumbers(), mon = MON[new Date().getMonth()];
+  var live = '<span class="live-dot" title="Updates every few seconds"><i></i>Live</span>';
+  if (!bizOn()) {
+    return '<section class="dash"><div class="dash-h"><h2>' + esc(mon) + " so far</h2>" + live + '</div><div class="dash-t">' +
+      '<div class="dt"><span>Jobs</span><b>' + d.jobsM + "</b></div>" +
+      '<div class="dt"><span>Crew days booked</span><b>' + d.days + "</b></div>" +
+      '<div class="dt"><span>Crew spend</span><b>' + esc(shortMoney(d.spend)) + "</b></div>" +
+      '<div class="dt"><span>Waiting on replies</span><b>' + S.asks.filter(function (a) { return a.status === "asked"; }).length + "</b></div></div></section>";
+  }
+  var hasMoney = d.months.some(function (m) { return m.billed || m.paid; });
+  return '<section class="dash"><div class="dash-h"><h2>Your business in ' + esc(mon) + "</h2>" + live + '</div><div class="dash-t">' +
+    '<div class="dt good"><span>Paid this month</span><b>' + esc(shortMoney(d.paidM)) + "</b></div>" +
+    '<div class="dt' + (d.lateN ? " warn" : "") + '" data-go="clients" data-ctab="cinv"><span>Owed to you</span><b>' + esc(shortMoney(d.owed)) + "</b><em>" + (d.lateN ? d.lateN + " overdue · " + esc(shortMoney(d.lateAmt)) : d.openN ? d.openN + " invoice" + (d.openN === 1 ? "" : "s") + " out" : "Nothing outstanding") + "</em></div>" +
+    '<div class="dt" data-go="clients" data-ctab="pipeline"><span>In the pipeline</span><b>' + esc(shortMoney(d.pipe)) + "</b><em>" + d.quotesN + " quote" + (d.quotesN === 1 ? "" : "s") + " out · " + d.newEnq + " enquir" + (d.newEnq === 1 ? "y" : "ies") + "</em></div>" +
+    '<div class="dt"><span>Crew days booked</span><b>' + d.days + "</b><em>" + d.jobsM + " job" + (d.jobsM === 1 ? "" : "s") + " · " + esc(shortMoney(d.spend)) + " crew cost</em></div></div>" +
+    '<div class="dash-c"><div class="dash-lg"><span><i style="background:' + CH.blue + '"></i>Invoiced</span><span><i style="background:' + CH.green + '"></i>Paid</span><span class="muted">Last 6 months</span></div>' +
+    (hasMoney ? pairBarsSVG(d.months, CH.blue, CH.green) : '<p class="small muted" style="margin:8px 0 4px">Send your first client invoice and you\'ll see money in and out here, month by month. <button class="link" data-act="new-cinv">Create an invoice</button></p>') + "</div></section>";
 }
 
 /* ---------- at a glance: charts ---------- */
@@ -781,13 +839,88 @@ async function readCrewFile(f) {
   if (/\.vcf$/.test(n) || /BEGIN:VCARD/i.test(t.slice(0, 200))) return vcfToCrew(t);
   return parseCrew(t);
 }
+// ---- client import: same files as crew import ----
+var CHEAD = [
+  ["email", /e-?mail/], ["phone", /phone|mobile|\bmob\b|\btel|cell|whatsapp/],
+  ["name", /company|organi[sz]ation|business|client|account|brand|agency|^org/],
+  ["contact", /contact|person|first\s*name|^name$|full\s*name|producer|who/],
+  ["source", /source|found|referr|lead\s*from|how/], ["notes", /notes?|comment|info|address|details/]
+];
+function cheadKey(h) { h = String(h || "").toLowerCase().trim(); if (!h) return ""; for (var i = 0; i < CHEAD.length; i++) if (CHEAD[i][1].test(h)) return CHEAD[i][0]; return ""; }
+export function rowsToClients(rows) {
+  rows = (rows || []).map(function (r) { return (r || []).map(function (c) { return c == null ? "" : String(c).trim(); }); }).filter(function (r) { return r.some(Boolean); });
+  if (!rows.length) return [];
+  var hi = -1, best = 0;
+  for (var i = 0; i < Math.min(10, rows.length); i++) {
+    var keys = rows[i].map(cheadKey).filter(Boolean), uniq = keys.filter(function (k, j) { return keys.indexOf(k) === j; });
+    if (uniq.length > best && !rows[i].some(function (c) { return EMAIL_RE.test(c); })) { best = uniq.length; hi = i; }
+  }
+  var idx = {};
+  if (hi > -1) { rows[hi].forEach(function (h, j) { var k = cheadKey(h); if (k && idx[k] == null) idx[k] = j; }); rows = rows.slice(hi + 1); }
+  else { idx.name = 0; }
+  return rows.map(function (c) {
+    var g = function (k) { return idx[k] != null ? (c[idx[k]] || "").trim() : ""; };
+    var email = (g("email").match(EMAIL_RE) || [""])[0]; if (!email) { var m = c.join(" ").match(EMAIL_RE); email = m ? m[0] : ""; }
+    var phone = g("phone"); if (!phone && hi < 0) { var pm = c.find(function (x) { return /^[+0(][\d\s()-]{8,}$/.test(x); }); phone = pm || ""; }
+    var name = g("name") || g("contact") || (email ? email.split("@")[1].split(".")[0].replace(/\b\w/g, function (x) { return x.toUpperCase(); }) : "");
+    return { name: name.slice(0, 160), contact_name: g("name") && g("contact") ? g("contact") : null, email: email ? email.toLowerCase() : null, phone: phone || null, source: g("source") || null, notes: g("notes") || null };
+  }).filter(function (r) { return r.name && !/^(total|sum|count|subtotal)\b/i.test(r.name); });
+}
+async function readClientFile(f) {
+  var n = (f.name || "").toLowerCase();
+  if (/\.(xlsx|xlsm|xls|ods|numbers)$/.test(n)) {
+    var X = await import(XLSX_URL), wb = X.read(new Uint8Array(await f.arrayBuffer()), { type: "array" }), best = [];
+    wb.SheetNames.forEach(function (sn) { var r = rowsToClients(X.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: false, defval: "" })); if (r.length > best.length) best = r; });
+    return best;
+  }
+  var t = await f.text();
+  if (/\.vcf$/.test(n) || /BEGIN:VCARD/i.test(t.slice(0, 200))) return vcfToCrew(t).map(function (r) { return { name: r.name, contact_name: null, email: r.email || null, phone: r.phone, source: null, notes: r.notes }; }).filter(function (r) { return r.name; });
+  return rowsToClients(textToRows(t));
+}
+function clientImportForm() {
+  openDrawer("Import clients",
+    '<p class="muted" style="margin-top:0">Bring your client list over from your old system or spreadsheet. Excel, Google Sheets or Numbers (download as .xlsx or .csv), CSV, or phone contacts (.vcf). Holdsy looks for columns like Company, Contact, Email and Phone.</p>' +
+    '<label class="drop" id="cidrop"><input type="file" id="cifile" accept=".xlsx,.xlsm,.xls,.ods,.numbers,.csv,.tsv,.txt,.vcf,text/csv,text/vcard"><b>Drop your file here</b><span class="small muted">or tap to choose one</span></label>' +
+    '<details style="margin:12px 0 10px"><summary class="small" style="cursor:pointer;font-weight:700">Or paste from a spreadsheet</summary><textarea id="cipaste" style="min-height:120px;margin-top:8px" placeholder="Company, Contact, Email, Phone&#10;Northlight Films, Jo Bell, jo@northlight.co.uk, 07700 900123"></textarea></details>' +
+    '<div id="ciprev" class="small"></div><p class="small muted">Moving from other software and stuck? Email your export to <a href="mailto:hello@holdsy.app">hello@holdsy.app</a> and we\'ll set it up for you, free.</p><p class="err"></p>',
+    '<button class="btn btn-line" data-close>Cancel</button><button class="btn" id="cigo" disabled>Import</button>');
+  var rows = [];
+  function show(list, src) {
+    var have = {}; S.clients.forEach(function (c) { have["n:" + c.name.trim().toLowerCase()] = 1; if (c.email) have["e:" + c.email.toLowerCase()] = 1; });
+    var add = [], dup = [];
+    list.forEach(function (r) { var kn = "n:" + r.name.trim().toLowerCase(), ke = r.email ? "e:" + r.email : ""; if (have[kn] || (ke && have[ke])) { dup.push(r.name); return; } have[kn] = 1; if (ke) have[ke] = 1; add.push(r); });
+    rows = add;
+    var box = $("#ciprev");
+    if (!list.length) { box.innerHTML = src ? '<p class="err" style="font-weight:400">Couldn\'t find any clients in ' + esc(src) + '. Check it has a column of company or client names.</p>' : ""; $("#cigo").disabled = true; $("#cigo").textContent = "Import"; return; }
+    box.innerHTML = '<p style="margin:8px 0"><b>' + add.length + " ready to add</b>" + (src ? " from " + esc(src) : "") + "</p>" +
+      (add.length ? '<table class="tbl"><thead><tr><th>Client</th><th class="hide-m">Contact</th><th class="hide-m">Email</th></tr></thead><tbody>' + add.slice(0, 8).map(function (r) { return "<tr><td><b>" + esc(r.name) + '</b></td><td class="hide-m">' + esc(r.contact_name || "") + '</td><td class="hide-m">' + esc(r.email || "") + "</td></tr>"; }).join("") + "</tbody></table>" + (add.length > 8 ? '<p class="small muted">…and ' + (add.length - 8) + " more</p>" : "") : "") +
+      (dup.length ? '<p class="small muted">' + dup.length + " already on your list (skipped): " + esc(dup.slice(0, 5).join(", ")) + (dup.length > 5 ? "…" : "") + "</p>" : "");
+    $("#cigo").disabled = !add.length; $("#cigo").textContent = add.length ? "Add " + add.length + " client" + (add.length === 1 ? "" : "s") : "Import";
+  }
+  async function take(f) {
+    if (!f) return; $("#ciprev").innerHTML = '<p><span class="spin"></span> Reading ' + esc(f.name) + "…</p>";
+    try { show(await readClientFile(f), f.name); } catch (x) { console.warn(x); $("#ciprev").innerHTML = '<p class="err" style="font-weight:400">Couldn\'t read ' + esc(f.name) + ". Try saving it as .xlsx or .csv and dropping it again.</p>"; }
+  }
+  $("#cifile").addEventListener("change", function (e) { take(e.target.files[0]); });
+  var d = $("#cidrop");
+  ["dragenter", "dragover"].forEach(function (ev) { d.addEventListener(ev, function (e) { e.preventDefault(); d.classList.add("on"); }); });
+  ["dragleave", "drop"].forEach(function (ev) { d.addEventListener(ev, function (e) { e.preventDefault(); d.classList.remove("on"); }); });
+  d.addEventListener("drop", function (e) { take(e.dataTransfer && e.dataTransfer.files[0]); });
+  $("#cipaste").addEventListener("input", function () { show(rowsToClients(textToRows($("#cipaste").value)), ""); });
+  $("#cigo").addEventListener("click", async function (e) {
+    await run(async function () {
+      for (var i = 0; i < rows.length; i += 200) q(await sb.from("clients").insert(rows.slice(i, i + 200).map(function (r) { return Object.assign({ company_id: S.cid }, r); })));
+      closeDrawer(); await refresh(); toast(rows.length + " client" + (rows.length === 1 ? "" : "s") + " added");
+    }, e.target).catch(function () { });
+  });
+}
 function importForm(file) {
   openDrawer("Import crew",
     '<p class="muted" style="margin-top:0">Drop in the crew list you already use and Holdsy will add everyone for you. Excel, Google Sheets or Numbers (download as .xlsx or .csv), CSV, or contacts exported from your phone (.vcf).</p>' +
     '<label class="drop" id="idrop"><input type="file" id="ifile" accept=".xlsx,.xlsm,.xls,.ods,.numbers,.csv,.tsv,.txt,.vcf,text/csv,text/vcard"><b>Drop your file here</b><span class="small muted">or tap to choose one</span></label>' +
     '<div class="or"><span>or type them in</span></div><div id="igrid" class="igrid"></div><button type="button" class="btn btn-sm btn-line" id="iaddrow">+ Add another person</button>' +
     '<details style="margin:12px 0 10px"><summary class="small" style="cursor:pointer;font-weight:700">Or paste from a spreadsheet</summary><textarea id="ipaste" style="min-height:120px;margin-top:8px" placeholder="Name, Email, Phone, Role, Town, Day rate&#10;Jess Hartley, jess@example.com, 07700 900123, DoP, Leeds, 650"></textarea></details>' +
-    '<div id="iprev" class="small"></div><p class="err"></p>',
+    '<div id="iprev" class="small"></div><p class="small muted">Moving from other software and stuck? Email your export to <a href="mailto:hello@holdsy.app">hello@holdsy.app</a> and we\'ll set it up for you, free.</p><p class="err"></p>',
     '<button class="btn btn-line" data-close>Cancel</button><button class="btn" id="igo" disabled>Import</button>');
   var rows = [];
   function show(list, src) {
@@ -1023,7 +1156,7 @@ function viewClients(page, title, acts) {
       (S.company.subscription_status === "trialing" && isOwner() && !viewAs() ? '<button class="btn" data-act="set-plan" data-plan="production">Try Production free</button>' : '<p class="small muted">Available on Production company and Studio. ' + (isOwner() ? 'Switch plan in Settings.' : 'Ask your account owner.') + "</p>") + "</div></div>";
     return;
   }
-  acts.innerHTML = '<button class="btn btn-line" data-act="share-form">Get enquiries in</button>' + (V.ctab === "quotes" ? '<button class="btn" data-act="new-quote">+ New quote</button>' : V.ctab === "clients" ? '<button class="btn" data-act="new-client">+ New client</button>' : V.ctab === "cinv" ? '<button class="btn" data-act="new-cinv">+ New invoice</button>' : '<button class="btn" data-act="new-enq">+ Add enquiry</button>');
+  acts.innerHTML = '<button class="btn btn-line" data-act="share-form">Get enquiries in</button>' + (V.ctab === "quotes" ? '<button class="btn" data-act="new-quote">+ New quote</button>' : V.ctab === "clients" ? '<button class="btn btn-line" data-act="import-clients">Import clients</button><button class="btn" data-act="new-client">+ New client</button>' : V.ctab === "cinv" ? '<button class="btn" data-act="new-cinv">+ New invoice</button>' : '<button class="btn" data-act="new-enq">+ Add enquiry</button>');
   var newCount = S.enquiries.filter(function (e) { return e.status === "new"; }).length;
   var tabs = '<div class="tabs" style="margin:0 0 16px">' + [["pipeline", "Pipeline"], ["enquiries", "Enquiries" + (newCount ? " (" + newCount + " new)" : "")], ["quotes", "Quotes"], ["cinv", "Invoicing"], ["clients", "Clients"]].map(function (t) { return '<button data-act="ctab" data-t="' + t[0] + '" aria-selected="' + (V.ctab === t[0]) + '">' + esc(t[1]) + "</button>"; }).join("") + "</div>";
   var body = V.ctab === "pipeline" ? pipelineTab() : V.ctab === "cinv" ? cinvTab() : V.ctab === "clients" ? clientsTab() : V.ctab === "quotes" ? quotesTab() : enquiriesTab();
@@ -1047,7 +1180,7 @@ function enquiriesTab() {
   return chart + list;
 }
 function clientsTab() {
-  if (!S.clients.length) return '<div class="card empty"><div class="big">🤝</div><p>No clients yet. Turn an enquiry into a client, or add one yourself.</p><button class="btn" data-act="new-client">+ New client</button></div>';
+  if (!S.clients.length) return '<div class="card empty"><div class="big">🤝</div><p>No clients yet. Turn an enquiry into a client, add one yourself, or bring your list over from a spreadsheet or your old system.</p><button class="btn btn-line" data-act="import-clients">Import clients</button> <button class="btn" data-act="new-client">+ New client</button></div>';
   return '<section class="card"><div class="card-b" style="padding-top:6px"><table class="tbl"><thead><tr><th>Client</th><th class="hide-m">Found you via</th><th>Quotes</th><th class="hide-m">Accepted</th><th></th></tr></thead><tbody>' + S.clients.map(function (c) {
     var qs = S.quotes.filter(function (x) { return x.client_id === c.id; }), acc = qs.filter(function (x) { return x.status === "accepted"; }).reduce(function (n, x) { return n + +x.total; }, 0);
     return '<tr data-act="edit-client" data-id="' + esc(c.id) + '"><td><b>' + esc(c.name) + '</b><div class="small muted">' + esc([c.contact_name, c.email].filter(Boolean).join(" · ")) + '</div></td><td class="hide-m">' + esc(c.source || "") + "</td><td>" + qs.length + '</td><td class="hide-m">' + (acc ? esc(money(acc, cur())) : "") + '</td><td style="text-align:right"><button class="btn btn-sm btn-line" data-act="copy-portal" data-id="' + esc(c.id) + '">Portal link</button></td></tr>';
@@ -1781,7 +1914,7 @@ function exportPayments(ids) {
 document.addEventListener("click", async function (e) {
   if (e.target.closest("[data-close]") || e.target.id === "scrim") { closeDrawer(); return; }
   var ac = document.querySelector("details.acct[open]"); if (ac && (!e.target.closest("details.acct") || e.target.closest(".acct-m button,.acct-m a"))) ac.removeAttribute("open");
-  var g = e.target.closest("[data-go]"); if (g && !e.target.closest("button[data-act]")) { go(g.getAttribute("data-go")); return; }
+  var g = e.target.closest("[data-go]"); if (g && !e.target.closest("button[data-act]")) { if (g.getAttribute("data-ctab")) V.ctab = g.getAttribute("data-ctab"); go(g.getAttribute("data-go")); return; }
   var au = e.target.closest("[data-auth]"); if (au) { authView(au.getAttribute("data-auth")); return; }
   var b = e.target.closest("[data-act]"); if (!b) return;
   var a = b.getAttribute("data-act"), id = b.getAttribute("data-id");
@@ -1912,6 +2045,7 @@ document.addEventListener("click", async function (e) {
     else if (a === "edit-crew") crewForm(byId(S.crew, id));
     else if (a === "del-crew") { var cc = byId(S.crew, id); if (!confirm("Remove " + cc.name + " from your crew list? They'll also come off any job lists.")) return; await run(async function () { q(await sb.from("crew").delete().eq("id", id)); closeDrawer(); await refresh(); toast("Removed"); }, b); }
     else if (a === "import") importForm();
+    else if (a === "import-clients") clientImportForm();
     else if (a === "add-me") { await run(async function () { var nm = (S.member && S.member.name) || (S.user.user_metadata && S.user.user_metadata.name) || S.user.email.split("@")[0]; q(await sb.from("crew").insert({ company_id: S.cid, name: nm, email: S.user.email, role: "Test (me)", notes: "Added to try Holdsy on myself" })); await refresh(); toast("You're on your crew list. Ask yourself for a test role."); }, b).catch(function () { }); }
     else if (a === "admin-reload") { ADMIN.at = 0; TRAFFIC.at = 0; render(); }
     else if (a === "traffic-days") { TRAFFIC.days = +b.getAttribute("data-days") || 30; TRAFFIC.data = null; TRAFFIC.at = 0; adminRender($("#page")); }
