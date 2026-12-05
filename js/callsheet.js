@@ -1,5 +1,5 @@
 // Call sheet page for one crew member: no login. ?t= is their personal call sheet link.
-import { sb, esc, dates, first, friendly } from "/js/sb.js";
+import { sb, esc, dates, first, friendly, countryFromToken, w, locale } from "/js/sb.js";
 
 var box = document.getElementById("r");
 var token = new URLSearchParams(location.search).get("t") || "";
@@ -64,7 +64,7 @@ function draw() {
 (async function () {
   if (!/^[0-9a-f-]{36}$/i.test(token)) return msg("Link not recognised", "This link doesn't look right. Use the link from your email.");
   try {
-    var r = await sb.rpc("callsheet_get", { p_token: token });
+    var cc = countryFromToken(token); var r = await sb.rpc("callsheet_get", { p_token: token }); await cc;
     if (r.error) throw r.error;
     if (!r.data || !r.data.ok) return msg("Link not recognised", "This call sheet link doesn't work any more. Reply to the email you were sent.");
     D = r.data; document.title = "Call sheet · " + D.job; await loadShots(); draw();

@@ -1,5 +1,5 @@
 // Crew availability page: no login. ?t= is the crew member's private availability link.
-import { sb, esc, dates, first, friendly } from "/js/sb.js";
+import { sb, esc, dates, first, friendly, countryFromToken, w, locale } from "/js/sb.js";
 
 var box = document.getElementById("r");
 var token = new URLSearchParams(location.search).get("t") || "";
@@ -88,7 +88,7 @@ window.addEventListener("beforeunload", function (e) { if (dirty) { e.preventDef
 (async function () {
   if (!/^[0-9a-f-]{36}$/i.test(token)) return msg("Link not recognised", "This link doesn't look right. Use the link from your email.");
   try {
-    var r = await sb.rpc("avail_get", { p_token: token });
+    var cc = countryFromToken(token); var r = await sb.rpc("avail_get", { p_token: token }); await cc;
     if (r.error) throw r.error;
     if (!r.data || !r.data.ok) return msg("Link not recognised", "This link doesn't work any more. Ask whoever sent it for a new one.");
     D = r.data;

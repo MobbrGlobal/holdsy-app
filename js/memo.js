@@ -1,5 +1,5 @@
 // Deal memo / contract signing page: no login. ?t= is the memo's private link.
-import { sb, esc, first, friendly } from "/js/sb.js";
+import { sb, esc, first, friendly, countryFromToken, w, locale } from "/js/sb.js";
 
 var box = document.getElementById("r");
 var token = new URLSearchParams(location.search).get("t") || "";
@@ -9,7 +9,7 @@ function msg(title, text) {
   box.innerHTML = '<div class="brand"><i></i>holdsy</div><h1 class="d up" style="font-size:24px;margin:10px 0 6px">' + esc(title) + '</h1><p class="muted">' + text + "</p>";
 }
 function para(t) { return esc(t || "").replace(/\n/g, "<br>"); }
-function when(t) { return t ? new Date(t).toLocaleString("en-GB", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }) : ""; }
+function when(t) { return t ? new Date(t).toLocaleString(locale(), { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }) : ""; }
 
 async function fileLink() {
   var p = await sb.rpc("memo_file_path", { p_token: token });
@@ -62,7 +62,7 @@ function draw() {
 (async function () {
   if (!/^[0-9a-f-]{36}$/i.test(token)) return msg("Link not recognised", "This link doesn't look right. Use the link from your email.");
   try {
-    var r = await sb.rpc("memo_get", { p_token: token });
+    var cc = countryFromToken(token); var r = await sb.rpc("memo_get", { p_token: token }); await cc;
     if (r.error) throw r.error;
     if (!r.data || !r.data.ok) return msg("Link not recognised", "This link doesn't work any more. Reply to the email you were sent.");
     D = r.data; document.title = D.title + " · " + D.company; draw();

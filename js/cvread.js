@@ -1,3 +1,4 @@
+import { isUS } from "/js/sb.js";
 // Read a crew CV in the browser and pick out the details a production company needs.
 // No AI and nothing leaves the device: pdf.js / mammoth pull the text, then plain rules find the fields.
 
@@ -120,6 +121,8 @@ export function parseCv(text, roles) {
 
   // Day rate written as £350 a day / £350 per day / day rate £350.
   var rate = low.match(/(?:day rate|daily rate)[^£\d]{0,12}£\s?(\d{2,4})/) || low.match(/£\s?(\d{2,4})\s?(?:\+\s?vat\s?)?(?:per|a|\/)\s?day/);
+  // US accounts: $650 a day / day rate $650 too.
+  if (!rate && isUS()) rate = low.match(/(?:day rate|daily rate)[^$\d]{0,12}\$\s?(\d{2,4})/) || low.match(/\$\s?(\d{2,4})\s?(?:per|a|\/)\s?day/);
   if (rate && +rate[1] >= 50 && +rate[1] <= 5000) out.day_rate = +rate[1];
 
   var yrs = low.match(/(\d{1,2})\+?\s*(?:years|yrs)(?:'|’)?\s*(?:of\s+)?(?:industry\s+|professional\s+)?experience/) || low.match(/over\s+(\d{1,2})\s+years/);

@@ -1,10 +1,11 @@
 // Crew invoice page: no login. ?t= is the crew member's private link (same as availability and start form).
-import { sb, esc, money, dates, first, friendly } from "/js/sb.js";
+import { sb, esc, money, dates, first, friendly, countryFromToken, w, locale, isUS } from "/js/sb.js";
 
 var box = document.getElementById("r");
 var token = new URLSearchParams(location.search).get("t") || "";
 var D = null, pick = null, lines = [], file = "";
 var KINDS = [["fee", "Fee"], ["overtime", "Overtime"], ["kit", "Kit hire"], ["expenses", "Expenses"], ["other", "Other"]];
+function kinds() { return KINDS.map(function (k) { return k[0] === "kit" ? ["kit", w("Kit hire", "Gear rental")] : k; }); }
 var STATUS = { submitted: ["Sent, waiting for them to check", "s-asked"], queried: ["They have a question", "s-declined"], approved: ["Approved, waiting to be paid", "s-maybe"], paid: ["Paid", "s-confirmed"] };
 
 function msg(title, text) {
@@ -33,7 +34,7 @@ function list() {
 function lineRows() {
   return lines.map(function (l, i) {
     return '<div class="inv-l"><label>What for<input data-i="' + i + '" data-k="desc" value="' + esc(l.desc) + '"></label>' +
-      '<label>Type<select data-i="' + i + '" data-k="kind">' + KINDS.map(function (k) { return '<option value="' + k[0] + '"' + (l.kind === k[0] ? " selected" : "") + ">" + k[1] + "</option>"; }).join("") + "</select></label>" +
+      '<label>Type<select data-i="' + i + '" data-k="kind">' + kinds().map(function (k) { return '<option value="' + k[0] + '"' + (l.kind === k[0] ? " selected" : "") + ">" + k[1] + "</option>"; }).join("") + "</select></label>" +
       '<label>Qty / days<input data-i="' + i + '" data-k="qty" type="number" min="0" step="0.5" inputmode="decimal" value="' + esc(l.qty) + '"></label>' +
       '<label>Rate<input data-i="' + i + '" data-k="rate" type="number" min="0" step="0.01" inputmode="decimal" value="' + esc(l.rate) + '"></label>' +
       '<button type="button" class="btn btn-ghost btn-sm" data-del="' + i + '" aria-label="Remove line">✕</button></div>';
@@ -44,7 +45,7 @@ function totals() {
   var sub = lines.reduce(function (n, l) { return n + Math.round((+l.qty || 0) * (+l.rate || 0) * 100) / 100; }, 0), vat = Math.round(sub * vr) / 100;
   var extras = lines.filter(function (l) { return l.kind !== "fee"; }).reduce(function (n, l) { return n + (+l.qty || 0) * (+l.rate || 0); }, 0);
   var diff = Math.round((sub - (pick.expected || 0)) * 100) / 100;
-  document.getElementById("tot").innerHTML = '<div><span>Subtotal</span><b>' + esc(m(sub)) + "</b></div>" + (vr ? "<div><span>VAT " + vr + "%</span><b>" + esc(m(vat)) + "</b></div>" : "") + '<div class="qt"><span>Total</span><b>' + esc(m(sub + vat)) + "</b></div>";
+  document.getElementById("tot").innerHTML = '<div><span>Subtotal</span><b>' + esc(m(sub)) + "</b></div>" + (vr ? "<div><span>" + w("VAT", "Sales tax") + " " + vr + "%</span><b>" + esc(m(vat)) + "</b></div>" : "") + '<div class="qt"><span>Total</span><b>' + esc(m(sub + vat)) + "</b></div>";
   document.getElementById("match").innerHTML = pick.expected == null ? "" : diff === 0 ? '<span class="chip ok">Matches your booking: ' + esc(m(pick.expected)) + "</span>" :
     '<span class="chip warn">' + esc(m(Math.abs(diff))) + (diff > 0 ? " more" : " less") + " than the agreed " + esc(m(pick.expected)) + (extras && diff > 0 ? ". Make sure any extras were agreed." : "") + "</span>";
 }
@@ -54,17 +55,18 @@ function form(jobId) {
   lines = i && i.lines && i.lines.length ? i.lines.map(function (l) { return { desc: l.desc, kind: l.kind, qty: l.qty, rate: l.rate }; })
     : [{ desc: pick.roles + " · " + pick.job + " · " + dates(pick.start, pick.end), kind: "fee", qty: pick.days, rate: pick.rate != null ? pick.rate : "" }];
   file = "";
-  var vatDefault = i ? +i.vat_rate : (D.vat_number ? 20 : 0);
+  var vatDefault = i ? +i.vat_rate : (D.vat_number && !isUS() ? 20 : 0);
   box.innerHTML = head() + '<p style="margin:10px 0 0"><button class="link" id="back">‹ All my invoices</button></p>' +
     '<h1 class="d up" style="font-size:24px;margin:8px 0 2px">' + esc(pick.job) + '</h1><p class="muted" style="margin:0 0 12px">' + esc(pick.roles) + " · " + esc(dates(pick.start, pick.end)) + " · " + pick.days + " day" + (pick.days === 1 ? "" : "s") + (pick.rate != null ? " at " + esc(m(pick.rate)) : "") + "</p>" +
     (i && i.status === "queried" && i.query_note ? '<div class="note" style="margin-bottom:12px"><b>' + esc(D.company) + " asked:</b> " + esc(i.query_note) + "</div>" : "") +
     (locked ? '<div class="note" style="margin-bottom:12px">' + esc(STATUS[i.status][0]) + ". It can't be changed now, so reply to their email if something's wrong.</div>" : "") +
     '<form id="inv" novalidate><div class="f"><label>Invoice number<input name="num" value="' + esc(i ? i.number || "" : "") + '" placeholder="e.g. INV-012"></label><label>Invoice date<input name="date" type="date" value="' + esc(i ? i.invoice_date : new Date().toISOString().slice(0, 10)) + '"></label></div>' +
-    '<div id="lines">' + lineRows() + '</div><button type="button" class="btn btn-sm btn-line" id="addl">+ Add a line (overtime, kit, expenses)</button>' +
-    '<div class="f" style="margin-top:12px"><label>VAT<select id="vat"><option value="0"' + (vatDefault === 0 ? " selected" : "") + '>Not VAT registered</option><option value="20"' + (vatDefault === 20 ? " selected" : "") + '>20%</option><option value="5"' + (vatDefault === 5 ? " selected" : "") + ">5%</option></select></label></div>" +
+    '<div id="lines">' + lineRows() + '</div><button type="button" class="btn btn-sm btn-line" id="addl">+ Add a line (overtime, ' + w("kit", "gear") + ', expenses)</button>' +
+    (isUS() ? '<select id="vat" hidden><option value="0" selected>No tax</option></select>' :
+    '<div class="f" style="margin-top:12px"><label>VAT<select id="vat"><option value="0"' + (vatDefault === 0 ? " selected" : "") + '>Not VAT registered</option><option value="20"' + (vatDefault === 20 ? " selected" : "") + '>20%</option><option value="5"' + (vatDefault === 5 ? " selected" : "") + ">5%</option></select></label></div>") +
     '<div class="qtot" id="tot"></div><div id="match" style="margin:8px 0"></div>' +
     '<label class="drop drop-sm" id="idrop"><input type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"><b>' + (i && i.has_file ? "Your invoice is attached ✓ · upload a new one" : "Attach your own invoice (optional)") + '</b><span class="small muted">PDF or photo, up to 10MB</span></label>' +
-    '<p class="small muted">' + (D.bank_last4 ? "They'll pay the account on your start form, ending " + esc(D.bank_last4) + "." : D.has_form ? "Your start form doesn't have bank details yet." : "They'll need your bank details on your start form.") + ' <a class="link" href="/startform.html?t=' + encodeURIComponent(token) + '">' + (D.has_form ? "Update them" : "Fill it in") + "</a></p>" +
+    '<p class="small muted">' + (isUS() ? "They'll pay you the way you've agreed with them. Make sure your W-9 is on your start form." : D.bank_last4 ? "They'll pay the account on your start form, ending " + esc(D.bank_last4) + "." : D.has_form ? "Your start form doesn't have bank details yet." : "They'll need your bank details on your start form.") + ' <a class="link" href="/startform.html?t=' + encodeURIComponent(token) + '">' + (isUS() ? (D.has_form ? "Open my start form" : "Fill it in") : D.has_form ? "Update them" : "Fill it in") + "</a></p>" +
     '<p class="err" id="perr"></p>' + (locked ? "" : '<button class="btn" style="width:100%">' + (i ? "Send the updated invoice" : "Send invoice") + "</button>") + "</form>";
   var fm = document.getElementById("inv");
   if (locked) fm.querySelectorAll("input,select,button").forEach(function (x) { if (x.id !== "back") x.disabled = true; });
@@ -105,7 +107,7 @@ function form(jobId) {
 box.addEventListener("click", function (e) { var b = e.target.closest("[data-job]"); if (b) form(b.dataset.job); });
 
 async function load() {
-  var r = await sb.rpc("invoice_portal_get", { p_token: token });
+  var cc = countryFromToken(token); var r = await sb.rpc("invoice_portal_get", { p_token: token }); await cc;
   if (r.error) throw r.error;
   if (!r.data || !r.data.ok) return false;
   D = r.data; return true;

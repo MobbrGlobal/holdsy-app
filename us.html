@@ -1,0 +1,664 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Holdsy US | Crew bookings, minus the chasing</title>
+<meta name="description" content="Holdsy for US production companies: your crew list, holds, bookings, start paperwork with W-9s, deal memos and crew invoices in one place. No commission. Try it free for 14 days.">
+<meta name="theme-color" content="#ffffff">
+<link rel="canonical" href="https://holdsy.app/us">
+<link rel="alternate" hreflang="en-us" href="https://holdsy.app/us">
+<link rel="alternate" hreflang="en-gb" href="https://holdsy.app/">
+<meta property="og:title" content="Holdsy | Crew bookings, minus the chasing">
+<meta property="og:url" content="https://holdsy.app/us">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Holdsy">
+<meta property="og:description" content="Ask, pencil and book freelance crew without the endless texts. Holds, start paperwork, W-9s, deal memos and crew invoices in one place. Try it free for 14 days.">
+<meta property="og:image" content="https://holdsy.app/icons/holdsy-512.png">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Holdsy | Crew bookings, minus the chasing">
+<meta name="twitter:description" content="Ask, pencil and book freelance crew without the endless texts. Try it free for 14 days.">
+<meta name="twitter:image" content="https://holdsy.app/icons/holdsy-512.png">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Holdsy","url":"https://holdsy.app/us","applicationCategory":"BusinessApplication","applicationSubCategory":"Production crew booking and management","operatingSystem":"Web, iOS, Android","inLanguage":"en-US",
+"offers":[{"@type":"Offer","name":"Solo PM","price":"59","priceCurrency":"USD","url":"https://holdsy.app/us#pricing"},{"@type":"Offer","name":"Production company","price":"159","priceCurrency":"USD","url":"https://holdsy.app/us#pricing"}]}
+</script>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'%3E%3Ccircle cx='200' cy='200' r='196' fill='%231C3019'/%3E%3Cg transform='translate(100 100)' fill='none' stroke='%232BFF9E' stroke-width='32' stroke-linecap='round' stroke-linejoin='round'%3E%3Cline x1='45' y1='30' x2='45' y2='170'/%3E%3Cline x1='155' y1='30' x2='155' y2='170'/%3E%3Cpolyline points='70,108 98,136 150,80'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="manifest" href="/manifest.webmanifest?v=us1206">
+<link rel="apple-touch-icon" href="/icons/holdsy-apple-touch.png">
+<link rel="preconnect" href="https://images.unsplash.com">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+/* Holdsy homepage, clean version (1 Dec 2026). Previous loud version saved as index-v1-backup.html */
+:root{--k:#101010;--mut:#55554f;--line:#E6E6E0;--bg2:#F6F6F3;--m:#2BFF9E;--mt:#E9FFF4;--g:#1C3019;--r:16px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:#fff;color:var(--k);font-family:Inter,'Helvetica Neue',Arial,sans-serif;font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+img,svg{display:block}
+.wrap{max-width:1160px;margin:0 auto;padding:0 28px}
+h1,h2,h3{margin:0;font-family:"Inter Tight",Inter,sans-serif;font-weight:800;letter-spacing:-.035em;line-height:1.08}
+h2{font-size:clamp(30px,3.6vw,44px)}
+h3{font-size:18px;letter-spacing:-.01em}
+p{margin:0}
+.muted{color:var(--mut)}
+.eyebrow{display:inline-block;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin-bottom:14px}
+.sec{padding:104px 0}
+.sec-alt{background:var(--bg2)}
+.sec-head{max-width:640px;margin-bottom:52px}
+.sec-head p{margin-top:14px;color:var(--mut);font-size:18px}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:10px;font-weight:600;font-size:15px;text-decoration:none;border:1px solid var(--k);background:var(--k);color:#fff;transition:background .15s,border-color .15s,color .15s;cursor:pointer;font-family:inherit}
+.btn:hover{background:#2a2a2a;border-color:#2a2a2a}
+.btn-line{background:#fff;color:var(--k);border-color:var(--line)}
+.btn-line:hover{background:#fff;border-color:var(--k)}
+.btn-mint{background:var(--m);border-color:var(--m);color:var(--k)}
+.btn-mint:hover{background:#5CFFB4;border-color:#5CFFB4}
+.btn:focus-visible,a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--k);outline-offset:3px}
+
+/* nav */
+.top{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.88);backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:72px}
+.logo{display:inline-flex;align-items:center;gap:10px;text-decoration:none;font-family:"Inter Tight",Inter,sans-serif;font-weight:900;font-size:23px;letter-spacing:-.045em;text-transform:lowercase;line-height:1}
+.badge-mark{width:30px;height:30px;flex:none}
+.links{display:flex;align-items:center;gap:28px;font-size:15px;font-weight:500}
+.links a{text-decoration:none;color:var(--mut)}
+.links a:hover{color:var(--k)}
+.links .btn{color:#fff;min-height:40px;padding:0 16px}
+.links .login{color:var(--k)}
+.found{margin:12px 0 16px;padding:10px 12px;border-radius:10px;background:#E9FFF4;color:#0B3D26;font-size:14px;line-height:1.4}
+.links .btn-line{color:var(--k);margin-right:-14px}
+
+/* hero */
+.hero{padding:88px 0 96px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:64px;align-items:center}
+.pill-tag{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:6px 14px 6px 10px;font-size:13px;font-weight:600;color:var(--mut);margin-bottom:24px}
+.pill-tag i{width:8px;height:8px;border-radius:50%;background:var(--m);box-shadow:0 0 0 3px var(--mt)}
+.hero h1{font-size:clamp(40px,5.2vw,66px);letter-spacing:-.04em;line-height:1.02}
+.hl{background:linear-gradient(transparent 64%,var(--m) 64%,var(--m) 92%,transparent 92%);padding:0 2px}
+.lead{font-size:19px;color:var(--mut);margin-top:22px;max-width:540px}
+.ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:34px}
+.checks{display:flex;flex-wrap:wrap;gap:10px 22px;list-style:none;padding:0;margin:28px 0 0;font-size:14px;color:var(--mut)}
+.checks li{display:flex;align-items:center;gap:8px}
+.tick{width:18px;height:18px;flex:none;border-radius:50%;background:var(--mt);color:var(--g);display:inline-flex;align-items:center;justify-content:center}
+.tick svg{width:11px;height:11px}
+
+/* hero on a production photo (5 Dec 2026) */
+.hero{position:relative;isolation:isolate;background:#101010 url("https://images.unsplash.com/photo-1612544409025-e1f6a56c1152?fm=jpg&q=70&w=2000&auto=format&fit=crop") center/cover no-repeat;color:#fff}
+.hero::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(10,12,10,.90) 0%,rgba(10,12,10,.74) 52%,rgba(10,12,10,.50) 100%)}
+.hero h1{color:#fff}
+.hero .hl{background:none;color:var(--m);padding:0}
+.hero .lead,.hero .checks{color:rgba(255,255,255,.84)}
+.hero .pill-tag{color:#fff;border-color:rgba(255,255,255,.28);background:rgba(255,255,255,.06)}
+.hero .btn:not(.btn-line){background:var(--m);border-color:var(--m);color:var(--k)}
+.hero .btn:not(.btn-line):hover{background:#5CFFB4;border-color:#5CFFB4}
+.hero .btn-line{background:transparent;color:#fff;border-color:rgba(255,255,255,.55)}
+.hero .btn-line:hover{background:rgba(255,255,255,.08);border-color:#fff}
+.hero .btn:focus-visible,.hero a:focus-visible{outline-color:#fff}
+.photo-credit{position:absolute;right:16px;bottom:10px;font-size:11px;color:rgba(255,255,255,.55)}
+.photo-credit a{color:inherit}
+/* the app in a phone */
+.hphone{width:min(370px,100%);color:var(--k);margin:0 auto;padding:11px;background:#0D0D0D;border-radius:50px;box-shadow:0 0 0 2px #3A3A3A,0 40px 90px rgba(0,0,0,.55);transform:rotate(4deg)}
+.hphone .app{border:0;border-radius:40px;box-shadow:none}
+.hphone .app-bar{display:none}
+.hphone-top{display:flex;justify-content:center;padding:10px 0 4px;background:#fff}
+.hphone-top span{width:100px;height:26px;border-radius:14px;background:#0D0D0D}
+.hphone .app-head{padding-top:12px}
+.hphone .app-foot{padding-bottom:22px}
+@media (max-width:980px){.hero::before{background:rgba(10,12,10,.80)}.hphone{transform:rotate(2deg);width:min(350px,90%)}}
+@media (prefers-reduced-motion:reduce){.hphone{transform:none}}
+
+/* app preview */
+.app{background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:0 1px 2px rgba(16,16,16,.04),0 30px 70px rgba(16,16,16,.10);overflow:hidden}
+.app-bar{display:flex;align-items:center;gap:6px;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--bg2)}
+.app-bar span{width:9px;height:9px;border-radius:50%;background:#D9D9D2}
+.app-head{padding:20px 22px 8px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.app-head h2{font-size:18px;letter-spacing:-.01em}
+.app-head p{font-size:13px;color:var(--mut);margin-top:3px}
+.app-head .n{font-size:12px;font-weight:600;color:var(--mut);white-space:nowrap;padding-top:3px}
+.rows{padding:6px 12px 4px}
+.r{display:flex;align-items:center;gap:12px;padding:11px 10px;border-radius:12px}
+.r+.r{border-top:1px solid var(--line);border-radius:0}
+.av{width:36px;height:36px;border-radius:50%;background:var(--bg2);display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex:none}
+.who{flex:1;min-width:0}
+.who strong{display:block;font-size:15px;font-weight:600}
+.who small{display:block;font-size:13px;color:var(--mut)}
+.who small.warn{color:#A5480A}
+.st{font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.st-ok{background:var(--mt);color:var(--g)}
+.st-pen{background:#FFF3E0;color:#8A4A06}
+.st-btn{background:#fff;border:1px solid var(--line);color:var(--k)}
+.suggest{margin:6px 16px 16px;padding:14px 16px;border-radius:14px;background:var(--bg2)}
+.suggest p{font-size:14px;color:var(--mut)}
+.suggest .r{padding:10px 0 0;border:0}
+.from{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.08em;background:var(--k);color:var(--m);padding:3px 7px;border-radius:5px;margin-left:6px;vertical-align:2px}
+.app-foot{padding:13px 22px;border-top:1px solid var(--line);font-size:13px;color:var(--mut)}
+
+/* facts strip */
+.facts{border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.facts .wrap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.fact{display:flex;align-items:center;gap:14px;padding:26px 24px;font-weight:600;font-size:15px}
+.fact+.fact{border-left:1px solid var(--line)}
+.fact-ico{width:40px;height:40px;border-radius:12px;background:var(--bg2);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.fact-ico svg{width:20px;height:20px}
+.fact small{display:block;font-weight:400;color:var(--mut);font-size:14px}
+
+/* stages */
+.stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;list-style:none;padding:0;margin:0}
+.stage{position:relative;padding-top:30px}
+.stage::before{content:"";position:absolute;left:0;right:-20px;top:8px;height:2px;background:var(--line)}
+.stage:last-child::before{right:0}
+.stage::after{content:"";position:absolute;left:0;top:2px;width:14px;height:14px;border-radius:50%;background:#fff;border:2px solid var(--k)}
+.stage:nth-child(3)::after{background:var(--m);border-color:var(--k)}
+.stage h3{font-size:17px}
+.stage p{font-size:15px;color:var(--mut);margin-top:6px}
+
+/* cards */
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:28px}
+.num{font-size:44px;font-weight:700;letter-spacing:-.04em;line-height:1;margin-bottom:18px}
+.card h3{margin-bottom:8px}
+.card p{color:var(--mut);font-size:15px}
+.step-n{width:36px;height:36px;border-radius:10px;background:var(--k);color:var(--m);display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;margin-bottom:22px}
+.f-ico{width:44px;height:44px;border-radius:12px;background:var(--mt);color:var(--g);display:inline-flex;align-items:center;justify-content:center;margin-bottom:22px}
+.f-ico svg{width:22px;height:22px}
+.card.dark{background:var(--k);border-color:var(--k);color:#fff}
+.card.dark p{color:#C4C4C4}
+.card.dark .f-ico{background:#232323;color:var(--m)}
+.card.dark a{color:var(--m);font-weight:600;font-size:15px;display:inline-block;margin-top:16px}
+
+/* pricing */
+.price-top{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-bottom:44px}
+.price-top .sec-head{margin-bottom:0}
+.cur{display:inline-flex;border:1px solid var(--line);border-radius:10px;padding:4px;background:#fff}
+.cur button{border:0;background:none;font:inherit;font-size:14px;font-weight:600;padding:8px 14px;border-radius:7px;color:var(--mut);cursor:pointer;min-height:38px}
+.cur button[aria-pressed=true]{background:var(--k);color:#fff}
+.plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:start}
+.plan{background:#fff;border:1px solid var(--line);border-radius:20px;padding:30px;display:flex;flex-direction:column;position:relative}
+.plan-hot{border:2px solid var(--k);box-shadow:0 24px 60px rgba(16,16,16,.08)}
+.hot{position:absolute;top:-13px;left:30px;background:var(--m);color:var(--k);font-size:12px;font-weight:700;letter-spacing:.06em;padding:4px 10px;border-radius:999px}
+.plan h3{font-size:20px}
+.plan .for{color:var(--mut);font-size:15px;margin-top:6px;min-height:48px}
+.trial-lead{margin:18px 0 0;display:inline-block;padding:4px 10px;border-radius:999px;background:#E9FFF4;color:#0B3D26;font-size:13px;font-weight:600}
+.trial-lead+.amt{margin-top:10px}
+.amt{font-size:44px;font-weight:700;letter-spacing:-.04em;margin:18px 0 22px;line-height:1}
+.amt small{font-size:15px;font-weight:500;letter-spacing:0;color:var(--mut)}
+.plan .btn{width:100%;margin-bottom:24px}
+.plan ul{list-style:none;padding:0;margin:0;display:grid;gap:10px;font-size:15px}
+.plan li{display:flex;gap:10px;align-items:flex-start}
+.plan li .tick{margin-top:3px}
+.notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:28px;font-size:14px;color:var(--mut)}
+.notes strong{color:var(--k)}
+
+/* faq */
+.faq .wrap{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:64px}
+details{border-bottom:1px solid var(--line)}
+details:first-child{border-top:1px solid var(--line)}
+summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:22px 0;font-weight:600;font-size:17px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-size:22px;font-weight:400;color:var(--mut);transition:transform .2s}
+details[open] summary::after{transform:rotate(45deg)}
+details p{padding:0 0 22px;color:var(--mut);max-width:620px}
+
+/* cta */
+.cta-box{background:var(--k);color:#fff;border-radius:28px;padding:72px 56px;display:grid;grid-template-columns:minmax(0,1.3fr) auto;gap:40px;align-items:center;position:relative;overflow:hidden}
+.cta-box h2{color:#fff}
+.keep{margin-top:20px;border:1px solid var(--line);border-radius:20px;padding:24px 28px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px 28px;align-items:center}
+.keep h3{margin:0 0 4px;font-size:18px}.keep p{margin:0;color:var(--mut);font-size:14px}.keep a{color:inherit}
+.keep-f{display:flex;gap:10px}.keep-f input[type=email]{flex:1;min-width:0;min-height:46px;border:1px solid var(--line);border-radius:12px;padding:0 14px;font:inherit;font-size:15px}
+.keep-msg{grid-column:1/-1;font-size:14px}.keep-msg:empty{display:none}.keep-msg.ok{color:#0B6B43}.keep-msg.bad{color:#B42318}
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (max-width:760px){.keep{grid-template-columns:1fr}.keep-f{flex-direction:column}}
+.cta-box p{color:#C4C4C4;margin-top:14px;max-width:560px;font-size:17px}
+.cta-mark{position:absolute;right:-70px;bottom:-90px;width:320px;height:320px;color:var(--m);opacity:.08;pointer-events:none}
+
+/* footer */
+footer{padding:48px 0 56px}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;font-size:14px;color:var(--mut)}
+footer .logo{font-size:15px;color:var(--k)}
+footer .logo .badge-mark{width:24px;height:24px}
+footer a{color:var(--k)}
+
+@media (max-width:980px){
+.hero .wrap,.faq .wrap{grid-template-columns:1fr;gap:48px}
+.grid3,.plans,.notes{grid-template-columns:1fr}
+.stages{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:34px}
+.stage::before{right:0}
+.facts .wrap{grid-template-columns:1fr}
+.fact+.fact{border-left:0;border-top:1px solid var(--line)}
+.cta-box{grid-template-columns:1fr;padding:48px 28px}
+.links a:not(.btn):not(.login){display:none}
+.plan .for{min-height:0}
+}
+@media (max-width:560px){
+.wrap{padding:0 20px}
+.sec{padding:72px 0}
+.hero{padding:56px 0 72px}
+.stages{grid-template-columns:1fr}
+.links{gap:16px}
+.links .nav-demo{display:none}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+
+/* See it in action: animated product loops (1 Dec 2026). Built in code, so they stay sharp and tiny. */
+.see{padding-top:96px}
+.player{max-width:1100px;margin:0 auto}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:20px}
+.tab{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:999px;background:#fff;font:inherit;font-size:15px;font-weight:600;color:var(--mut);cursor:pointer}
+.tab span{width:22px;height:22px;border-radius:50%;background:var(--bg2);display:inline-flex;align-items:center;justify-content:center;font-size:12px;color:var(--k)}
+.tab[aria-selected=true]{background:var(--k);border-color:var(--k);color:#fff}
+.tab[aria-selected=true] span{background:var(--m);color:var(--k)}
+.tab i{display:none}
+.frame{border:1px solid var(--line);border-radius:20px;overflow:hidden;background:#fff;box-shadow:0 1px 2px rgba(16,16,16,.04),0 30px 70px rgba(16,16,16,.10);container-type:inline-size}
+.chrome{display:flex;align-items:center;gap:6px;padding:11px 16px;border-bottom:1px solid var(--line);background:#fff}
+.chrome span{width:9px;height:9px;border-radius:50%;background:#D9D9D2}
+.chrome em{font-style:normal;font-size:12px;color:var(--mut);margin-left:auto;margin-right:auto;background:var(--bg2);padding:3px 40px;border-radius:7px}
+.screen{display:none;aspect-ratio:16/9;position:relative;overflow:hidden;background:var(--bg2);font-size:1.5cqw;line-height:1.4}
+.screen.active{display:block}
+.prog{height:3px;background:var(--line)}
+.prog i{display:block;height:100%;width:0;background:var(--k);transition:width 1.3s linear}
+.cap{text-align:center;margin:22px auto 0;max-width:720px;color:var(--mut);font-size:17px;min-height:3.2em}
+.cap b{color:var(--k)}
+.cap-note{text-align:center;font-size:13px;color:#8a8a84;margin-top:6px}
+
+/* the app inside the frame, all sizes in em so it scales with the frame */
+.s-top{height:4.2em;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:2.4em;padding:0 2em}
+.s-brand{display:flex;align-items:center;gap:.6em;font-family:"Inter Tight",Inter,sans-serif;font-weight:900;font-size:1.15em;letter-spacing:-.045em;text-transform:lowercase}
+.s-brand svg{width:1.9em;height:1.9em}
+.s-nav{display:flex;gap:.3em;margin:0 auto}
+.s-nav span{padding:.5em .95em;border-radius:.7em;font-size:.85em;color:var(--mut);font-weight:500}
+.s-nav span.cur{background:var(--mt);color:var(--g);font-weight:600}
+.s-body{position:relative;padding:1.9em 2em;height:calc(100% - 4.2em);box-sizing:border-box;display:flex;flex-direction:column;gap:1.3em}
+.g-job,.g-inv{display:grid;gap:1.4em;align-items:start}
+.g-job{grid-template-columns:1fr 1.5fr}
+.g-inv{grid-template-columns:1.65fr 1fr}
+.s-card{background:#fff;border:1px solid var(--line);border-radius:1em;padding:1.3em 1.4em}
+.s-dark{background:#101010;border-color:#101010;color:#fff}
+.s-eye{font-size:.72em;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin:0 0 .4em}
+.s-h{font-size:1.45em;font-weight:700;letter-spacing:-.02em;margin:0}
+.s-mut{color:var(--mut);font-size:.9em}
+.s-need{display:flex;flex-direction:column;gap:.2em;margin:1.2em 0;padding:.9em 1em;border-radius:.8em;background:var(--bg2);font-size:.9em}
+.s-need span{color:var(--mut);font-size:.85em}
+.s-btn{display:inline-flex;align-items:center;justify-content:center;height:2.6em;padding:0 1.2em;border-radius:.65em;background:#101010;color:#fff;font-weight:600;font-size:.9em}
+.s-btn-mint{background:var(--m);color:#101010;margin-top:1.1em}
+.s-note{font-size:.78em;color:var(--mut);margin-top:1em}
+.s-row-h{display:flex;justify-content:space-between;align-items:center;gap:1em;margin-bottom:.7em}
+.s-r{display:flex;align-items:center;gap:.9em;padding:.75em .4em;border-top:1px solid var(--line);transition:background .4s}
+.s-row-h+.s-r{border-top:0}
+.s-r.hl{background:var(--mt);border-radius:.7em}
+.s-av{width:2.3em;height:2.3em;border-radius:50%;background:var(--bg2);display:inline-flex;align-items:center;justify-content:center;font-size:.78em;font-weight:700;flex:none}
+.s-who{flex:1;min-width:0;display:flex;flex-direction:column}
+.s-who b{font-size:.95em}
+.s-who small{font-size:.78em;color:var(--mut)}
+.s-from{display:inline-block;font-size:.62em;font-weight:700;letter-spacing:.08em;background:#101010;color:var(--m);padding:.25em .5em;border-radius:.35em;vertical-align:.2em;margin-left:.3em}
+.s-ok-txt{color:var(--g);font-weight:600}
+.s-warn-txt{color:#A5480A;font-weight:600}
+.amt-s{font-size:.95em;margin-right:.4em}
+.s-big{font-size:2.6em;font-weight:700;letter-spacing:-.04em;margin:.1em 0 .1em;color:var(--m);line-height:1.1}
+.s-hold{font-size:.8em;color:#FFB27A;margin-top:.6em}
+.p{display:inline-block;padding:.32em .8em;border-radius:999px;font-size:.76em;font-weight:600;white-space:nowrap}
+.p-grey{background:#EFEFEA;color:var(--mut)}
+.p-ok{background:var(--mt);color:var(--g)}
+.p-no{background:#FDECEC;color:#9B1C1C}
+.p-may{background:#FFF3E0;color:#8A4A06}
+.p-dark{background:#101010;color:var(--m)}
+.stk{display:inline-grid;justify-items:end}
+.stk>*{grid-area:1/1}
+.s-who .stk{justify-items:start}
+.board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1em;flex:1;min-height:0}
+.col{background:#EFEFEA;border-radius:1em;padding:.9em;display:flex;flex-direction:column;gap:.6em}
+.col-h{display:flex;align-items:center;gap:.5em;font-size:.82em;font-weight:700;margin:0 0 .2em}
+.col-h i{width:.65em;height:.65em;border-radius:50%}
+.board .c{background:#fff;border:1px solid var(--line);border-radius:.75em;padding:.75em .85em;flex-direction:column}
+.board .c b{font-size:.9em}
+.board .c small{font-size:.75em;color:var(--mut)}
+.toast{position:absolute;left:50%;bottom:1.6em;transform:translate(-50%,.6em);background:#101010;color:#fff;font-size:.85em;font-weight:600;padding:.7em 1.2em;border-radius:.8em;white-space:nowrap;box-shadow:0 .6em 1.6em rgba(16,16,16,.18)}
+
+.snd{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border:1px solid var(--k);border-radius:999px;background:#fff;font:inherit;font-size:15px;font-weight:600;color:var(--k);cursor:pointer}
+.snd[hidden]{display:none}
+.snd svg{width:18px;height:18px}
+.snd[aria-pressed=true]{background:var(--m);border-color:var(--m)}
+
+.frame{position:relative}
+.unmute{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);z-index:5;display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 26px;border:0;border-radius:999px;background:rgba(16,16,16,.9);color:#fff;font:inherit;font-size:17px;font-weight:600;cursor:pointer;box-shadow:0 12px 34px rgba(16,16,16,.28);animation:um 2.4s ease-in-out infinite}
+.unmute svg{width:22px;height:22px;color:var(--m)}
+.unmute:hover{background:#101010}
+.unmute[hidden]{display:none}
+@keyframes um{0%,100%{box-shadow:0 12px 34px rgba(16,16,16,.28),0 0 0 0 rgba(43,255,158,.45)}50%{box-shadow:0 12px 34px rgba(16,16,16,.28),0 0 0 10px rgba(43,255,158,0)}}
+@media (prefers-reduced-motion:reduce){.unmute{animation:none}}
+
+/* animation states, driven by the player script */
+.a{opacity:0;transition:opacity .45s ease,transform .45s ease}
+.a.on{opacity:1}
+.toast.a.on{transform:translate(-50%,0)}
+.c{display:none}
+.c.on{display:flex;animation:pop .45s ease}
+.press.on{animation:press .6s ease}
+@keyframes pop{from{opacity:0;transform:translateY(.5em)}to{opacity:1;transform:none}}
+@keyframes press{0%{transform:scale(1)}40%{transform:scale(.92);box-shadow:0 0 0 .4em rgba(43,255,158,.45)}100%{transform:scale(1)}}
+@media (max-width:640px){
+.tab{padding:0 12px;font-size:14px}
+.chrome em{display:none}
+.screen{aspect-ratio:auto;font-size:3.4cqw}
+.s-top{gap:1em;padding:0 1.2em}
+.s-nav span:nth-child(n+4){display:none}
+.s-nav span:not(.cur){display:none}
+.s-body{height:auto;min-height:34em;padding:1.2em 1.2em 5em}
+.g-job,.g-inv{grid-template-columns:1fr}
+.board{grid-template-columns:repeat(2,minmax(0,1fr))}
+.toast{white-space:normal;text-align:center;width:max-content;max-width:90%}
+}
+@media (prefers-reduced-motion:reduce){.a,.prog i{transition:none}.c.on,.press.on{animation:none}}
+/* The tools inside: second demo reel (1 Dec 2026) */
+.vp-sec{background:var(--bg2)}
+.g-memo{display:grid;grid-template-columns:1.5fr 1fr;gap:1.4em;align-items:start}
+.memo-l{display:flex;justify-content:space-between;gap:1em;padding:.6em 0;border-top:1px solid var(--line);font-size:.9em}
+.memo-l span{color:var(--mut)}
+.memo-l.c.on{display:flex}
+.sig{margin-top:1em;padding-top:.6em;border-top:1px dashed #C9C9C2;display:flex;flex-direction:column;min-height:3.6em}
+.sig-name{font-family:'Brush Script MT','Segoe Script','Snell Roundhand',cursive;font-size:1.7em;line-height:1.1}
+.sig small{font-size:.78em;color:var(--mut)}
+.phone{justify-self:center;width:13em;border:.5em solid #101010;border-radius:1.8em;background:#fff;padding:1.2em 1em 1.4em;box-shadow:0 1em 2.4em rgba(16,16,16,.15)}
+.ph-top{font-family:"Inter Tight",Inter,sans-serif;font-weight:900;letter-spacing:-.04em;text-transform:lowercase;font-size:.8em;margin-bottom:1em}
+.ph-h{font-weight:700;font-size:.95em;line-height:1.25}
+.ph-p{font-size:.78em;color:var(--mut);margin:.4em 0 1.2em}
+.tbl{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:1em;align-items:center;padding:.85em .6em;border-top:1px solid var(--line);font-size:.92em}
+.tbl small{color:var(--mut);font-size:.82em}
+.tbl .p{justify-self:start}
+.tbl-h{border-top:0;font-size:.75em;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.tbl.hl{background:var(--mt);border-radius:.7em}
+.bud-bar{position:relative;height:.7em;border-radius:999px;background:#EFEFEA;margin:.4em 0 1em;overflow:hidden}
+.bud-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:#101010}
+.drop-zone{border:2px dashed #C9C9C2;border-radius:1em;min-height:9em;display:flex;align-items:center;justify-content:center;color:var(--mut);font-weight:600;font-size:.95em;text-align:center}
+.file{display:inline-flex;align-items:center;gap:.5em;background:var(--bg2);border:1px solid var(--line);border-radius:.7em;padding:.7em 1em;color:var(--k)}
+.file svg{width:1.3em;height:1.3em}
+@media (max-width:640px){.g-memo{grid-template-columns:1fr}.tbl{grid-template-columns:1.2fr 1fr 1fr;gap:.5em}}
+/* UK-only feature labels (1 Dec 2026) */
+.uk{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.06em;line-height:1.4;padding:1px 6px;border-radius:5px;background:var(--bg2);border:1px solid var(--line);color:var(--mut);margin-left:6px;vertical-align:2px}
+.card.dark .uk{background:#232323;border-color:#333;color:#c4c4c4}
+.intl{margin-top:22px;padding:18px 22px;border:1px solid var(--line);border-radius:14px;background:#fff;font-size:15px;color:var(--mut)}
+.intl strong{color:var(--k)}
+</style>
+<style>
+/* US page extras */
+.story{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:64px}
+.story-body p{font-size:18px;color:var(--mut);margin:0 0 18px}
+.story-body .sig{color:var(--k);font-weight:700}
+.cv-hl{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:64px;align-items:center}
+.cv-hl .lead{max-width:none}
+.cv-card{border:1px solid var(--line);border-radius:20px;padding:22px 24px;background:#fff;box-shadow:0 24px 60px rgba(16,16,16,.08)}
+.cv-file{display:flex;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:10px;background:var(--mt);color:#0B3D26;font-size:14px;margin-bottom:14px}
+.cv-card dl{display:grid;grid-template-columns:auto 1fr;gap:8px 18px;margin:0;font-size:15px}
+.cv-card dt{color:var(--mut)}.cv-card dd{margin:0;font-weight:600}
+.soon{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;background:var(--m);color:var(--k);font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;vertical-align:middle}
+@media (max-width:900px){.story,.cv-hl{grid-template-columns:1fr;gap:32px}}
+</style>
+</head>
+<body>
+<header class="top">
+<div class="wrap">
+<a href="#top" class="logo" aria-label="Holdsy home"><svg class="badge-mark" viewBox="0 0 400 400" aria-hidden="true" focusable="false"><circle cx="200" cy="200" r="196" fill="#1C3019"/><g transform="translate(100 100)" fill="none" stroke="#2BFF9E" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><line x1="45" y1="30" x2="45" y2="170"/><line x1="155" y1="30" x2="155" y2="170"/><polyline points="70,108 98,136 150,80"/></g></svg>Holdsy</a>
+<nav class="links" aria-label="Main">
+<a href="#story">Our story</a>
+<a href="#how">How it works</a>
+<a href="#features">Features</a>
+<a href="#pricing">Pricing</a>
+<a href="/app.html" class="login">Log in</a>
+<a href="/app.html#signup" class="btn" data-us>Start free trial</a>
+</nav>
+</div>
+</header>
+
+<main id="top">
+
+<section class="hero">
+<div class="wrap">
+<div>
+<span class="pill-tag"><i aria-hidden="true"></i>Now in the US · for production companies</span>
+<h1>Crew bookings, <span class="hl">minus the chasing.</span></h1>
+<p class="lead">Your crew list, holds, bookings, start paperwork and crew invoices in one place. Ask who's free, pencil the first yes, and stop living in your texts.</p>
+<div class="ctas">
+<a href="/app.html#signup" class="btn" data-us>Start your free trial</a>
+<a href="#story" class="btn btn-line">Why we built it</a>
+</div>
+<ul class="checks">
+<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>No commission on any booking</li>
+<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Crew never pay</li>
+<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Prices in US dollars</li>
+</ul>
+</div>
+
+<div class="hphone">
+<div class="app" role="img" aria-label="Example of a job in Holdsy: crew confirmed and pencilled, with a W-9 reminder">
+<div class="hphone-top" aria-hidden="true"><span></span></div>
+<div class="app-bar" aria-hidden="true"><span></span><span></span><span></span></div>
+<div class="app-head">
+<div><h2>Crew for March</h2><p>Brand shoot · Brooklyn · Mar 10–12</p></div>
+<span class="n">3 of 4 booked</span>
+</div>
+<div class="rows">
+<div class="r"><span class="av">JH</span><div class="who"><strong>Jess Hartley</strong><small>DP · your crew</small></div><span class="st st-ok">Confirmed</span></div>
+<div class="r"><span class="av">MA</span><div class="who"><strong>Mo Alvarez</strong><small>1st AC · your crew</small></div><span class="st st-pen">Pencilled</span></div>
+<div class="r"><span class="av">SR</span><div class="who"><strong>Sam Reyes</strong><small class="warn">No W-9 yet</small></div><span class="st st-btn">Nudge Sam</span></div>
+</div>
+<div class="suggest">
+<p>Your usual gaffer's booked. Three more gaffers are free Mar 10–12.</p>
+<div class="r"><span class="av" style="background:#fff">?</span><div class="who"><strong>Ask all three</strong><small>One message · first yes gets pencilled</small></div><span class="st st-ok">Ask now</span></div>
+</div>
+<p class="app-foot">Four invoices waiting for you · 2 start forms back today</p>
+</div>
+</div>
+</div>
+<p class="photo-credit">Photo: <a href="https://unsplash.com/photos/film-crew-on-soundstage-workspace-br2HgQuvq6I" target="_blank" rel="noopener">Brands&amp;People / Unsplash</a></p>
+</section>
+
+<section class="facts" aria-label="The basics">
+<div class="wrap">
+<div class="fact"><span class="fact-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 16L16 8"/><circle cx="9" cy="9" r="1"/><circle cx="15" cy="15" r="1"/></svg></span><div>0% commission<small>You pay for the tool, never per booking</small></div></div>
+<div class="fact"><span class="fact-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 010 7M18 14.8c2 .7 3.2 2.4 3.6 5.2"/></svg></span><div>Crew never pay<small>No account, no app, no fee</small></div></div>
+<div class="fact"><span class="fact-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg></span><div>Bring your own crew list<small>Your people stay yours</small></div></div>
+</div>
+</section>
+
+<section class="sec" id="story">
+<div class="wrap">
+<div class="story">
+<div class="sec-head">
+<span class="eyebrow">Why Holdsy exists</span>
+<h2>We built it because we needed it.</h2>
+</div>
+<div class="story-body">
+<p>We run a production studio. Every job started the same way: a spreadsheet of names, a stack of texts asking "are you free on the 14th?", and somebody's day lost to chasing replies, paperwork and invoices.</p>
+<p>We tried the big platforms. They wanted a cut of every booking, or they wanted our crew to sign up and pay for the privilege. That's not how this industry works. You hire people you know and trust, and you need a tidy way to do it.</p>
+<p>So we built Holdsy for ourselves first. It's the production office we wanted: your own crew, one place to see who's pencilled and who's confirmed, and the paperwork handled without the 11pm scramble. We've been using it on our own jobs, and now we're opening it up to production companies in the US.</p>
+<p class="sig">The Holdsy team</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="sec sec-alt">
+<div class="wrap">
+<div class="sec-head">
+<span class="eyebrow">Sound familiar?</span>
+<h2>The bit nobody misses.</h2>
+</div>
+<div class="grid3">
+<div class="card"><div class="num">40</div><h3>Texts to find one gaffer</h3><p>Availability checks spread across texts, emails and DMs, and you still don't know who's free on Tuesday.</p></div>
+<div class="card"><div class="num">11pm</div><h3>Chasing paperwork the night before</h3><p>Start paperwork, W-9s and insurance certificates living in someone's downloads folder.</p></div>
+<div class="card"><div class="num">5</div><h3>Inboxes crew invoices land in</h3><p>Invoices arriving wherever crew like, and you finding out one's overdue when they call you.</p></div>
+</div>
+</div>
+</section>
+
+<section class="sec" id="cv">
+<div class="wrap">
+<div class="cv-hl">
+<div>
+<span class="eyebrow">Our favorite bit</span>
+<h2>Drop in a CV. Get a crew profile.</h2>
+<p class="lead">Somebody emails you their resume. Drop it into Holdsy and the CV reader pulls out what you actually need: their name, role, contact details, where they're based, their day rate, years of experience and the gear and skills they list. Check it, save it, and they're on your crew list.</p>
+<p class="lead">It reads the file right there in your browser, so the CV doesn't get sent anywhere to be read.</p>
+</div>
+<div class="cv-card" aria-hidden="true">
+<div class="cv-file"><b>jordan-lee-cv.pdf</b><span>Reading…</span></div>
+<dl>
+<dt>Name</dt><dd>Jordan Lee</dd>
+<dt>Role</dt><dd>Gaffer</dd>
+<dt>Based in</dt><dd>Atlanta</dd>
+<dt>Day rate</dt><dd>$650</dd>
+<dt>Experience</dt><dd>12 years</dd>
+<dt>Gear and skills</dt><dd>ARRI SkyPanel, Aputure, Rigging</dd>
+</dl>
+</div>
+</div>
+</div>
+</section>
+
+<section class="sec sec-alt" id="how">
+<div class="wrap">
+<div class="sec-head">
+<span class="eyebrow">How it works</span>
+<h2>Three steps. No new habits.</h2>
+</div>
+<div class="grid3">
+<div class="card"><span class="step-n">1</span><h3>Bring your crew list</h3><p>Drop in the spreadsheet you already use, or a pile of CVs. Your people, your rates, your notes. It stays yours.</p></div>
+<div class="card"><span class="step-n">2</span><h3>Pencil, hold, confirm</h3><p>One availability check goes out to everyone you pick. Replies land in one place, and the first yes gets pencilled.</p></div>
+<div class="card"><span class="step-n">3</span><h3>Paperwork sorts itself</h3><p>Start paperwork, call sheets and deal memos go out from Holdsy. Crew fill them in on their phone, W-9 included.</p></div>
+</div>
+</div>
+</section>
+
+<section class="sec" id="features">
+<div class="wrap">
+<div class="sec-head">
+<span class="eyebrow">Features</span>
+<h2>Everything that usually lives in your head.</h2>
+</div>
+<div class="grid3">
+<div class="card"><h3>Your crew list</h3><p>Everyone you've worked with, by role and city, with rates, notes and who they work well with.</p></div>
+<div class="card"><h3>Holds &amp; bookings</h3><p>Pencilled, held, confirmed, wrapped. See where everyone stands on every job, at a glance.</p></div>
+<div class="card"><h3>Start paperwork and W-9s</h3><p>Sent the moment someone's confirmed and filled in on a phone. Crew upload their W-9 and insurance, and you can see who's missing what.</p></div>
+<div class="card"><h3>Deal memos</h3><p>Send Holdsy's deal memo or your own wording for crew to e-sign on their phone, or upload one that's already signed.</p></div>
+<div class="card"><h3>Crew invoices</h3><p>One inbox for every crew invoice, matched to the booking, with anything that doesn't match flagged for you.</p></div>
+<div class="card dark"><h3>Urgent call-outs <span class="soon">Coming soon</span></h3><p>Need a grip for tomorrow? Ask everyone who might be free at once, and the first yes gets it. We're building it now.</p></div>
+</div>
+</div>
+</section>
+
+<section class="sec sec-alt" id="pricing">
+<div class="wrap">
+<div class="sec-head">
+<span class="eyebrow">Pricing</span>
+<h2>One price. No cut of anything.</h2>
+<p>Every plan starts with <b>14 days free</b>. You add a card when you sign up, nothing is taken until your trial ends, and you can cancel any time before then. After that you pay for the tool, per company, not per booking. Your crew never pay.</p>
+</div>
+<div class="plans">
+<div class="plan">
+<h3>Solo PM</h3><p class="for">For one production manager or coordinator.</p>
+<p class="trial-lead">14 days free, then</p>
+<p class="amt">$59<small> / month</small></p>
+<a href="/app.html#signup-solo" class="btn btn-line" data-us>Try free for 14 days</a>
+<ul>
+<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>1 user</li>
+<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Unlimited crew of your own</li>
+<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>The CV reader</li>
+<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>&ldquo;Who&rsquo;s free?&rdquo; to several crew at once, auto-pencil the first yes</li>
+<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>1st and 2nd holds, one-tap crew replies</li>
+<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Call sheets</li>
+</ul>
+</div>
+<div class="plan plan-hot">
+<span class="hot">MOST TEAMS</span>
+<h3>Production company</h3><p class="for">For a small team running several jobs at once.</p>
+<p class="trial-lead">14 days free, then</p>
+<p class="amt">$159<small> / month</small></p>
+<a href="/app.html#signup-production" class="btn" data-us>Try free for 14 days</a>
+<ul>
+<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Up to 5 users</li>
+<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Everything in Solo PM</li>
+<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Start paperwork with W-9 upload</li>
+<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Deal memos e-signed by crew, or upload your own signed copy</li>
+<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>One inbox for crew invoices, with mismatch checks</li>
+<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Quotes, client invoices and a client portal</li>
+<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Job posts with applicants ranked for you</li>
+</ul>
+</div>
+<div class="plan">
+<h3>Studio</h3><p class="for">For bigger teams and studios.</p>
+<p class="amt"><small>from </small>$449<small> / month</small></p>
+<a href="mailto:hello@holdsy.app?subject=Holdsy%20Studio%20(US)" class="btn btn-line">Get in touch</a>
+<ul>
+<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Unlimited users</li>
+<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Everything in Production company</li>
+<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>We move your crew list and CVs over for you</li>
+<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Priority support</li>
+</ul>
+</div>
+</div>
+<div class="notes">
+<p><strong>Founding hirers:</strong> the first 25 companies keep their price for life.</p>
+<p><strong>Switching is free:</strong> drop in your crew spreadsheet and Holdsy adds everyone in minutes. Coming from other software? Send us your export and we'll set it up for you.</p>
+<p><strong>Pay yearly, get two months free.</strong> Monthly plans, cancel any time. Prices exclude sales tax where it applies.</p>
+</div>
+</div>
+</section>
+
+<section class="sec faq">
+<div class="wrap">
+<div class="sec-head"><span class="eyebrow">Fair questions</span><h2>Ask away.</h2><p>Anything else, drop us a line at <a href="mailto:hello@holdsy.app">hello@holdsy.app</a>.</p></div>
+<div>
+<details open><summary>Do my crew need an account?</summary><p>No. They reply, fill in their start paperwork, upload their W-9, confirm call sheets and sign deal memos from a link in their email. No app, no password.</p></details>
+<details><summary>Do you take a cut when I book someone?</summary><p>Never. Not from you, not from the crew.</p></details>
+<details><summary>Do I need a card for the free trial?</summary><p>Yes. You add a card when you sign up, but nothing is taken for 14 days, and if you cancel before the trial ends you pay nothing.</p></details>
+<details><summary>Does Holdsy run payroll?</summary><p>No. Holdsy handles the booking side: who's free, who's confirmed, the paperwork and the invoices. Keep using your payroll company for anyone on payroll.</p></details>
+<details><summary>What's different in the US version?</summary><p>US dates, dollars and wording throughout, a W-9 upload on the crew start form, and a place to keep signed deal memos. UK-only bits, like UK right-to-work checks and UK bank files, are switched off.</p></details>
+<details><summary>Who's behind Holdsy?</summary><p>A production studio and the team behind Mobbr, a network built by freelancers for freelancers. We've been on both ends of the late-night availability text, and we built the thing we wanted.</p></details>
+</div>
+</div>
+</section>
+
+<section class="sec" id="start">
+<div class="wrap">
+<div class="cta-box">
+<svg class="cta-mark" viewBox="0 0 400 400" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="200" cy="200" r="180" stroke-width="14"/><g transform="translate(100 100)" stroke-width="26"><line x1="45" y1="30" x2="45" y2="170"/><line x1="155" y1="30" x2="155" y2="170"/><polyline points="70,108 98,136 150,80"/></g></svg>
+<div>
+<h2>Your crew list. Your next job. Ten minutes.</h2>
+<p>Sign up, drop in your crew list and send your first ask. 14 days free with a card on file, and nothing is taken until your trial ends. If it doesn't save you time, cancel, no hard feelings.</p>
+</div>
+<a href="/app.html#signup" class="btn btn-mint" data-us>Start free trial</a>
+</div>
+<form class="keep" id="keep" novalidate>
+<div><h3>Not ready yet?</h3><p>Leave your email and we'll send the occasional Holdsy update. No spam, unsubscribe any time. <a href="/privacy.html">Privacy policy</a>.</p></div>
+<div class="keep-f"><label class="vh" for="keep-e">Email</label><input id="keep-e" name="email" type="email" required placeholder="you@company.com" autocomplete="email"><input class="vh" name="website" tabindex="-1" autocomplete="off" aria-hidden="true"><button class="btn">Keep me posted</button></div>
+<p class="keep-msg" role="status" aria-live="polite"></p>
+</form>
+</div>
+</section>
+
+</main>
+
+<footer>
+<div class="wrap">
+<a href="#top" class="logo" aria-label="Back to top"><svg class="badge-mark" viewBox="0 0 400 400" aria-hidden="true" focusable="false"><circle cx="200" cy="200" r="196" fill="#1C3019"/><g transform="translate(100 100)" fill="none" stroke="#2BFF9E" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><line x1="45" y1="30" x2="45" y2="170"/><line x1="155" y1="30" x2="155" y2="170"/><polyline points="70,108 98,136 150,80"/></g></svg>Holdsy</a>
+<span>From the team behind Mobbr · Built by people who hire crew, for people who hire crew</span>
+<span><a href="mailto:hello@holdsy.app">hello@holdsy.app</a> · <a href="/">UK site</a> · <a href="/app.html">Log in</a> · <a href="/help.html">Help</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></span>
+</div>
+</footer>
+
+<script>
+(function(){
+// Anyone signing up from this page starts as a US account (country United States, prices in dollars).
+function us(){try{localStorage.setItem("holdsy-country","US");localStorage.setItem("holdsy-cur","usd");}catch(e){}}
+us();
+document.querySelectorAll("[data-us]").forEach(function(a){a.addEventListener("click",us);});
+var kf=document.getElementById("keep");if(kf)kf.addEventListener("submit",function(e){e.preventDefault();var m=kf.querySelector(".keep-msg"),b=kf.querySelector("button"),em=kf.elements.email.value.trim();m.className="keep-msg";if(kf.elements.website.value)return;if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){m.className="keep-msg bad";m.textContent="Please enter a valid email address.";return;}b.disabled=true;
+fetch("https://hiudnsbslwwesqlpmqhy.supabase.co/rest/v1/rpc/marketing_signup",{method:"POST",headers:{apikey:"sb_publishable_ig8TZf7qr4oxSKlYFk45Gg_n5CSWGXo","Content-Type":"application/json"},body:JSON.stringify({p_email:em})}).then(function(r){if(!r.ok)throw 0;m.className="keep-msg ok";m.textContent="Thanks, you're on the list.";kf.elements.email.value="";}).catch(function(){m.className="keep-msg bad";m.textContent="That didn't go through. Please try again, or email hello@holdsy.app.";b.disabled=false;});});
+})();
+</script>
+</body>
+</html>
