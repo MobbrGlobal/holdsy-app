@@ -637,7 +637,7 @@ function availBlock(c) {
   return '<div class="card" style="margin:0 0 16px"><div class="card-b" style="padding:14px 16px"><div style="display:flex;align-items:center;gap:8px"><b class="grow">Availability</b><span class="small muted">' + (c.avail_updated_at ? "Updated " + esc(ago(c.avail_updated_at)) : "Not shared yet") + "</span></div>" +
     '<p class="small" style="margin:6px 0 10px">' + (d.length ? "Away: " + esc(dayRanges(d, 6)) : "No days marked away.") + "</p>" +
     '<p class="small muted" style="margin:0 0 10px">' + esc(first(c.name) || "They") + "'s private link lets them mark days they can't work. Holdsy won't ask them about those dates. Their emails from Holdsy include it too.</p>" +
-    '<div class="toolbar" style="margin:0"><button type="button" class="btn btn-sm" data-act="avail-send" data-id="' + esc(c.id) + '">Email them the link</button><button type="button" class="btn btn-sm btn-line" data-act="avail-copy" data-id="' + esc(c.id) + '">Copy link</button><a class="btn btn-sm btn-ghost" href="' + esc(availLink(c)) + '" target="_blank" rel="noopener">Open calendar</a></div></div></div>';
+    (c.cal_token ? '<p class="small muted" style="margin:0 0 10px">Their link also lets them add their bookings with you to their phone calendar. <button type="button" class="link" data-act="copy" data-text="' + esc(calUrl("k", c.cal_token)) + '">Copy their calendar link</button></p>' : "") + '<div class="toolbar" style="margin:0"><button type="button" class="btn btn-sm" data-act="avail-send" data-id="' + esc(c.id) + '">Email them the link</button><button type="button" class="btn btn-sm btn-line" data-act="avail-copy" data-id="' + esc(c.id) + '">Copy link</button><a class="btn btn-sm btn-ghost" href="' + esc(availLink(c)) + '" target="_blank" rel="noopener">Open calendar</a></div></div></div>';
 }
 // People worth asking: have an email and haven't updated in the last 30 days.
 function availTargets() { var cut = Date.now() - 30 * 864e5; return S.crew.filter(function (c) { return c.email && (!c.avail_updated_at || new Date(c.avail_updated_at).getTime() < cut); }); }
@@ -1205,7 +1205,7 @@ function viewSettings(page, title, acts) {
   page.innerHTML = '<div class="cols"><section class="card"><div class="card-h"><h2>Company</h2></div><div class="card-b"><form id="sf" novalidate><label>Company name<input name="name" required maxlength="120" value="' + esc(c.name) + '"' + (own ? "" : " disabled") + '></label><label>Replies go to<input name="reply" type="email" value="' + esc(c.reply_to_email) + '"' + (own ? "" : " disabled") + '></label><p class="small muted" style="margin-top:-6px">When crew reply to a Holdsy email, it goes here.</p>' +
     '<div class="f"><label>Currency<select name="cur"' + (own ? "" : " disabled") + ">" + ["GBP", "EUR", "USD"].map(function (x) { return "<option" + (c.currency === x ? " selected" : "") + ">" + x + "</option>"; }).join("") + '</select></label><label>Time zone<input name="tz" value="' + esc(c.timezone) + '"' + (own ? "" : " disabled") + "></label></div>" + '<label>Payment details for client invoices <span class="muted" style="font-weight:400">(bank name, account, sort code or a payment link)</span><textarea name="pay" maxlength="1000" placeholder="e.g. Mobbr Ltd · Starling · Sort code 00-00-00 · Account 12345678"' + (own ? "" : " disabled") + ">" + esc(c.payment_details || "") + "</textarea></label>" + "<p class=\"err\"></p>" + (own ? '<button class="btn">Save</button>' : '<p class="small muted">Only the owner can change these.</p>') + "</form>" + logoBlock() + "</div></section>" +
     '<section class="card"><div class="card-h"><h2>Your plan</h2></div><div class="card-b">' + planCard() + '</div><div class="card-h"><h2>You</h2></div><div class="card-b small">' + esc(S.user.email) + '<p class="mkt-line">Holdsy updates by email: <b>' + (S.mkt ? "on" : "off") + '</b> <button class="link" data-act="mkt">' + (S.mkt ? "Turn off" : "Turn on") + '</button></p><p><button class="btn btn-line btn-sm" data-act="signout">Sign out</button>' + (checklistHidden() && checklistSteps().some(function (x) { return !x.done; }) ? ' <button class="btn btn-ghost btn-sm" data-act="show-checklist">Show the getting-started list</button>' : "") + '</p></div></section></div>' +
-    '<div class="cols">' + appCardHtml() + templatesCard() + "</div>" + '<div class="cols">' + dataCard() + "</div>";
+    '<div class="cols">' + appCardHtml() + templatesCard() + "</div>" + '<div class="cols">' + calendarCard() + "</div>" + '<div class="cols">' + dataCard() + "</div>";
   fillPushBox().catch(function () { });
   wireLogo();
   if (own) $("#sf").addEventListener("submit", async function (e) {
@@ -1862,6 +1862,7 @@ document.addEventListener("click", async function (e) {
     else if (a === "open-cv") await openCv(id);
     else if (a === "app-add") { var ap = byId(S.apps, id); await run(function () { return appAdd(ap, b.getAttribute("data-ask") === "1"); }, b); }
     else if (a === "app-st") { var st = b.getAttribute("data-st"), ax = byId(S.apps, id); await run(async function () { q(await sb.from("applications").update({ status: st }).eq("id", id)); await refresh(); openPost(byId(S.posts, ax.post_id)); }, b); }
+    else if (a === "cal-reset") { if (confirm("Make a new calendar link? The old one stops working, so anyone using it will need the new one.")) await run(async function () { q(await sb.from("companies").update({ cal_token: crypto.randomUUID() }).eq("id", S.cid)); await refresh(); toast("New calendar link made"); }, b); }
     else if (a === "quote-job") quoteToJob(byId(S.quotes, id));
     else if (a === "chase-quote") chaseQuote(byId(S.quotes, id));
     else if (a === "job-invoice") invoiceForJob(byId(S.jobs, id));
@@ -2271,4 +2272,16 @@ function wireLogo() {
     if (!confirm("Remove your logo?")) return;
     await run(async function () { var old = logoPath(S.company.logo_url); q(await sb.from("companies").update({ logo_url: null }).eq("id", S.cid)); if (old) await sb.storage.from("logos").remove([old]); await refresh(); toast("Logo removed"); }, del).catch(function () { });
   });
+}
+
+/* ---------- calendar feeds (iCal): company and each crew member ---------- */
+function calUrl(kind, tok) { return "https://holdsy.app/cal/" + kind + "/" + tok + ".ics"; }
+function calButtons(kind, tok) {
+  var web = calUrl(kind, tok).replace(/^https:/, "webcal:");
+  return '<div class="toolbar" style="margin:8px 0 0"><a class="btn btn-sm" href="' + esc(web) + '">iPhone, Mac or Outlook</a><a class="btn btn-sm btn-line" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/r?cid=' + encodeURIComponent(web) + '">Google Calendar</a><button type="button" class="btn btn-sm btn-ghost" data-act="copy" data-text="' + esc(calUrl(kind, tok)) + '">Copy link</button></div>';
+}
+function calendarCard() {
+  var c = S.company; if (!c || !c.cal_token) return "";
+  return '<section class="card"><div class="card-h"><h2>Your calendar</h2></div><div class="card-b"><p class="small" style="margin-top:0">Every job, with who\'s booked and pencilled, in the calendar you already use. It updates on its own every hour or so.</p>' + calButtons("c", c.cal_token) +
+    '<p class="small muted" style="margin:10px 0 0">Anyone with this link can see your jobs, so share it only with your team.' + (isOwner() ? ' <button type="button" class="link" data-act="cal-reset">Make a new link</button> if it gets out.' : "") + "</p></div></section>";
 }

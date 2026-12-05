@@ -52,6 +52,34 @@ async function postToHoldsy(payload) {
   return { status: r.status, body: await r.text() };
 }
 
+// ---- Private calendar feeds: /cal/c/<company token>.ics and /cal/k/<crew token>.ics ----
+const CAL = /^\/cal\/(c|k)\/([0-9a-f-]{36})\.ics$/i;
+export function icsText(s) { return String(s == null ? "" : s).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n"); }
+function icsFold(line) { const out = []; let rest = line; while (new TextEncoder().encode(rest).length > 74) { let n = 74; while (new TextEncoder().encode(rest.slice(0, n)).length > 74) n--; out.push(rest.slice(0, n)); rest = " " + rest.slice(n); } out.push(rest); return out.join("\r\n"); }
+function icsDay(d) { return String(d).slice(0, 10).replace(/-/g, ""); }
+function icsNextDay(d) { const x = new Date(String(d).slice(0, 10) + "T00:00:00Z"); x.setUTCDate(x.getUTCDate() + 1); return x.toISOString().slice(0, 10).replace(/-/g, ""); }
+function icsStamp() { return new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, ""); }
+export function buildIcs(kind, data) {
+  const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Holdsy//Crew calendar//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+    "X-WR-CALNAME:" + icsText(kind === "c" ? data.name + " · Holdsy" : data.company + " · Holdsy"), "REFRESH-INTERVAL;VALUE=DURATION:PT1H", "X-PUBLISHED-TTL:PT1H"];
+  const stamp = icsStamp();
+  const ev = (uid, start, end, summary, desc, loc) => { L.push("BEGIN:VEVENT", "UID:" + uid + "@holdsy.app", "DTSTAMP:" + stamp, "DTSTART;VALUE=DATE:" + icsDay(start), "DTEND;VALUE=DATE:" + icsNextDay(end || start), "SUMMARY:" + icsText(summary), "TRANSP:TRANSPARENT"); if (desc) L.push("DESCRIPTION:" + icsText(desc)); if (loc) L.push("LOCATION:" + icsText(loc)); L.push("END:VEVENT"); };
+  if (kind === "c") (data.jobs || []).forEach((j) => {
+    const booked = (j.crew || []).filter((x) => x.status === "confirmed"), pen = (j.crew || []).filter((x) => x.status === "maybe");
+    const desc = [j.client ? "Client: " + j.client : "", booked.length ? "Booked: " + booked.map((x) => x.name + " (" + x.role + ")").join(", ") : "No crew booked yet", pen.length ? "Pencilled: " + pen.map((x) => x.name + " (" + x.role + ")").join(", ") : "", j.status === "draft" ? "Not asking crew yet" : ""].filter(Boolean).join("\n");
+    ev("job-" + j.id, j.start, j.end, j.title + (j.client ? " · " + j.client : ""), desc, j.location);
+  });
+  else (data.bookings || []).forEach((b) => ev("ask-" + b.id, b.start, b.end, (b.status === "confirmed" ? "Booked: " : "Pencilled: ") + b.job + " · " + b.role, (b.status === "confirmed" ? "You're booked as " : "You're pencilled in as ") + b.role + " by " + data.company + ".", b.location));
+  L.push("END:VCALENDAR");
+  return L.map(icsFold).join("\r\n") + "\r\n";
+}
+async function calFeed(kind, token) {
+  const r = await fetch(SB_URL + "/rest/v1/rpc/" + (kind === "c" ? "cal_company" : "cal_crew"), { method: "POST", headers: { apikey: SB_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ p_token: token }) });
+  const data = r.ok ? await r.json() : null;
+  if (!data) return new Response("Calendar not found", { status: 404, headers: { "content-type": "text/plain", "cache-control": "no-store" } });
+  return new Response(buildIcs(kind, data), { headers: { "content-type": "text/calendar; charset=utf-8", "cache-control": "private, max-age=300", "x-robots-tag": "noindex", "content-disposition": 'inline; filename="holdsy.ics"' } });
+}
+
 // Cookieless page-view counting for the marketing pages (see track_view in Supabase).
 // Nothing is stored on the visitor's device; the IP is only used to make a daily-rotating hash and is never saved.
 export const TRACKED = new Set(["/", "/index.html", "/help.html", "/jobs.html", "/privacy.html", "/terms.html", "/app.html", "/help", "/jobs", "/privacy", "/terms", "/app"]);
@@ -90,6 +118,8 @@ export default {
     const u = new URL(request.url);
     if (u.hostname === "www.holdsy.app") { u.hostname = "holdsy.app"; return Response.redirect(u.toString(), 301); }
     // Team opt-out: open holdsy.app/?notrack=1 once on a device to stop counting its visits (?notrack=0 to undo).
+    const cm = u.pathname.match(CAL);
+    if (cm) return calFeed(cm[1].toLowerCase(), cm[2].toLowerCase());
     const nt = u.searchParams.get("notrack");
     if (nt === "1" || nt === "0") {
       const on = nt === "1";
