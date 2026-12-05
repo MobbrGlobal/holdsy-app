@@ -87,14 +87,15 @@ async function loadAll() {
     sb.from("call_sheet_recipients").select("*").eq("company_id", S.cid),
     sb.from("memos").select("*").eq("company_id", S.cid).order("created_at", { ascending: false }),
     sb.from("invoices").select("*").eq("company_id", S.cid).order("created_at", { ascending: false }),
-    sb.from("client_invoices").select("*").eq("company_id", S.cid).order("created_at", { ascending: false })
+    sb.from("client_invoices").select("*").eq("company_id", S.cid).order("created_at", { ascending: false }),
+    sb.from("shots").select("*").eq("company_id", S.cid).order("pos").order("created_at")
   ]);
   S.company = q(res[0]); S.crew = q(res[1]); S.jobs = q(res[2]); S.roles = q(res[3]); S.asks = q(res[4]); S.activity = q(res[5]); S.members = q(res[6]);
   S.clients = res[7].error ? [] : res[7].data; S.enquiries = res[8].error ? [] : res[8].data; S.quotes = res[9].error ? [] : res[9].data; S.posts = res[10].error ? [] : res[10].data; S.apps = res[11].error ? [] : res[11].data; S.off = res[12] && !res[12].error ? res[12].data || [] : [];
   var opt = function (i) { return res[i] && !res[i].error ? res[i].data || [] : []; };
   S.files = opt(13); S.forms = opt(14);
   // Bank, NI and UTR are encrypted in the database; only this company's signed-in team can get them back.
-  if (S.forms.length) { try { var sec = await sb.rpc("start_form_secrets", { p_company: S.cid }); (sec.data || []).forEach(function (x) { var f = S.forms.find(function (y) { return y.crew_id === x.crew_id; }); if (f) { var cp = Object.assign({}, x); delete cp.crew_id; f.data = Object.assign({}, f.data || {}, cp); } }); } catch (e) { /* older database: details are already in data */ } } S.templates = opt(15); S.sheets = opt(16); S.recips = opt(17); S.memos = opt(18); S.invoices = opt(19); S.cinv = opt(20);
+  if (S.forms.length) { try { var sec = await sb.rpc("start_form_secrets", { p_company: S.cid }); (sec.data || []).forEach(function (x) { var f = S.forms.find(function (y) { return y.crew_id === x.crew_id; }); if (f) { var cp = Object.assign({}, x); delete cp.crew_id; f.data = Object.assign({}, f.data || {}, cp); } }); } catch (e) { /* older database: details are already in data */ } } S.templates = opt(15); S.sheets = opt(16); S.recips = opt(17); S.memos = opt(18); S.invoices = opt(19); S.cinv = opt(20); S.shots = opt(21);
   S.member = S.members.find(function (m) { return m.user_id === S.user.id; }) || null;
   S.invites = isOwner() ? q(await sb.from("invites").select("*").eq("company_id", S.cid).is("accepted_at", null).order("created_at", { ascending: false })) : [];
 }
@@ -612,11 +613,12 @@ function viewJob(page, title, acts) {
   var jact = S.activity.filter(function (x) { return x.job_id === j.id; });
   page.innerHTML = '<p class="muted" style="margin-top:-8px">' + esc(dates(j.start_date, j.end_date)) + (j.location ? " · " + esc(j.location) : "") + " · chases after " + j.chase_after_hours + "h, moves on after " + j.give_up_after_hours + "h" + (j.auto_next ? "" : " · asks one at a time only when you say") + "</p>" + jobBizCard(j) +
     (j.status === "draft" ? '<div class="card" style="background:var(--lil3);border-color:var(--lil2)"><div class="card-b"><b>Next:</b> add people to each role in the order you\'d like them asked, then press <b>Start asking crew</b>. Holdsy emails the first person, chases, and moves down the list until each role is full.</div></div>' : "") +
-    jobTabs(j) + (V.jtab === "callsheet" ? callsheetHTML(j) : V.jtab === "paperwork" ? paperworkHTML(j) :
+    jobTabs(j) + (V.jtab === "shots" ? shotsHTML(j) : V.jtab === "callsheet" ? callsheetHTML(j) : V.jtab === "paperwork" ? paperworkHTML(j) :
     '<div class="cols"><div>' + (rs.length ? rs.map(function (r) { return roleCard(j, r); }).join("") : '<div class="card empty">No roles yet.</div>') +
     '<button class="btn btn-line" data-act="add-role" data-id="' + esc(j.id) + '">+ Add a role</button></div>' +
     '<section class="card"><div class="card-h"><h2>Activity</h2></div><div class="card-b">' + activityHTML(jact) + "</div>" + (j.notes ? '<div class="card-b" style="border-top:1px solid var(--line)"><div class="small muted" style="font-weight:800">Notes for crew</div><div style="white-space:pre-wrap">' + esc(j.notes) + "</div></div>" : "") + "</section></div>");
   if (V.jtab === "callsheet") bindCallsheet(j);
+  if (V.jtab === "shots") bindShots(j);
 }
 function roleCard(j, r) {
   var st = roleStats(r);
@@ -1676,7 +1678,7 @@ function memoView(m) {
 /* --- job page tabs: call sheet + paperwork --- */
 function jobTabs(j) {
   var n = (S.memos || []).filter(function (m) { return m.job_id === j.id && m.status === "declined"; }).length;
-  return '<div class="tabs jtabs">' + [["crew", "Crew"], ["callsheet", "Call sheet"], ["paperwork", "Paperwork" + (n ? " (" + n + ")" : "")]].map(function (t) { return '<button data-act="jtab" data-p="' + t[0] + '" aria-selected="' + ((V.jtab || "crew") === t[0]) + '">' + esc(t[1]) + "</button>"; }).join("") + "</div>";
+  return '<div class="tabs jtabs">' + [["crew", "Crew"], ["shots", "Shot list" + shotCount(j)], ["callsheet", "Call sheet"], ["paperwork", "Paperwork" + (n ? " (" + n + ")" : "")]].map(function (t) { return '<button data-act="jtab" data-p="' + t[0] + '" aria-selected="' + ((V.jtab || "crew") === t[0]) + '">' + esc(t[1]) + "</button>"; }).join("") + "</div>";
 }
 function bookedOn(j) {
   var seen = {}; return S.asks.filter(function (a) { return a.job_id === j.id && a.status === "confirmed"; }).filter(function (a) { if (seen[a.crew_id]) return false; seen[a.crew_id] = 1; return true; });
@@ -1694,6 +1696,107 @@ function paperworkHTML(j) {
     }).join("") + "</ul></div></section>";
 }
 var CS_FIELDS = [["shoot_date", "Shoot date", "date"], ["call_time", "Unit call", "text", "e.g. 07:30"], ["location", "Location", "text"], ["address", "Address", "text"], ["parking", "Parking", "textarea"], ["hospital", "Nearest A&E", "textarea"], ["weather", "Weather", "text"], ["contacts", "Contacts on the day", "textarea", "e.g. Producer: Sam 07700 900123"], ["schedule", "Schedule", "textarea", "e.g. 07:30 Crew call\n08:30 First shot\n13:00 Lunch\n18:00 Wrap"], ["notes", "Notes", "textarea", "Kit, dress, safety, anything else"]];
+/* ---------- shot list ---------- */
+var SHOT_SIZES = ["EWS", "WS", "MWS", "MS", "MCU", "CU", "ECU", "Insert", "Two-shot", "OTS", "POV", "Cutaway"];
+var SHOT_ANGLES = ["Eye level", "High", "Low", "Overhead", "Dutch", "Shoulder", "Ground"];
+var SHOT_MOVES = ["Static", "Pan", "Tilt", "Push in", "Pull out", "Dolly", "Track", "Handheld", "Gimbal", "Steadicam", "Slider", "Crane / jib", "Drone", "Zoom", "Whip pan"];
+var SHOT_LENSES = ["14mm", "18mm", "21mm", "24mm", "25mm", "28mm", "32mm", "35mm", "40mm", "50mm", "65mm", "75mm", "85mm", "100mm", "100mm macro", "135mm", "24-70mm", "70-200mm"];
+var SHOT_FIELDS = [["shot", "Shot no."], ["scene", "Scene"], ["size", "Size"], ["angle", "Angle"], ["movement", "Movement"], ["lens", "Lens"], ["camera", "Camera"], ["fps", "Frame rate"], ["est_mins", "Mins"]];
+function jobShots(j) { return (S.shots || []).filter(function (x) { return x.job_id === j.id; }).sort(function (a, b) { return a.pos - b.pos || (a.created_at < b.created_at ? -1 : 1); }); }
+function shotCount(j) { var l = jobShots(j); return l.length ? " (" + l.filter(function (x) { return x.done; }).length + "/" + l.length + ")" : ""; }
+function jobDayList(j) { var out = []; if (!j.start_date) return out; var d = new Date(j.start_date + "T12:00:00"), e = new Date((j.end_date || j.start_date) + "T12:00:00"); for (var i = 0; d <= e && i < 60; i++) { out.push(ymd(d)); d.setDate(d.getDate() + 1); } return out; }
+function dayLabel(d) { var x = new Date(d + "T12:00:00"); return x.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }); }
+function shotSpecs(x) { return [x.size, x.angle, x.movement, x.lens, x.camera ? x.camera + " cam" : "", x.fps ? x.fps + " fps" : "", x.est_mins ? x.est_mins + " min" : ""].filter(Boolean); }
+function shotsHTML(j) {
+  var all = jobShots(j), days = jobDayList(j), day = V.shotDay && (V.shotDay === "all" || days.indexOf(V.shotDay) > -1) ? V.shotDay : "all";
+  var list = day === "all" ? all : all.filter(function (x) { return !x.shoot_day || x.shoot_day === day; });
+  var done = list.filter(function (x) { return x.done; }).length, mins = list.filter(function (x) { return !x.done; }).reduce(function (n, x) { return n + (+x.est_mins || 0); }, 0);
+  var head = '<div class="toolbar" style="margin:0 0 12px">' + (days.length > 1 ? '<select id="shotday" aria-label="Shoot day"><option value="all"' + (day === "all" ? " selected" : "") + ">All days</option>" + days.map(function (d, i) { return '<option value="' + d + '"' + (day === d ? " selected" : "") + ">Day " + (i + 1) + " · " + esc(dayLabel(d)) + "</option>"; }).join("") + "</select>" : "") +
+    '<span class="sp"></span>' + (all.length ? '<button class="btn btn-sm btn-ghost" data-act="shot-print" data-id="' + esc(j.id) + '">Print</button>' : "") + '<button class="btn btn-sm btn-line" data-act="shot-paste" data-id="' + esc(j.id) + '">Paste a shot list</button><button class="btn btn-sm" data-act="shot-add" data-id="' + esc(j.id) + '">+ Add shot</button></div>';
+  if (!all.length) return head + '<div class="card empty"><div class="big">🎬</div><p>No shots yet. Add them one by one, or paste in the shot list you already have from a spreadsheet.</p><p class="small muted">Booked crew see the day\'s shots on their call sheet link, and can tick them off on set.</p></div>';
+  var prog = '<div class="card" style="margin-bottom:12px"><div class="card-b" style="padding:14px 18px"><div style="display:flex;justify-content:space-between;font-weight:700;margin-bottom:8px"><span>' + (done === list.length && list.length ? "All shot ✓" : done + " of " + list.length + " shot") + '</span><span class="small muted" style="font-weight:500">' + (mins ? "About " + (mins >= 60 ? Math.floor(mins / 60) + "h " : "") + (mins % 60 ? (mins % 60) + "m" : "") + " left" : "") + '</span></div><div class="bar"><i style="width:' + (list.length ? Math.round(done / list.length * 100) : 0) + '%"></i></div></div></div>';
+  var rows = list.map(function (x, i) {
+    var sp = shotSpecs(x);
+    return '<li class="shot' + (x.done ? " done" : "") + '"><button class="shot-tick" data-act="shot-tick" data-id="' + esc(x.id) + '" aria-pressed="' + !!x.done + '" aria-label="' + (x.done ? "Mark as not shot" : "Mark as shot") + '">' + (x.done ? "✓" : "") + "</button>" +
+      '<div class="grow shot-main" data-act="shot-edit" data-id="' + esc(x.id) + '"><div class="t">' + (x.shot ? '<span class="shot-no">' + esc(x.shot) + "</span>" : "") + (x.scene ? '<span class="small muted">Sc ' + esc(x.scene) + "</span> " : "") + esc(x.description) + "</div>" +
+      (sp.length ? '<div class="shot-specs">' + sp.map(function (t) { return "<span>" + esc(t) + "</span>"; }).join("") + "</div>" : "") +
+      (x.notes ? '<div class="small muted" style="margin-top:4px">' + esc(x.notes) + "</div>" : "") +
+      (x.done ? '<div class="small" style="margin-top:4px;color:#0B6B43">Shot' + (x.done_by ? " · ticked by " + esc(x.done_by) : "") + (x.done_at ? " " + esc(ago(x.done_at)) : "") + "</div>" : "") +
+      (day === "all" && x.shoot_day && days.length > 1 ? '<div class="small muted" style="margin-top:2px">' + esc(dayLabel(x.shoot_day)) + "</div>" : "") + "</div>" +
+      '<div class="shot-move"><button class="btn btn-sm btn-ghost" data-act="shot-up" data-id="' + esc(x.id) + '" aria-label="Move up"' + (i ? "" : " disabled") + '>↑</button><button class="btn btn-sm btn-ghost" data-act="shot-down" data-id="' + esc(x.id) + '" aria-label="Move down"' + (i < list.length - 1 ? "" : " disabled") + ">↓</button></div></li>";
+  }).join("");
+  return head + prog + '<section class="card"><div class="card-b" style="padding:6px 14px"><ul class="shots">' + (rows || '<li class="small muted" style="padding:14px 0">No shots for this day.</li>') + "</ul></div></section>" +
+    '<p class="small muted">Booked crew see the day\'s shots on their call sheet link and can tick them off as you go. Ticks show here within seconds.</p>';
+}
+function bindShots(j) { var sel = $("#shotday"); if (sel) sel.addEventListener("change", function () { V.shotDay = sel.value; render(); }); }
+function dlist(id, arr) { return '<datalist id="' + id + '">' + arr.map(function (v) { return '<option value="' + esc(v) + '">'; }).join("") + "</datalist>"; }
+function shotForm(j, x) {
+  x = x || {}; var days = jobDayList(j);
+  var def = x.id ? x : { shoot_day: V.shotDay && V.shotDay !== "all" ? V.shotDay : null };
+  openDrawer(x.id ? "Edit shot" : "Add a shot",
+    '<form id="shf" novalidate><label>What\'s the shot?<textarea name="description" required maxlength="500" placeholder="e.g. Wide of the mill as the sun comes up">' + esc(def.description) + "</textarea></label>" +
+    '<div class="f"><label>Shot no.<input name="shot" maxlength="20" placeholder="1A" value="' + esc(def.shot) + '"></label><label>Scene<input name="scene" maxlength="40" placeholder="1" value="' + esc(def.scene) + '"></label></div>' +
+    '<div class="f"><label>Size<input name="size" list="dl-size" maxlength="40" placeholder="WS" value="' + esc(def.size) + '"></label><label>Lens<input name="lens" list="dl-lens" maxlength="40" placeholder="35mm" value="' + esc(def.lens) + '"></label></div>' +
+    '<div class="f"><label>Angle<input name="angle" list="dl-angle" maxlength="40" placeholder="Eye level" value="' + esc(def.angle) + '"></label><label>Movement<input name="movement" list="dl-move" maxlength="40" placeholder="Static" value="' + esc(def.movement) + '"></label></div>' +
+    '<div class="f"><label>Camera<input name="camera" maxlength="40" placeholder="A" value="' + esc(def.camera) + '"></label><label>Frame rate<input name="fps" maxlength="20" placeholder="25" value="' + esc(def.fps) + '"></label><label>Mins to shoot<input name="est_mins" type="number" min="0" max="1440" value="' + esc(def.est_mins) + '"></label></div>' +
+    (days.length > 1 ? '<label>Shoot day<select name="shoot_day"><option value="">Any day</option>' + days.map(function (d, i) { return '<option value="' + d + '"' + (def.shoot_day === d ? " selected" : "") + ">Day " + (i + 1) + " · " + esc(dayLabel(d)) + "</option>"; }).join("") + "</select></label>" : "") +
+    '<label>Notes<textarea name="notes" maxlength="1000" placeholder="Kit, VFX, sound, anything the crew should know">' + esc(def.notes) + "</textarea></label>" +
+    dlist("dl-size", SHOT_SIZES) + dlist("dl-lens", SHOT_LENSES) + dlist("dl-angle", SHOT_ANGLES) + dlist("dl-move", SHOT_MOVES) + '<p class="err"></p></form>',
+    (x.id ? '<button class="btn btn-ghost danger" data-act="shot-del" data-id="' + esc(x.id) + '">Delete</button>' : "") + '<button class="btn btn-line" data-close>Cancel</button>' + (x.id ? "" : '<button class="btn btn-line" type="submit" form="shf" data-more="1">Save and add another</button>') + '<button class="btn" type="submit" form="shf">Save</button>');
+  $("#shf").addEventListener("submit", async function (e) {
+    e.preventDefault(); var el = e.target.elements, more = e.submitter && e.submitter.dataset.more;
+    if (!el.description.value.trim()) { $("#shf .err").textContent = "Describe the shot."; return; }
+    var data = { description: el.description.value.trim() };
+    ["shot", "scene", "size", "lens", "angle", "movement", "camera", "fps", "notes"].forEach(function (k) { data[k] = el[k].value.trim() || null; });
+    data.est_mins = el.est_mins.value === "" ? null : Math.max(0, Math.min(1440, Math.round(+el.est_mins.value)));
+    if (el.shoot_day) data.shoot_day = el.shoot_day.value || null;
+    await run(async function () {
+      if (x.id) q(await sb.from("shots").update(data).eq("id", x.id));
+      else { var l = jobShots(j); q(await sb.from("shots").insert(Object.assign({ company_id: S.cid, job_id: j.id, pos: l.length ? l[l.length - 1].pos + 1 : 1 }, data))); }
+      await refresh(); if (more) { shotForm(j, {}); var f = $("#shf"); if (f) { f.elements.size.value = data.size || ""; f.elements.lens.value = data.lens || ""; f.elements.scene.value = data.scene || ""; f.elements.camera.value = data.camera || ""; f.elements.fps.value = data.fps || ""; if (f.elements.shoot_day) f.elements.shoot_day.value = data.shoot_day || ""; f.elements.description.focus(); } toast("Shot added"); } else closeDrawer();
+    }, e.submitter).catch(function () { });
+  });
+}
+var SHEAD = [["shot", /^shot|^no\.?$|^#|^number/], ["scene", /scene|^sc\b/], ["size", /size|framing|type/], ["angle", /angle/], ["movement", /move|movement|motion|rig/], ["lens", /lens|focal/], ["camera", /camera|cam\b/], ["fps", /fps|frame ?rate/], ["est_mins", /min|time|dur/], ["notes", /note|comment|kit|vfx/], ["description", /desc|action|what|shot detail|content|subject/]];
+export function rowsToShots(rows) {
+  rows = (rows || []).map(function (r) { return (r || []).map(function (c) { return c == null ? "" : String(c).trim(); }); }).filter(function (r) { return r.some(Boolean); });
+  if (!rows.length) return [];
+  var idx = {}, key = function (h) { h = h.toLowerCase(); for (var i = 0; i < SHEAD.length; i++) if (SHEAD[i][1].test(h)) return SHEAD[i][0]; return ""; };
+  var hk = rows[0].map(key), hits = hk.filter(Boolean).length;
+  if (hits >= 2 || (hits === 1 && hk.indexOf("description") > -1)) { hk.forEach(function (k, i) { if (k && idx[k] == null) idx[k] = i; }); rows = rows.slice(1); if (idx.description == null) { var free = rows[0] ? rows[0].map(function (_, i) { return i; }).filter(function (i) { return Object.keys(idx).every(function (k) { return idx[k] !== i; }); }) : []; if (free.length) idx.description = free[0]; } }
+  else if (rows[0].length === 1) idx.description = 0;
+  else { idx.shot = 0; idx.description = 1; }
+  return rows.map(function (c) {
+    var g = function (k) { return idx[k] != null ? (c[idx[k]] || "").trim() : ""; };
+    var m = g("est_mins").match(/\d+/);
+    return { shot: g("shot").slice(0, 20) || null, scene: g("scene").slice(0, 40) || null, description: g("description").slice(0, 500), size: g("size").slice(0, 40) || null, angle: g("angle").slice(0, 40) || null, movement: g("movement").slice(0, 40) || null, lens: g("lens").slice(0, 40) || null, camera: g("camera").slice(0, 40) || null, fps: g("fps").slice(0, 20) || null, est_mins: m ? Math.min(1440, +m[0]) : null, notes: g("notes").slice(0, 1000) || null };
+  }).filter(function (r) { return r.description; });
+}
+function shotPasteForm(j) {
+  openDrawer("Paste a shot list", '<p class="muted" style="margin-top:0">Copy the rows from your spreadsheet (with the header row) and paste them here. Holdsy looks for columns like Shot, Scene, Description, Size, Angle, Movement, Lens, Camera and Frame rate. A plain list of shots, one per line, works too.</p>' +
+    '<textarea id="shpaste" style="min-height:180px" placeholder="Shot&#9;Description&#9;Size&#9;Lens&#10;1A&#9;Wide of the mill at dawn&#9;WS&#9;24mm&#10;1B&#9;Hands on the loom&#9;CU&#9;85mm"></textarea><div id="shprev" class="small" style="margin-top:10px"></div><p class="err"></p>',
+    '<button class="btn btn-line" data-close>Cancel</button><button class="btn" id="shgo" disabled>Add shots</button>');
+  var rows = [];
+  $("#shpaste").addEventListener("input", function () {
+    rows = rowsToShots(textToRows($("#shpaste").value));
+    $("#shprev").innerHTML = rows.length ? "<b>" + rows.length + " shot" + (rows.length === 1 ? "" : "s") + " ready</b><ul class=\"rows\">" + rows.slice(0, 6).map(function (r) { return '<li style="padding:6px 0"><div class="grow"><b>' + esc(r.shot || "") + "</b> " + esc(r.description) + '<div class="muted">' + esc(shotSpecs(r).join(" · ")) + "</div></div></li>"; }).join("") + "</ul>" + (rows.length > 6 ? '<p class="muted">…and ' + (rows.length - 6) + " more</p>" : "") : "";
+    $("#shgo").disabled = !rows.length; $("#shgo").textContent = rows.length ? "Add " + rows.length + " shot" + (rows.length === 1 ? "" : "s") : "Add shots";
+  });
+  $("#shgo").addEventListener("click", async function (e) {
+    var l = jobShots(j), start = l.length ? l[l.length - 1].pos + 1 : 1, day = V.shotDay && V.shotDay !== "all" ? V.shotDay : null;
+    await run(async function () { q(await sb.from("shots").insert(rows.map(function (r, i) { return Object.assign({ company_id: S.cid, job_id: j.id, pos: start + i, shoot_day: day }, r); }))); closeDrawer(); await refresh(); toast(rows.length + " shots added"); }, e.target).catch(function () { });
+  });
+}
+function printShots(j) {
+  var days = jobDayList(j), day = V.shotDay && V.shotDay !== "all" ? V.shotDay : null, list = jobShots(j).filter(function (x) { return !day || !x.shoot_day || x.shoot_day === day; });
+  var cols = [["", ""], ["shot", "Shot"], ["scene", "Sc"], ["description", "Description"], ["size", "Size"], ["angle", "Angle"], ["movement", "Move"], ["lens", "Lens"], ["camera", "Cam"], ["fps", "FPS"], ["est_mins", "Mins"]];
+  var html = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + esc(j.title) + ' shot list</title><style>body{font:12px/1.4 Inter,Arial,sans-serif;margin:24px;color:#101010}h1{font-size:20px;margin:0}p{margin:2px 0 14px;color:#555}table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid #ddd;padding:6px 5px;text-align:left;vertical-align:top}th{font-size:10px;text-transform:uppercase;color:#555}td.b{width:16px}td.b i{display:inline-block;width:13px;height:13px;border:1.5px solid #101010;border-radius:3px;text-align:center;line-height:12px;font-style:normal}.n{color:#555;font-size:11px}</style></head><body>' +
+    "<h1>" + esc(j.title) + " · shot list</h1><p>" + esc(day ? dayLabel(day) : dates(j.start_date, j.end_date)) + (j.location ? " · " + esc(j.location) : "") + " · " + list.length + " shots</p><table><thead><tr>" + cols.map(function (c) { return "<th>" + c[1] + "</th>"; }).join("") + "</tr></thead><tbody>" +
+    list.map(function (x) { return '<tr><td class="b"><i>' + (x.done ? "✓" : "") + "</i></td>" + cols.slice(1).map(function (c) { return "<td>" + esc(x[c[0]] == null ? "" : x[c[0]]) + (c[0] === "description" && x.notes ? '<div class="n">' + esc(x.notes) + "</div>" : "") + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></body></html>";
+  var w = window.open("", "_blank"); if (!w) { toast("Allow pop-ups to print the shot list", true); return; }
+  w.document.write(html); w.document.close(); setTimeout(function () { w.focus(); w.print(); }, 300);
+}
+
 function callsheetHTML(j) {
   var s = (S.sheets || []).find(function (x) { return x.job_id === j.id; }), bk = bookedOn(j);
   var def = s || Object.assign({ shoot_date: j.start_date, location: j.location }, (((S.templates || []).find(function (t) { return t.kind === "callsheet"; }) || {}).data) || {});
@@ -1804,7 +1907,7 @@ function download(name, text, type) {
 function csvCell(v) { v = v == null ? "" : String(v); if (/^[=+\-@]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
 function exportJSON() {
   var stamp = new Date().toISOString().slice(0, 10), slug = String(S.company.name).toLowerCase().replace(/[^a-z0-9]+/g, "-");
-  var out = isOwner() ? { exported_at: new Date().toISOString(), company: S.company, team: S.members, crew: S.crew, availability: S.off, start_forms: S.forms, files: (S.files || []).map(function (f) { return { name: f.name, kind: f.kind, crew_id: f.crew_id, created_at: f.created_at }; }), jobs: S.jobs, roles: S.roles, bookings_and_asks: S.asks, call_sheets: S.sheets, call_sheet_recipients: S.recips, deal_memos: S.memos, crew_invoices: S.invoices, templates: S.templates, clients: S.clients, enquiries: S.enquiries, quotes: S.quotes, job_posts: S.posts, applications: (S.apps || []).map(function (x) { var y = Object.assign({}, x); delete y.cv_text; return y; }), activity: S.activity }
+  var out = isOwner() ? { exported_at: new Date().toISOString(), company: S.company, team: S.members, crew: S.crew, availability: S.off, start_forms: S.forms, files: (S.files || []).map(function (f) { return { name: f.name, kind: f.kind, crew_id: f.crew_id, created_at: f.created_at }; }), jobs: S.jobs, roles: S.roles, bookings_and_asks: S.asks, call_sheets: S.sheets, call_sheet_recipients: S.recips, shot_lists: S.shots, deal_memos: S.memos, crew_invoices: S.invoices, templates: S.templates, clients: S.clients, enquiries: S.enquiries, quotes: S.quotes, job_posts: S.posts, applications: (S.apps || []).map(function (x) { var y = Object.assign({}, x); delete y.cv_text; return y; }), activity: S.activity }
     : { exported_at: new Date().toISOString(), you: { email: S.user.email, name: S.member && S.member.name, role: S.member && S.member.role, joined: S.member && S.member.created_at }, company: { name: S.company.name } };
   download("holdsy-" + slug + "-" + stamp + ".json", JSON.stringify(out, null, 2), "application/json");
 }
@@ -1934,6 +2037,16 @@ document.addEventListener("click", async function (e) {
       await refresh(); toast(okn + " marked as paid"); return;
     }
     if (a === "jtab") { V.jtab = b.getAttribute("data-p"); render(); return; }
+    if (a === "shot-add") { shotForm(byId(S.jobs, id)); return; }
+    if (a === "shot-paste") { shotPasteForm(byId(S.jobs, id)); return; }
+    if (a === "shot-print") { printShots(byId(S.jobs, id)); return; }
+    if (a === "shot-edit") { var se = byId(S.shots, id); if (se) shotForm(byId(S.jobs, se.job_id), se); return; }
+    if (a === "shot-tick") { var st0 = byId(S.shots, id); if (!st0) return; var nv = !st0.done; st0.done = nv; st0.done_by = nv ? (S.member && S.member.name) || null : null; st0.done_at = nv ? new Date().toISOString() : null; render();
+      var rt = await sb.from("shots").update({ done: nv }).eq("id", id).select().single(); if (rt.error) { st0.done = !nv; render(); toast("Couldn't save that tick. Check your signal and try again.", true); } else { Object.assign(st0, rt.data); render(); } return; }
+    if (a === "shot-up" || a === "shot-down") { var sm = byId(S.shots, id), sj = byId(S.jobs, sm.job_id), sl = jobShots(sj), si = sl.indexOf(sm), so = sl[a === "shot-up" ? si - 1 : si + 1]; if (!so) return;
+      var pa = sm.pos, pb = so.pos; if (pa === pb) { pb = pa + (a === "shot-up" ? -1 : 1); } sm.pos = pb; so.pos = pa; render();
+      await run(async function () { q(await sb.from("shots").update({ pos: pb }).eq("id", sm.id)); q(await sb.from("shots").update({ pos: pa }).eq("id", so.id)); }, b).catch(function () { refresh(); }); return; }
+    if (a === "shot-del") { if (!confirm("Delete this shot?")) return; await run(async function () { q(await sb.from("shots").delete().eq("id", id)); closeDrawer(); await refresh(); }, b); return; }
     if (a === "sf-view") { formView(byId(S.crew, id)); return; }
     if (a === "sf-send") { await run(async function () { q(await sb.rpc("send_start_form", { p_crew: id })); await refresh(); toast("Start form sent"); }, b).catch(function () { }); return; }
     if (a === "sf-copy") { var sc = byId(S.crew, id); try { await navigator.clipboard.writeText(formLink(sc)); toast("Link copied"); } catch (x) { prompt("Copy this link", formLink(sc)); } return; }
