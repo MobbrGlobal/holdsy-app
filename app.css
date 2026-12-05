@@ -290,3 +290,22 @@ details.range{border:1px solid var(--line);border-radius:12px;padding:10px 14px;
 
 /* fields filled from a CV */
 .cv-fill{background:#E9FFF4;border-color:#2BFF9E}
+
+/* job journey pipeline (5 Dec 2026) */
+.pipe{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(230px,1fr);gap:12px;overflow-x:auto;padding-bottom:8px;margin-top:4px}
+.pcol{background:var(--bg2,#F6F6F3);border-radius:14px;padding:12px;min-height:120px;display:flex;flex-direction:column;gap:8px}
+.pcol-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pcount{font-size:12px;font-weight:700;background:#fff;border-radius:999px;padding:2px 9px}
+.pcol-s{margin-top:-4px}
+.pcard{background:#fff;border:1px solid var(--line,#E6E6E0);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:3px}
+.pcard .t{font-weight:600;font-size:14px;line-height:1.3}
+.pcard-f{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
+.pwarn{border-color:#F2B27A;box-shadow:inset 3px 0 0 #E8892E}
+.pw{color:#A5480A;font-weight:600}
+@media (max-width:760px){.pipe{grid-auto-flow:row;grid-auto-columns:auto}.pcol-empty{min-height:0}.pcol-empty .pcol-s{display:none}}
+.jbiz{margin-bottom:16px}
+.jsteps{display:flex;gap:4px;list-style:none;padding:0;margin:0 0 12px;flex-wrap:wrap}
+.jsteps li{flex:1;min-width:70px;font-size:12px;font-weight:600;color:var(--mut,#55554F);padding:6px 8px;border-radius:8px;background:var(--bg2,#F6F6F3);text-align:center}
+.jsteps li.done{background:#E9FFF4;color:#0B3D26}
+.jsteps li.now{background:#101010;color:#2BFF9E}
+.jbiz-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}

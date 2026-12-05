@@ -7,7 +7,7 @@ import { industry } from "/js/industry.js";
 import { pwaInit, install as pwaInstall, appCardHtml, fillPushBox, pushOn, pushOff, pushTest } from "/js/pwa.js";
 
 var S = { user: null, member: null, companies: [], cid: "", company: null, crew: [], jobs: [], roles: [], asks: [], activity: [], members: [], invites: [], clients: [], enquiries: [], quotes: [], posts: [], apps: [] };
-var V = { view: "today", id: "", crewQ: "", jobsF: "active", period: "3m", ctab: "enquiries" };
+var V = { view: "today", id: "", crewQ: "", jobsF: "active", period: "3m", ctab: "pipeline" };
 var app = document.getElementById("app");
 var ICON = {
   today: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg>',
@@ -86,14 +86,15 @@ async function loadAll() {
     sb.from("call_sheets").select("*").eq("company_id", S.cid),
     sb.from("call_sheet_recipients").select("*").eq("company_id", S.cid),
     sb.from("memos").select("*").eq("company_id", S.cid).order("created_at", { ascending: false }),
-    sb.from("invoices").select("*").eq("company_id", S.cid).order("created_at", { ascending: false })
+    sb.from("invoices").select("*").eq("company_id", S.cid).order("created_at", { ascending: false }),
+    sb.from("client_invoices").select("*").eq("company_id", S.cid).order("created_at", { ascending: false })
   ]);
   S.company = q(res[0]); S.crew = q(res[1]); S.jobs = q(res[2]); S.roles = q(res[3]); S.asks = q(res[4]); S.activity = q(res[5]); S.members = q(res[6]);
   S.clients = res[7].error ? [] : res[7].data; S.enquiries = res[8].error ? [] : res[8].data; S.quotes = res[9].error ? [] : res[9].data; S.posts = res[10].error ? [] : res[10].data; S.apps = res[11].error ? [] : res[11].data; S.off = res[12] && !res[12].error ? res[12].data || [] : [];
   var opt = function (i) { return res[i] && !res[i].error ? res[i].data || [] : []; };
   S.files = opt(13); S.forms = opt(14);
   // Bank, NI and UTR are encrypted in the database; only this company's signed-in team can get them back.
-  if (S.forms.length) { try { var sec = await sb.rpc("start_form_secrets", { p_company: S.cid }); (sec.data || []).forEach(function (x) { var f = S.forms.find(function (y) { return y.crew_id === x.crew_id; }); if (f) { var cp = Object.assign({}, x); delete cp.crew_id; f.data = Object.assign({}, f.data || {}, cp); } }); } catch (e) { /* older database: details are already in data */ } } S.templates = opt(15); S.sheets = opt(16); S.recips = opt(17); S.memos = opt(18); S.invoices = opt(19);
+  if (S.forms.length) { try { var sec = await sb.rpc("start_form_secrets", { p_company: S.cid }); (sec.data || []).forEach(function (x) { var f = S.forms.find(function (y) { return y.crew_id === x.crew_id; }); if (f) { var cp = Object.assign({}, x); delete cp.crew_id; f.data = Object.assign({}, f.data || {}, cp); } }); } catch (e) { /* older database: details are already in data */ } } S.templates = opt(15); S.sheets = opt(16); S.recips = opt(17); S.memos = opt(18); S.invoices = opt(19); S.cinv = opt(20);
   S.member = S.members.find(function (m) { return m.user_id === S.user.id; }) || null;
   S.invites = isOwner() ? q(await sb.from("invites").select("*").eq("company_id", S.cid).is("accepted_at", null).order("created_at", { ascending: false })) : [];
 }
@@ -352,7 +353,7 @@ function viewToday(page, title, acts) {
   title.textContent = "Today";
   acts.innerHTML = trialLine() + '<button class="btn" data-act="new-job">+ New job</button>';
   var live = S.jobs.filter(function (j) { return j.status === "live"; });
-  var mb = needsYou(), em = emptyRoles(), dbl = doubleBooked(), pq = paperIssues(), newApps = S.posts.filter(function (p) { return S.apps.some(function (x) { return x.post_id === p.id && x.status === "new"; }); });
+  var mb = needsYou(), em = emptyRoles(), dbl = doubleBooked(), pq = moneyNudges().concat(paperIssues()), newApps = S.posts.filter(function (p) { return S.apps.some(function (x) { return x.post_id === p.id && x.status === "new"; }); });
   var fresh = !S.crew.length && !S.jobs.length;
   var booked = S.asks.filter(function (a) { return a.status === "confirmed" && (byId(S.jobs, a.job_id) || {}).status === "live"; }).length;
   var waiting = S.asks.filter(function (a) { return a.status === "asked"; }).length;
@@ -487,6 +488,7 @@ function jobForm(j) {
     '<form id="jf" novalidate><div class="f">' + (!j.id && (S.templates || []).some(function (t) { return t.kind === "job"; }) ? '<label class="full">Start from a template<select id="jtpl"><option value="">No template</option>' + S.templates.filter(function (t) { return t.kind === "job"; }).map(function (t) { return '<option value="' + esc(t.id) + '">' + esc(t.name) + "</option>"; }).join("") + "</select></label>" : "") + '<label class="full">Job name<input name="title" required maxlength="160" value="' + esc(j.title) + '" placeholder="' + esc(IND().examples.jobName) + '"></label>' +
     '<label>Starts<input name="start" type="date" value="' + esc(j.start_date) + '"></label><label>Ends<input name="end" type="date" value="' + esc(j.end_date) + '"></label>' +
     '<label class="full">Location<input name="location" value="' + esc(j.location) + '" placeholder="e.g. Leeds"></label>' +
+    jobClientField(j) +
     '<label class="full">Notes for crew<textarea name="notes" placeholder="Call time, parking, kit, anything crew should know before saying yes">' + esc(j.notes) + "</textarea></label></div>" +
     (j.id ? "" : '<div style="margin:4px 0 8px;font-weight:800">Roles you need</div><div id="jroles"></div><button type="button" class="btn btn-sm btn-line" id="jaddrole">+ Add a role</button><p class="small muted">You\'ll choose who to ask for each role next.</p>') +
     '<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:800">How Holdsy asks</summary><div class="f" style="margin-top:10px"><label>Chase after (hours)<input name="chase" type="number" min="1" max="168" value="' + esc(j.chase_after_hours || 24) + '"></label><label>Move on after (hours)<input name="giveup" type="number" min="2" max="336" value="' + esc(j.give_up_after_hours || 48) + '"></label>' +
@@ -522,12 +524,14 @@ function jobForm(j) {
     if (!el.title.value.trim()) { err.textContent = "Give the job a name."; return; }
     if (el.start.value && el.end.value && el.end.value < el.start.value) { err.textContent = "The end date is before the start date."; return; }
     var data = { title: el.title.value.trim(), start_date: el.start.value || null, end_date: el.end.value || el.start.value || null, location: el.location.value.trim() || null, notes: el.notes.value.trim() || null, chase_after_hours: Math.min(168, Math.max(1, +el.chase.value || 24)), give_up_after_hours: Math.min(336, Math.max(2, +el.giveup.value || 48)), auto_next: el.auto.checked, release_when_full: el.release.checked };
+    if (el.client) data.client_id = el.client.value || null;
     if (data.give_up_after_hours <= data.chase_after_hours) { err.textContent = "\"Move on after\" needs to be longer than \"Chase after\"."; return; }
     await run(async function () {
       if (j.id) { q(await sb.from("jobs").update(data).eq("id", j.id)); toast("Job saved"); closeDrawer(); await refresh(); return; }
       var nj = q(await sb.from("jobs").insert(Object.assign({ company_id: S.cid }, data)).select().single());
       var rr = roles.filter(function (r) { return String(r.title).trim(); }).map(function (r) { return { job_id: nj.id, title: String(r.title).trim(), positions: Math.max(1, Math.min(50, +r.positions || 1)), day_rate: r.day_rate === "" ? null : Number(r.day_rate) }; });
       if (rr.length) q(await sb.from("job_roles").insert(rr));
+      if (j._quote) await sb.from("quotes").update({ job_id: nj.id }).eq("id", j._quote);
       closeDrawer(); await refresh(); go("job/" + nj.id); toast("Job created. Now pick who to ask for each role.");
     }, e.target.querySelector("[type=submit]") || document.querySelector('[form="jf"]')).catch(function () { });
   });
@@ -548,7 +552,7 @@ function viewJob(page, title, acts) {
     (j.status === "live" ? '<button class="btn btn-line" data-act="pause-job" data-id="' + esc(j.id) + '">Pause</button>' : "") +
     (j.status === "done" || j.status === "cancelled" ? '<button class="btn btn-line" data-act="reopen-job" data-id="' + esc(j.id) + '">Reopen</button>' : "");
   var jact = S.activity.filter(function (x) { return x.job_id === j.id; });
-  page.innerHTML = '<p class="muted" style="margin-top:-8px">' + esc(dates(j.start_date, j.end_date)) + (j.location ? " · " + esc(j.location) : "") + " · chases after " + j.chase_after_hours + "h, moves on after " + j.give_up_after_hours + "h" + (j.auto_next ? "" : " · asks one at a time only when you say") + "</p>" +
+  page.innerHTML = '<p class="muted" style="margin-top:-8px">' + esc(dates(j.start_date, j.end_date)) + (j.location ? " · " + esc(j.location) : "") + " · chases after " + j.chase_after_hours + "h, moves on after " + j.give_up_after_hours + "h" + (j.auto_next ? "" : " · asks one at a time only when you say") + "</p>" + jobBizCard(j) +
     (j.status === "draft" ? '<div class="card" style="background:var(--lil3);border-color:var(--lil2)"><div class="card-b"><b>Next:</b> add people to each role in the order you\'d like them asked, then press <b>Start asking crew</b>. Holdsy emails the first person, chases, and moves down the list until each role is full.</div></div>' : "") +
     jobTabs(j) + (V.jtab === "callsheet" ? callsheetHTML(j) : V.jtab === "paperwork" ? paperworkHTML(j) :
     '<div class="cols"><div>' + (rs.length ? rs.map(function (r) { return roleCard(j, r); }).join("") : '<div class="card empty">No roles yet.</div>') +
@@ -1015,14 +1019,14 @@ function viewClients(page, title, acts) {
   title.textContent = "Clients";
   if (!bizOn()) {
     acts.innerHTML = "";
-    page.innerHTML = '<div class="card"><div class="card-b" style="padding:28px"><h2 style="font-size:22px;margin-bottom:8px">Win the work, not just crew it</h2><p class="muted" style="max-width:560px">With <b>Production company</b> you get an enquiry form for your website and socials that tracks where each client found you, a client list, quotes with VAT, and a client portal where they accept your quote with a signature.</p>' +
+    page.innerHTML = '<div class="card"><div class="card-b" style="padding:28px"><h2 style="font-size:22px;margin-bottom:8px">Win the work, not just crew it</h2><p class="muted" style="max-width:560px">With <b>Production company</b> every job runs from enquiry to paid in one place: an enquiry form that tracks where each client found you, a pipeline of every job, quotes with VAT that clients accept with a signature, client invoices with your payment details, and a portal for each client.</p>' +
       (S.company.subscription_status === "trialing" && isOwner() && !viewAs() ? '<button class="btn" data-act="set-plan" data-plan="production">Try Production free</button>' : '<p class="small muted">Available on Production company and Studio. ' + (isOwner() ? 'Switch plan in Settings.' : 'Ask your account owner.') + "</p>") + "</div></div>";
     return;
   }
-  acts.innerHTML = '<button class="btn btn-line" data-act="share-form">Get enquiries in</button>' + (V.ctab === "quotes" ? '<button class="btn" data-act="new-quote">+ New quote</button>' : V.ctab === "clients" ? '<button class="btn" data-act="new-client">+ New client</button>' : '<button class="btn" data-act="new-enq">+ Add enquiry</button>');
+  acts.innerHTML = '<button class="btn btn-line" data-act="share-form">Get enquiries in</button>' + (V.ctab === "quotes" ? '<button class="btn" data-act="new-quote">+ New quote</button>' : V.ctab === "clients" ? '<button class="btn" data-act="new-client">+ New client</button>' : V.ctab === "cinv" ? '<button class="btn" data-act="new-cinv">+ New invoice</button>' : '<button class="btn" data-act="new-enq">+ Add enquiry</button>');
   var newCount = S.enquiries.filter(function (e) { return e.status === "new"; }).length;
-  var tabs = '<div class="tabs" style="margin:0 0 16px">' + [["enquiries", "Enquiries" + (newCount ? " (" + newCount + " new)" : "")], ["clients", "Clients"], ["quotes", "Quotes"]].map(function (t) { return '<button data-act="ctab" data-t="' + t[0] + '" aria-selected="' + (V.ctab === t[0]) + '">' + esc(t[1]) + "</button>"; }).join("") + "</div>";
-  var body = V.ctab === "clients" ? clientsTab() : V.ctab === "quotes" ? quotesTab() : enquiriesTab();
+  var tabs = '<div class="tabs" style="margin:0 0 16px">' + [["pipeline", "Pipeline"], ["enquiries", "Enquiries" + (newCount ? " (" + newCount + " new)" : "")], ["quotes", "Quotes"], ["cinv", "Invoicing"], ["clients", "Clients"]].map(function (t) { return '<button data-act="ctab" data-t="' + t[0] + '" aria-selected="' + (V.ctab === t[0]) + '">' + esc(t[1]) + "</button>"; }).join("") + "</div>";
+  var body = V.ctab === "pipeline" ? pipelineTab() : V.ctab === "cinv" ? cinvTab() : V.ctab === "clients" ? clientsTab() : V.ctab === "quotes" ? quotesTab() : enquiriesTab();
   page.innerHTML = tabs + body;
   page.querySelectorAll("select[data-enq]").forEach(function (sel) { sel.addEventListener("change", async function () { await run(async function () { q(await sb.from("enquiries").update({ status: sel.value }).eq("id", sel.dataset.enq)); await refresh(); }); }); });
 }
@@ -1063,6 +1067,7 @@ function clientForm(c, then) {
   var qs = c.id ? S.quotes.filter(function (x) { return x.client_id === c.id; }) : [];
   openDrawer(c.id ? c.name : "New client", '<form id="clf" novalidate><div class="f"><label class="full">Client or company name<input name="name" required maxlength="160" value="' + esc(c.name) + '"></label><label>Contact name<input name="contact" value="' + esc(c.contact_name) + '"></label><label>Email<input name="email" type="email" value="' + esc(c.email) + '"></label><label>Phone<input name="phone" type="tel" value="' + esc(c.phone) + '"></label><label>Found you via<select name="source"><option value=""></option>' + SOURCES.filter(function (x) { return x !== "Not asked"; }).map(function (x) { return "<option" + (c.source === x ? " selected" : "") + ">" + x + "</option>"; }).join("") + '</select></label><label class="full">Notes<textarea name="notes">' + esc(c.notes) + "</textarea></label></div><p class=\"err\"></p></form>" +
     (c.id ? '<div class="note" style="margin-top:6px"><b>Client portal</b><br><span class="small">Their own page with every quote you\'ve sent them. Send them this link.</span><div class="toolbar" style="margin:8px 0 0"><button type="button" class="btn btn-sm" data-act="copy-portal" data-id="' + esc(c.id) + '">Copy portal link</button><a class="btn btn-sm btn-line" target="_blank" rel="noopener" href="' + esc(portalUrl(c)) + '">Open portal</a></div></div>' +
+      clientHistory(c) +
       '<div style="font-weight:700;margin:14px 0 6px">Quotes</div>' + (qs.length ? '<ul class="rows">' + qs.map(function (x) { return '<li style="cursor:pointer" data-act="edit-quote" data-id="' + esc(x.id) + '"><div class="grow">#' + x.number + " " + esc(x.title) + '</div><span class="small">' + esc(money(x.total, cur())) + "</span>" + pill(Q_PILL[x.status], Q_ST[x.status]) + "</li>"; }).join("") + "</ul>" : '<p class="small muted">None yet.</p>') + '<button type="button" class="btn btn-sm btn-line" data-act="new-quote" data-client="' + esc(c.id) + '">+ New quote for ' + esc(c.name) + "</button>" : ""),
     (c.id ? '<button class="btn btn-ghost danger" data-act="del-client" data-id="' + esc(c.id) + '">Delete</button>' : "") + '<button class="btn btn-line" data-close>Cancel</button><button class="btn" type="submit" form="clf">Save</button>');
   $("#clf").addEventListener("submit", async function (e) {
@@ -1198,13 +1203,13 @@ function viewSettings(page, title, acts) {
   title.textContent = "Settings"; acts.innerHTML = "";
   var c = S.company, own = isOwner();
   page.innerHTML = '<div class="cols"><section class="card"><div class="card-h"><h2>Company</h2></div><div class="card-b"><form id="sf" novalidate><label>Company name<input name="name" required maxlength="120" value="' + esc(c.name) + '"' + (own ? "" : " disabled") + '></label><label>Replies go to<input name="reply" type="email" value="' + esc(c.reply_to_email) + '"' + (own ? "" : " disabled") + '></label><p class="small muted" style="margin-top:-6px">When crew reply to a Holdsy email, it goes here.</p>' +
-    '<div class="f"><label>Currency<select name="cur"' + (own ? "" : " disabled") + ">" + ["GBP", "EUR", "USD"].map(function (x) { return "<option" + (c.currency === x ? " selected" : "") + ">" + x + "</option>"; }).join("") + '</select></label><label>Time zone<input name="tz" value="' + esc(c.timezone) + '"' + (own ? "" : " disabled") + "></label></div><p class=\"err\"></p>" + (own ? '<button class="btn">Save</button>' : '<p class="small muted">Only the owner can change these.</p>') + "</form></div></section>" +
+    '<div class="f"><label>Currency<select name="cur"' + (own ? "" : " disabled") + ">" + ["GBP", "EUR", "USD"].map(function (x) { return "<option" + (c.currency === x ? " selected" : "") + ">" + x + "</option>"; }).join("") + '</select></label><label>Time zone<input name="tz" value="' + esc(c.timezone) + '"' + (own ? "" : " disabled") + "></label></div>" + '<label>Payment details for client invoices <span class="muted" style="font-weight:400">(bank name, account, sort code or a payment link)</span><textarea name="pay" maxlength="1000" placeholder="e.g. Mobbr Ltd · Starling · Sort code 00-00-00 · Account 12345678"' + (own ? "" : " disabled") + ">" + esc(c.payment_details || "") + "</textarea></label>" + "<p class=\"err\"></p>" + (own ? '<button class="btn">Save</button>' : '<p class="small muted">Only the owner can change these.</p>') + "</form></div></section>" +
     '<section class="card"><div class="card-h"><h2>Your plan</h2></div><div class="card-b">' + planCard() + '</div><div class="card-h"><h2>You</h2></div><div class="card-b small">' + esc(S.user.email) + '<p class="mkt-line">Holdsy updates by email: <b>' + (S.mkt ? "on" : "off") + '</b> <button class="link" data-act="mkt">' + (S.mkt ? "Turn off" : "Turn on") + '</button></p><p><button class="btn btn-line btn-sm" data-act="signout">Sign out</button>' + (checklistHidden() && checklistSteps().some(function (x) { return !x.done; }) ? ' <button class="btn btn-ghost btn-sm" data-act="show-checklist">Show the getting-started list</button>' : "") + '</p></div></section></div>' +
     '<div class="cols">' + appCardHtml() + templatesCard() + "</div>" + '<div class="cols">' + dataCard() + "</div>";
   fillPushBox().catch(function () { });
   if (own) $("#sf").addEventListener("submit", async function (e) {
     e.preventDefault(); var el = e.target.elements;
-    await run(async function () { q(await sb.from("companies").update({ name: el.name.value.trim(), reply_to_email: el.reply.value.trim() || null, currency: el.cur.value, timezone: el.tz.value.trim() || "Europe/London" }).eq("id", S.cid)); await loadCompanies(); await refresh(); toast("Saved"); }, e.target.querySelector(".btn")).catch(function () { });
+    await run(async function () { q(await sb.from("companies").update({ name: el.name.value.trim(), reply_to_email: el.reply.value.trim() || null, currency: el.cur.value, timezone: el.tz.value.trim() || "Europe/London", payment_details: el.pay.value.trim() || null }).eq("id", S.cid)); await loadCompanies(); await refresh(); toast("Saved"); }, e.target.querySelector(".btn")).catch(function () { });
   });
 }
 
@@ -1856,6 +1861,18 @@ document.addEventListener("click", async function (e) {
     else if (a === "open-cv") await openCv(id);
     else if (a === "app-add") { var ap = byId(S.apps, id); await run(function () { return appAdd(ap, b.getAttribute("data-ask") === "1"); }, b); }
     else if (a === "app-st") { var st = b.getAttribute("data-st"), ax = byId(S.apps, id); await run(async function () { q(await sb.from("applications").update({ status: st }).eq("id", id)); await refresh(); openPost(byId(S.posts, ax.post_id)); }, b); }
+    else if (a === "quote-job") quoteToJob(byId(S.quotes, id));
+    else if (a === "chase-quote") chaseQuote(byId(S.quotes, id));
+    else if (a === "job-invoice") invoiceForJob(byId(S.jobs, id));
+    else if (a === "new-cinv") cinvForm(null, {});
+    else if (a === "edit-cinv") cinvForm(byId(S.cinv, id));
+    else if (a === "share-cinv") shareInvoice(byId(S.cinv, id));
+    else if (a === "chase-cinv") shareInvoice(byId(S.cinv, id), true);
+    else if (a === "paid-cinv") await setCinvStatus(id, "paid", b);
+    else if (a === "unpaid-cinv") await setCinvStatus(id, "sent", b);
+    else if (a === "void-cinv") { if (confirm("Cancel this invoice? It will disappear from their portal.")) await setCinvStatus(id, "void", b); }
+    else if (a === "del-cinv") { if (confirm("Delete this draft invoice?")) await run(async function () { q(await sb.from("client_invoices").delete().eq("id", id)); closeDrawer(); await refresh(); toast("Deleted"); }, b); }
+    else if (a === "edit-job") jobForm(byId(S.jobs, id));
     else if (a === "ctab") { V.ctab = b.getAttribute("data-t"); render(); }
     else if (a === "share-form") shareFormDrawer();
     else if (a === "connect-tab") shareFormDrawer(b.getAttribute("data-t"));
@@ -2009,3 +2026,208 @@ setInterval(function () { if (document.visibilityState === "visible" && S.compan
 document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && S.company) refresh(); });
 sb.auth.onAuthStateChange(function (ev) { if (ev === "PASSWORD_RECOVERY") resetView(); if (ev === "SIGNED_OUT") { S.company = null; } });
 boot().catch(function (e) { app.innerHTML = '<div class="loading">Couldn\'t load Holdsy. ' + esc(friendly(e)) + ' <button class="link" onclick="location.reload()">Try again</button></div>'; });
+
+/* ---------- job journey: enquiry → quote → job → client invoice → paid (5 Dec 2026) ---------- */
+var CI_ST = { draft: "Draft", sent: "Sent", viewed: "Viewed", paid: "Paid", void: "Cancelled" };
+var CI_PILL = { draft: "draft", sent: "asked", viewed: "maybe", paid: "confirmed", void: "cancelled" };
+var JSTAGES = [
+  ["enquiry", "New enquiries", "Reply with a quote"],
+  ["quoted", "Quoted", "Waiting on the client"],
+  ["confirmed", "Confirmed", "Accepted, set up the job"],
+  ["crewing", "Crewing", "Booking your crew"],
+  ["crewed", "Crewed", "Everyone's booked"],
+  ["wrapped", "Wrapped", "Ready to invoice"],
+  ["invoiced", "Invoiced", "Waiting to be paid"],
+  ["paid", "Paid", "Last 90 days"]
+];
+function invoiceUrl(x) { return location.origin + "/portal.html?i=" + x.token; }
+function daysSince(t) { return t ? Math.floor((Date.now() - new Date(t).getTime()) / 864e5) : 0; }
+function jobInvoices(jid) { return (S.cinv || []).filter(function (i) { return i.job_id === jid && i.status !== "void"; }); }
+function jobQuotes(jid) { return S.quotes.filter(function (x) { return x.job_id === jid; }); }
+function jobValue(j) {
+  var acc = jobQuotes(j.id).filter(function (x) { return x.status === "accepted"; });
+  if (acc.length) return acc.reduce(function (n, x) { return n + +x.total; }, 0);
+  return jobInvoices(j.id).reduce(function (n, x) { return n + +x.total; }, 0);
+}
+function jobEndDay(j) { return j.end_date || j.start_date || ""; }
+function jobEnded(j) { return j.status === "done" || (!!jobEndDay(j) && jobEndDay(j) < todayStr()); }
+function rolesFull(j) {
+  var rs = S.roles.filter(function (r) { return r.job_id === j.id; }); if (!rs.length) return false;
+  return rs.every(function (r) { return r.status === "filled" || S.asks.filter(function (a) { return a.role_id === r.id && a.status === "confirmed"; }).length >= (r.positions || 1); });
+}
+function jobStage(j) {
+  if (j.status === "cancelled") return "cancelled";
+  var inv = jobInvoices(j.id);
+  if (inv.length && inv.every(function (i) { return i.status === "paid"; })) return "paid";
+  if (inv.some(function (i) { return i.status === "sent" || i.status === "viewed"; })) return "invoiced";
+  if (jobEnded(j)) return "wrapped";
+  return rolesFull(j) ? "crewed" : "crewing";
+}
+var STAGE_LABEL = {}; JSTAGES.forEach(function (s) { STAGE_LABEL[s[0]] = s[1]; });
+function pipelineItems() {
+  var out = [], cutoff = new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10);
+  S.enquiries.filter(function (e) { return (e.status === "new" || e.status === "contacted") && !S.quotes.some(function (x) { return x.enquiry_id === e.id && x.status !== "draft"; }); }).forEach(function (e) {
+    out.push({ stage: "enquiry", t: e.organisation || e.name, s: [e.project_type, e.dates, e.budget].filter(Boolean).join(" · ") || "Came in " + ago(e.created_at), btn: 'data-act="enq-quote" data-id="' + esc(e.id) + '"', b: "Write a quote", warn: daysSince(e.created_at) >= 2 && e.status === "new" ? "Waiting " + daysSince(e.created_at) + " days for a reply" : "" });
+  });
+  S.quotes.forEach(function (x) {
+    var c = byId(S.clients, x.client_id) || {};
+    if (x.status === "sent" || x.status === "viewed") {
+      var d = daysSince(x.viewed_at || x.sent_at);
+      out.push({ stage: "quoted", t: x.title, s: (c.name || "") + " · " + (x.status === "viewed" ? "opened " + ago(x.viewed_at) : "sent " + ago(x.sent_at)), v: +x.total, btn: 'data-act="edit-quote" data-id="' + esc(x.id) + '"', b: d >= 5 ? "Chase" : "Open", warn: d >= 5 ? "No answer for " + d + " days" : "" });
+    }
+    if (x.status === "accepted" && !x.job_id) out.push({ stage: "confirmed", t: x.title, s: (c.name || "") + " · accepted " + ago(x.decided_at), v: +x.total, btn: 'data-act="quote-job" data-id="' + esc(x.id) + '"', b: "Set up the job" });
+  });
+  S.jobs.forEach(function (j) {
+    var st = jobStage(j); if (st === "cancelled") return;
+    if ((st === "wrapped" || st === "paid") && jobEndDay(j) && jobEndDay(j) < cutoff && !jobInvoices(j.id).length) return; // older jobs from before invoicing
+    if (st === "paid" && !jobInvoices(j.id).some(function (i) { return (i.paid_at || "") >= cutoff; })) return;
+    var c = j.client_id ? byId(S.clients, j.client_id) : null, inv = jobInvoices(j.id).filter(function (i) { return i.status === "sent" || i.status === "viewed"; })[0];
+    var it = { stage: st, t: j.title, s: [c ? c.name : "", dates(j.start_date, j.end_date)].filter(Boolean).join(" · "), v: jobValue(j) || null, btn: 'data-go="job/' + esc(j.id) + '"', b: "Open" };
+    if (st === "wrapped") { it.btn = 'data-act="job-invoice" data-id="' + esc(j.id) + '"'; it.b = "Invoice client"; }
+    if (st === "invoiced" && inv) { it.btn = 'data-act="edit-cinv" data-id="' + esc(inv.id) + '"'; it.b = "Open invoice"; if (inv.due_date && inv.due_date < todayStr()) it.warn = "Overdue since " + dates(inv.due_date); }
+    out.push(it);
+  });
+  return out;
+}
+function pipelineTab() {
+  var items = pipelineItems(), sum = function (st) { return items.filter(function (i) { return st.indexOf(i.stage) > -1; }).reduce(function (n, i) { return n + (+i.v || 0); }, 0); };
+  var unpaid = (S.cinv || []).filter(function (i) { return i.status === "sent" || i.status === "viewed"; }).reduce(function (n, i) { return n + +i.total; }, 0);
+  var cut = new Date(Date.now() - 90 * 864e5).toISOString(), paid = (S.cinv || []).filter(function (i) { return i.status === "paid" && (i.paid_at || "") >= cut; }).reduce(function (n, i) { return n + +i.total; }, 0);
+  var stats = '<div class="stats"><div class="stat"><b>' + esc(shortMoney(sum(["quoted"]))) + '</b><span>Out on quotes</span></div><div class="stat"><b>' + esc(shortMoney(sum(["confirmed", "crewing", "crewed", "wrapped"]))) + '</b><span>Confirmed work</span></div><div class="stat hl"><b>' + esc(shortMoney(unpaid)) + '</b><span>Waiting to be paid</span></div><div class="stat"><b>' + esc(shortMoney(paid)) + "</b><span>Paid, last 90 days</span></div></div>";
+  if (!items.length) return stats + '<div class="card empty"><div class="big">🧭</div><p>Every job, from first enquiry to getting paid, shows up here. Get enquiries in, send a quote, and Holdsy moves it along as things happen.</p><div class="toolbar" style="justify-content:center"><button class="btn" data-act="share-form">Get enquiries in</button><button class="btn btn-line" data-act="new-quote">+ New quote</button></div></div>';
+  return stats + '<div class="pipe">' + JSTAGES.map(function (s) {
+    var its = items.filter(function (i) { return i.stage === s[0]; });
+    return '<section class="pcol' + (its.length ? "" : " pcol-empty") + '"><div class="pcol-h"><b>' + esc(s[1]) + '</b><span class="pcount">' + its.length + '</span></div><div class="small muted pcol-s">' + esc(s[2]) + "</div>" +
+      its.map(function (i) { return '<div class="pcard' + (i.warn ? " pwarn" : "") + '"><div class="t">' + esc(i.t) + '</div><div class="small muted">' + esc(i.s) + "</div>" + (i.warn ? '<div class="small pw">' + esc(i.warn) + "</div>" : "") + '<div class="pcard-f">' + (i.v ? "<b>" + esc(money(i.v, cur())) + "</b>" : "<span></span>") + '<button class="btn btn-sm' + (i.warn || s[0] === "wrapped" || s[0] === "confirmed" ? "" : " btn-line") + '" ' + i.btn + ">" + esc(i.b) + "</button></div></div>"; }).join("") + "</section>";
+  }).join("") + "</div>";
+}
+// Nudges for Today: quotes with no answer, accepted quotes with no job, wrapped jobs to invoice, overdue invoices.
+function moneyNudges() {
+  if (!bizOn()) return [];
+  var out = [];
+  S.quotes.filter(function (x) { return (x.status === "sent" || x.status === "viewed") && daysSince(x.viewed_at || x.sent_at) >= 5; }).slice(0, 3).forEach(function (x) { var c = byId(S.clients, x.client_id) || {}; out.push({ t: "Chase " + (c.name || "your client") + " about " + x.title, s: "Quote #" + x.number + " · " + (x.status === "viewed" ? "opened" : "sent") + " " + daysSince(x.viewed_at || x.sent_at) + " days ago, no answer", b: "Chase", btn: 'data-act="chase-quote" data-id="' + esc(x.id) + '"' }); });
+  S.quotes.filter(function (x) { return x.status === "accepted" && !x.job_id; }).slice(0, 3).forEach(function (x) { out.push({ t: x.title + " is confirmed", s: "Quote accepted " + ago(x.decided_at) + ". Set up the job to start booking crew.", b: "Set up the job", btn: 'data-act="quote-job" data-id="' + esc(x.id) + '"' }); });
+  var cut = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
+  S.jobs.filter(function (j) { return jobStage(j) === "wrapped" && j.client_id && jobEndDay(j) >= cut; }).slice(0, 3).forEach(function (j) { out.push({ t: "Invoice " + ((byId(S.clients, j.client_id) || {}).name || "the client") + " for " + j.title, s: "Wrapped " + dates(jobEndDay(j)), b: "Invoice client", btn: 'data-act="job-invoice" data-id="' + esc(j.id) + '"' }); });
+  (S.cinv || []).filter(function (i) { return (i.status === "sent" || i.status === "viewed") && i.due_date && i.due_date < todayStr(); }).slice(0, 3).forEach(function (i) { var c = byId(S.clients, i.client_id) || {}; out.push({ t: (c.name || "A client") + " hasn't paid invoice #" + i.number, s: money(i.total, cur()) + " · due " + dates(i.due_date), b: "Chase", btn: 'data-act="chase-cinv" data-id="' + esc(i.id) + '"' }); });
+  return out;
+}
+function mailtoClient(c, subject, body) { return c && c.email ? "mailto:" + c.email + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body) : ""; }
+function chaseQuote(x) {
+  var c = byId(S.clients, x.client_id) || {}, link = quoteUrl(x), nm = first(c.contact_name || c.name || "") || "there";
+  var body = "Hi " + nm + ",\n\nJust checking you got our quote for " + x.title + ". It's here if you need it again:\n" + link + "\n\nHappy to tweak anything, dates, crew or budget. Just reply and let me know.\n\nThanks,\n" + ((S.member && S.member.name) || "") + "\n" + S.company.name;
+  var mt = mailtoClient(c, "Re: Quote for " + x.title, body);
+  openDrawer("Chase quote #" + x.number, '<p style="margin-top:0">' + esc(c.name || "Your client") + " " + (x.status === "viewed" ? "opened it " + esc(ago(x.viewed_at)) : "hasn't opened it yet") + ". A friendly nudge usually does it.</p><div class=\"note\" style=\"white-space:pre-wrap\">" + esc(body) + '</div><div class="toolbar" style="margin:12px 0 0">' + (mt ? '<a class="btn" href="' + esc(mt) + '">Email ' + esc(c.email) + "</a>" : '<span class="small muted">Add an email for ' + esc(c.name || "this client") + " to send it from here.</span>") + '<button class="btn btn-line" data-act="copy" data-text="' + esc(body) + '">Copy message</button></div>', '<button class="btn" data-close>Done</button>');
+}
+// Accepted quote → job, with the client, dates from the quote title left to you.
+function quoteToJob(x) {
+  jobForm({ title: x.title, client_id: x.client_id, _quote: x.id, notes: "" });
+}
+function jobClientField(j) {
+  if (!bizOn() || !S.clients.length) return "";
+  return '<label class="full">Client <span class="muted" style="font-weight:400">(optional)</span><select name="client"><option value="">None</option>' + S.clients.map(function (c) { return '<option value="' + esc(c.id) + '"' + (j.client_id === c.id ? " selected" : "") + ">" + esc(c.name) + "</option>"; }).join("") + "</select></label>";
+}
+// On a job: where it's got to, the client, quotes and invoices.
+function jobBizCard(j) {
+  if (!bizOn()) return "";
+  var c = j.client_id ? byId(S.clients, j.client_id) : null, qs = jobQuotes(j.id), inv = jobInvoices(j.id), st = jobStage(j);
+  var steps = ["confirmed", "crewing", "crewed", "wrapped", "invoiced", "paid"], at = steps.indexOf(st);
+  var bar = '<ol class="jsteps">' + steps.map(function (s, i) { return '<li class="' + (i < at ? "done" : i === at ? "now" : "") + '">' + esc(STAGE_LABEL[s]) + "</li>"; }).join("") + "</ol>";
+  return '<section class="card jbiz"><div class="card-b" style="padding:14px 16px">' + (st !== "cancelled" ? bar : "") +
+    '<div class="jbiz-row"><div class="grow small">' + (c ? 'Client: <button class="link" data-act="edit-client" data-id="' + esc(c.id) + '"><b>' + esc(c.name) + "</b></button>" : '<span class="muted">No client linked.</span> <button class="link" data-act="edit-job" data-id="' + esc(j.id) + '">Add one</button>') +
+    (qs.length ? " · " + qs.map(function (x) { return '<button class="link" data-act="edit-quote" data-id="' + esc(x.id) + '">Quote #' + x.number + "</button> " + pill(Q_PILL[x.status], Q_ST[x.status]); }).join(" ") : "") +
+    (inv.length ? " · " + inv.map(function (i) { return '<button class="link" data-act="edit-cinv" data-id="' + esc(i.id) + '">Invoice #' + i.number + "</button> " + pill(CI_PILL[i.status], CI_ST[i.status]); }).join(" ") : "") + "</div>" +
+    (st === "wrapped" || (!inv.length && jobEnded(j)) ? '<button class="btn btn-sm" data-act="job-invoice" data-id="' + esc(j.id) + '">Invoice client</button>' : !inv.length && st !== "cancelled" ? '<button class="btn btn-sm btn-line" data-act="job-invoice" data-id="' + esc(j.id) + '">Invoice client</button>' : "") + "</div></div></section>";
+}
+function cinvTab() {
+  var list = (S.cinv || []);
+  if (!list.length) return '<div class="card empty"><div class="big">💷</div><p>No client invoices yet. When a job wraps, invoice the client from the job or the pipeline. They get a link to view it, with your payment details, in their client portal.</p>' + (S.company.payment_details ? "" : '<p class="small muted">Add your payment details in Settings first, so they know how to pay you.</p>') + '<button class="btn" data-act="new-cinv">+ New invoice</button></div>';
+  var t = function (st) { return list.filter(function (i) { return st.indexOf(i.status) > -1; }).reduce(function (n, i) { return n + +i.total; }, 0); };
+  var over = list.filter(function (i) { return (i.status === "sent" || i.status === "viewed") && i.due_date && i.due_date < todayStr(); });
+  return '<div class="stats"><div class="stat hl"><b>' + esc(shortMoney(t(["sent", "viewed"]))) + '</b><span>Waiting to be paid</span></div><div class="stat"><b>' + esc(shortMoney(over.reduce(function (n, i) { return n + +i.total; }, 0))) + '</b><span>Overdue</span></div><div class="stat"><b>' + esc(shortMoney(t(["paid"]))) + '</b><span>Paid</span></div><div class="stat"><b>' + list.filter(function (i) { return i.status === "draft"; }).length + "</b><span>Drafts</span></div></div>" +
+    '<section class="card"><div class="card-b" style="padding-top:6px"><table class="tbl"><thead><tr><th>Invoice</th><th class="hide-m">Due</th><th>Total</th><th>Status</th></tr></thead><tbody>' + list.map(function (i) {
+      var c = byId(S.clients, i.client_id) || {}, od = (i.status === "sent" || i.status === "viewed") && i.due_date && i.due_date < todayStr();
+      return '<tr data-act="edit-cinv" data-id="' + esc(i.id) + '"><td><b>#' + i.number + " " + esc(i.title) + '</b><div class="small muted">' + esc(c.name || "") + '</div></td><td class="hide-m">' + esc(i.due_date ? dates(i.due_date) : "") + "</td><td>" + esc(money(i.total, cur())) + "</td><td>" + (od ? pill("declined", "Overdue") : pill(CI_PILL[i.status], CI_ST[i.status])) + '<div class="small muted">' + esc(i.status === "paid" ? "paid " + ago(i.paid_at) : i.status === "viewed" ? "opened " + ago(i.viewed_at) : i.status === "sent" ? "sent " + ago(i.sent_at) : "") + "</div></td></tr>";
+    }).join("") + "</tbody></table></div></section>";
+}
+// Invoice the client for a job: lines come from the accepted quote if there is one.
+function invoiceForJob(j) {
+  var acc = jobQuotes(j.id).filter(function (x) { return x.status === "accepted"; })[0];
+  cinvForm(null, { client_id: j.client_id || (acc && acc.client_id) || "", job_id: j.id, quote_id: acc ? acc.id : null, title: j.title, items: acc ? acc.items : null, vat_rate: acc ? +acc.vat_rate : null, terms: acc ? acc.terms : null });
+}
+function cinvForm(x, preset) {
+  x = x || {}; preset = preset || {};
+  if (!S.clients.length && !x.id) { clientForm(null, function (c) { cinvForm(null, Object.assign({}, preset, { client_id: c.id })); }); toast("Add the client first"); return; }
+  var locked = x.status === "paid" || x.status === "void", sentAlready = x.status === "sent" || x.status === "viewed";
+  var items = (x.items && x.items.length ? x.items : (preset.items && preset.items.length ? preset.items : [{ desc: "", qty: 1, unit: "day", rate: "" }])).map(function (i) { return { desc: i.desc || "", qty: i.qty == null ? 1 : i.qty, unit: i.unit || "day", rate: i.rate == null ? "" : i.rate }; });
+  var clientId = x.client_id || preset.client_id || (S.clients[0] || {}).id || "", vat = x.vat_rate != null ? +x.vat_rate : preset.vat_rate != null ? preset.vat_rate : 20;
+  var due = x.due_date || new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10), jobId = x.job_id || preset.job_id || "";
+  var head = x.id ? '<p class="small muted" style="margin-top:-4px">' + pill(CI_PILL[x.status], CI_ST[x.status]) + " " + esc(x.status === "viewed" ? "Opened " + ago(x.viewed_at) : x.status === "sent" ? "Sent " + ago(x.sent_at) + ", not opened yet" : x.status === "paid" ? "Paid " + ago(x.paid_at) : "") + "</p>" : "";
+  var payNote = S.company.payment_details ? '<div class="note small" style="white-space:pre-wrap"><b>How they pay you</b> (from Settings)<br>' + esc(S.company.payment_details) + "</div>" : '<div class="note small">Add your bank or payment details in <button type="button" class="link" data-go="settings">Settings</button> so they show on the invoice.</div>';
+  openDrawer(x.id ? "Invoice #" + x.number : "New invoice", head + '<form id="cif" novalidate><fieldset style="border:0;padding:0;margin:0"' + (locked ? " disabled" : "") + '><div class="f"><label class="full">Client<select name="client">' + S.clients.map(function (c) { return '<option value="' + esc(c.id) + '"' + (c.id === clientId ? " selected" : "") + ">" + esc(c.name) + "</option>"; }).join("") + '</select></label><label class="full">Invoice title<input name="title" required maxlength="200" value="' + esc(x.title || preset.title || "") + '" placeholder="e.g. Spring campaign, 2-day shoot"></label></div>' +
+    '<div style="font-weight:700;font-size:13px;margin:4px 0 6px">Lines</div><div id="ciitems" class="qgrid"></div>' + (locked ? "" : '<button type="button" class="btn btn-sm btn-line" id="ciadd">+ Add a line</button>') + '<div class="qtot" id="citot"></div>' +
+    '<div class="f" style="margin-top:12px"><label>VAT<select name="vat">' + [[20, "20% VAT"], [0, "No VAT"], [5, "5% VAT"]].map(function (v) { return '<option value="' + v[0] + '"' + (vat === v[0] ? " selected" : "") + ">" + v[1] + "</option>"; }).join("") + '</select></label><label>Payment due<input name="due" type="date" value="' + esc(due) + '"></label>' +
+    '<label class="full">Job <span class="muted" style="font-weight:400">(optional)</span><select name="job"><option value="">None</option>' + S.jobs.filter(function (j) { return j.status !== "cancelled" || j.id === jobId; }).map(function (j) { return '<option value="' + esc(j.id) + '"' + (j.id === jobId ? " selected" : "") + ">" + esc(j.title) + "</option>"; }).join("") + "</select></label>" +
+    '<label class="full">Notes and terms <span class="muted" style="font-weight:400">(optional)</span><textarea name="terms" placeholder="e.g. Payment within 30 days. Please quote the invoice number.">' + esc(x.terms || preset.terms || "") + "</textarea></label></div></fieldset>" + payNote + '<p class="err"></p></form>',
+    (x.id && x.status === "draft" ? '<button class="btn btn-ghost danger" data-act="del-cinv" data-id="' + esc(x.id) + '">Delete</button>' : "") +
+    (sentAlready ? '<button class="btn btn-ghost danger" data-act="void-cinv" data-id="' + esc(x.id) + '">Cancel invoice</button><button class="btn btn-line" data-act="share-cinv" data-id="' + esc(x.id) + '">Share link</button><button class="btn btn-line" type="submit" form="cif" data-send="0">Save</button><button class="btn" data-act="paid-cinv" data-id="' + esc(x.id) + '">Mark paid</button>' :
+      locked ? (x.status === "paid" ? '<button class="btn btn-ghost" data-act="unpaid-cinv" data-id="' + esc(x.id) + '">Mark unpaid</button>' : "") + '<a class="btn btn-line" target="_blank" rel="noopener" href="' + esc(x.id ? invoiceUrl(x) : "#") + '">View as client</a><button class="btn" data-close>Close</button>' :
+      '<button class="btn btn-line" type="submit" form="cif" data-send="0">Save draft</button><button class="btn" type="submit" form="cif" data-send="1">Save and send</button>'));
+  function draw() {
+    $("#ciitems").innerHTML = '<div class="qh"><span>Description</span><span>Qty</span><span>Unit</span><span>Rate</span><span>Amount</span><span></span></div>' + items.map(function (it, i) {
+      return '<div class="qr"><input data-i="' + i + '" data-k="desc" value="' + esc(it.desc) + '" placeholder="e.g. Director of Photography" aria-label="Description"><input data-i="' + i + '" data-k="qty" type="number" min="0" step="0.5" value="' + esc(it.qty) + '" aria-label="Quantity"><select data-i="' + i + '" data-k="unit" aria-label="Unit">' + UNITS.map(function (u) { return "<option" + (it.unit === u ? " selected" : "") + ">" + u + "</option>"; }).join("") + '</select><input data-i="' + i + '" data-k="rate" type="number" min="0" step="1" value="' + esc(it.rate) + '" placeholder="' + SYM[cur()] + '" aria-label="Rate"><span class="qa"></span><button type="button" class="btn btn-ghost btn-sm" data-qdel="' + i + '" aria-label="Remove">✕</button></div>';
+    }).join("");
+    tot();
+  }
+  function tot() {
+    var sub = items.reduce(function (n, it) { return n + (+it.qty || 0) * (+it.rate || 0); }, 0), v = +$("#cif [name=vat]").value, va = Math.round(sub * v) / 100;
+    $("#citot").innerHTML = "<div><span>Subtotal</span><b>" + esc(money(sub, cur())) + "</b></div>" + (v ? "<div><span>VAT " + v + "%</span><b>" + esc(money(va, cur())) + "</b></div>" : "") + '<div class="qt"><span>Total</span><b>' + esc(money(sub + va, cur())) + "</b></div>";
+    document.querySelectorAll("#ciitems .qr").forEach(function (row, i) { var it = items[i]; if (it) row.querySelector(".qa").textContent = money((+it.qty || 0) * (+it.rate || 0), cur()); });
+  }
+  draw();
+  $("#ciitems").addEventListener("input", function (e) { var t = e.target; if (t.dataset.i == null) return; items[+t.dataset.i][t.dataset.k] = t.value; tot(); });
+  $("#ciitems").addEventListener("change", function (e) { var t = e.target; if (t.dataset.k === "unit") items[+t.dataset.i].unit = t.value; });
+  $("#ciitems").addEventListener("click", function (e) { var b = e.target.closest("[data-qdel]"); if (!b) return; items.splice(+b.dataset.qdel, 1); if (!items.length) items.push({ desc: "", qty: 1, unit: "day", rate: "" }); draw(); });
+  if ($("#ciadd")) $("#ciadd").addEventListener("click", function () { items.push({ desc: "", qty: 1, unit: "day", rate: "" }); draw(); });
+  $("#cif [name=vat]").addEventListener("change", tot);
+  var sendFlag = "0"; document.querySelectorAll('[form="cif"]').forEach(function (b) { b.addEventListener("click", function () { sendFlag = b.getAttribute("data-send"); }); });
+  $("#cif").addEventListener("submit", async function (e) {
+    e.preventDefault(); var el = e.target.elements, err = e.target.querySelector(".err");
+    var clean = items.filter(function (it) { return String(it.desc).trim() || +it.rate; }).map(function (it) { return { desc: String(it.desc).trim(), qty: +it.qty || 0, unit: it.unit, rate: +it.rate || 0 }; });
+    if (!el.title.value.trim()) { err.textContent = "Give the invoice a title."; return; }
+    if (!clean.length) { err.textContent = "Add at least one line."; return; }
+    var send = sendFlag === "1";
+    var data = { client_id: el.client.value, title: el.title.value.trim(), items: clean, vat_rate: +el.vat.value, due_date: el.due.value || null, job_id: el.job.value || null, terms: el.terms.value.trim() || null };
+    if (!x.id && preset.quote_id) data.quote_id = preset.quote_id;
+    if (send && (!x.status || x.status === "draft")) { data.status = "sent"; data.sent_at = new Date().toISOString(); data.issue_date = todayStr(); }
+    await run(async function () {
+      var row = x.id ? q(await sb.from("client_invoices").update(data).eq("id", x.id).select().single()) : q(await sb.from("client_invoices").insert(Object.assign({ company_id: S.cid }, data)).select().single());
+      if (data.job_id && !(byId(S.jobs, data.job_id) || {}).client_id) await sb.from("jobs").update({ client_id: data.client_id }).eq("id", data.job_id);
+      await refresh();
+      if (send) shareInvoice(byId(S.cinv, row.id) || row); else { closeDrawer(); toast(x.id ? "Saved" : "Draft saved"); }
+    }, e.target.querySelector("button") || document.querySelector('[form="cif"]')).catch(function () { });
+  });
+}
+function invoiceEmail(x, chase) {
+  var c = byId(S.clients, x.client_id) || {}, nm = first(c.contact_name || c.name || "") || "there", link = invoiceUrl(x);
+  var body = chase
+    ? "Hi " + nm + ",\n\nA quick reminder that invoice #" + x.number + " for " + x.title + " (" + money(x.total, cur()) + ") was due on " + dates(x.due_date) + ". You can see it and our payment details here:\n" + link + "\n\nIf it's already on its way, thank you and please ignore this.\n\nThanks,\n" + ((S.member && S.member.name) || "") + "\n" + S.company.name
+    : "Hi " + nm + ",\n\nThanks for working with us on " + x.title + ". Here's invoice #" + x.number + " for " + money(x.total, cur()) + (+x.vat ? " inc. VAT" : "") + (x.due_date ? ", due " + dates(x.due_date) : "") + ":\n" + link + "\n\nOur payment details are on that page. Any questions, just reply.\n\nThanks,\n" + ((S.member && S.member.name) || "") + "\n" + S.company.name;
+  return { c: c, body: body, link: link, mt: mailtoClient(c, (chase ? "Reminder: invoice #" : "Invoice #") + x.number + ", " + x.title, body) };
+}
+function shareInvoice(x, chase) {
+  var m = invoiceEmail(x, chase);
+  openDrawer((chase ? "Chase invoice #" : "Send invoice #") + x.number, '<p style="margin-top:0">' + (chase ? esc(m.c.name || "Your client") + " hasn't paid yet. A friendly reminder:" : "Your invoice is ready. Send <b>" + esc(m.c.name || "your client") + "</b> this link. It also shows in their client portal, and you'll see here when they open it.") + '</p><div class="note" style="word-break:break-all">' + esc(m.link) + '</div><div class="toolbar" style="margin:12px 0">' + (m.mt ? '<a class="btn" href="' + esc(m.mt) + '">Email it to ' + esc(m.c.email) + "</a>" : "") + '<button class="btn btn-line" data-act="copy" data-text="' + esc(m.link) + '">Copy link</button></div><p class="small muted">When the money lands, open the invoice and press <b>Mark paid</b>.</p>', '<button class="btn" data-close>Done</button>');
+}
+async function setCinvStatus(id, st, b) {
+  await run(async function () { q(await sb.from("client_invoices").update({ status: st }).eq("id", id)); closeDrawer(); await refresh(); toast(st === "paid" ? "Marked paid. Nice one." : st === "void" ? "Invoice cancelled" : "Marked unpaid"); }, b);
+}
+
+function clientHistory(c) {
+  var js = S.jobs.filter(function (j) { return j.client_id === c.id; }), inv = (S.cinv || []).filter(function (i) { return i.client_id === c.id && i.status !== "void"; });
+  var paid = inv.filter(function (i) { return i.status === "paid"; }).reduce(function (n, i) { return n + +i.total; }, 0), owed = inv.filter(function (i) { return i.status === "sent" || i.status === "viewed"; }).reduce(function (n, i) { return n + +i.total; }, 0);
+  var enq = S.enquiries.filter(function (e) { return e.client_id === c.id; }).length;
+  return '<div class="stats" style="margin:14px 0 4px"><div class="stat"><b>' + js.length + '</b><span>Jobs</span></div><div class="stat hl"><b>' + esc(shortMoney(paid)) + '</b><span>Paid you</span></div><div class="stat"><b>' + esc(shortMoney(owed)) + '</b><span>Owes you</span></div><div class="stat"><b>' + enq + "</b><span>Enquiries</span></div></div>" +
+    '<div style="font-weight:700;margin:14px 0 6px">Jobs</div>' + (js.length ? '<ul class="rows">' + js.map(function (j) { var st = jobStage(j); return '<li style="cursor:pointer" data-go="job/' + esc(j.id) + '"><div class="grow">' + esc(j.title) + '<div class="small muted">' + esc(dates(j.start_date, j.end_date)) + "</div></div>" + pill(st === "paid" ? "confirmed" : st === "invoiced" ? "maybe" : st === "cancelled" ? "cancelled" : "asked", st === "cancelled" ? "Cancelled" : STAGE_LABEL[st]) + "</li>"; }).join("") + "</ul>" : '<p class="small muted">None linked yet.</p>') +
+    '<div style="font-weight:700;margin:14px 0 6px">Invoices</div>' + (inv.length ? '<ul class="rows">' + inv.map(function (i) { return '<li style="cursor:pointer" data-act="edit-cinv" data-id="' + esc(i.id) + '"><div class="grow">#' + i.number + " " + esc(i.title) + '</div><span class="small">' + esc(money(i.total, cur())) + "</span>" + pill(CI_PILL[i.status], CI_ST[i.status]) + "</li>"; }).join("") + "</ul>" : '<p class="small muted">None yet.</p>');
+}

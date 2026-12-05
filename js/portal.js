@@ -1,6 +1,7 @@
-// Client portal: /portal.html?c=<client portal token> (all quotes) or ?q=<quote token> (one quote)
+// Client portal: /portal.html?c=<client portal token> (quotes and invoices), ?q=<quote token> (one quote) or ?i=<invoice token> (one invoice)
 import { sb, esc, money, friendly } from "/js/sb.js";
-var box = document.getElementById("r"), P = new URLSearchParams(location.search), ctok = P.get("c") || "", qtok = P.get("q") || "";
+var box = document.getElementById("r"), P = new URLSearchParams(location.search), ctok = P.get("c") || "", qtok = P.get("q") || "", itok = P.get("i") || "";
+var IST = { sent: "To pay", viewed: "To pay", paid: "Paid" }, IPILL = { sent: "maybe", viewed: "maybe", paid: "confirmed" };
 var ST = { sent: "Waiting for you", viewed: "Waiting for you", accepted: "Accepted", declined: "Declined", withdrawn: "Withdrawn" };
 var PILL = { sent: "maybe", viewed: "maybe", accepted: "confirmed", declined: "declined", withdrawn: "cancelled" };
 var uuid = /^[0-9a-f-]{36}$/i;
@@ -16,7 +17,26 @@ async function portal() {
   box.innerHTML = top(o) + '<h1 class="ph1">Hi' + (o.contact_name ? " " + esc(o.contact_name.split(/\s+/)[0]) : "") + ',</h1><p class="muted" style="margin-top:0">Here\'s everything ' + esc(o.company_name) + " has sent " + esc(o.client_name) + ".</p>" +
     '<section class="card"><div class="card-h"><h2>Quotes</h2></div><div class="card-b">' + (o.quotes.length ? '<ul class="rows">' + o.quotes.map(function (x) {
       return '<li><div class="grow"><a class="t link" style="text-decoration:none" href="/portal.html?q=' + esc(x.token) + '">#' + x.number + " " + esc(x.title) + '</a><div class="small muted">Sent ' + esc(d(x.sent_at)) + (x.valid_until && (x.status === "sent" || x.status === "viewed") ? " · valid until " + esc(d(x.valid_until)) : "") + "</div></div><b>" + esc(money(x.total, o.currency)) + '</b><span class="pill s-' + PILL[x.status] + '">' + ST[x.status] + '</span><a class="btn btn-sm" href="/portal.html?q=' + esc(x.token) + '">Open</a></li>';
-    }).join("") + "</ul>" : '<p class="muted">Nothing here yet.</p>') + "</div></section>" + foot();
+    }).join("") + "</ul>" : '<p class="muted">Nothing here yet.</p>') + "</div></section>" +
+    ((o.invoices || []).length ? '<section class="card"><div class="card-h"><h2>Invoices</h2></div><div class="card-b"><ul class="rows">' + o.invoices.map(function (x) {
+      return '<li><div class="grow"><a class="t link" style="text-decoration:none" href="/portal.html?i=' + esc(x.token) + '">#' + x.number + " " + esc(x.title) + '</a><div class="small muted">' + esc(d(x.issue_date)) + (x.due_date && x.status !== "paid" ? " · due " + esc(d(x.due_date)) : "") + "</div></div><b>" + esc(money(x.total, o.currency)) + '</b><span class="pill s-' + (x.overdue ? "declined" : IPILL[x.status]) + '">' + (x.overdue ? "Overdue" : IST[x.status]) + '</span><a class="btn btn-sm" href="/portal.html?i=' + esc(x.token) + '">Open</a></li>';
+    }).join("") + "</ul></div></section>" : "") + foot();
+}
+async function invoice() {
+  var r = await sb.rpc("get_client_invoice_public", { p_token: itok }); if (r.error) throw r.error; var x = r.data; if (!x) return gone();
+  document.title = "Invoice #" + x.number + " · " + x.company_name;
+  var cur = x.currency;
+  box.innerHTML = top(x) + '<p class="small noprint" style="margin:0 0 10px"><a class="link" href="/portal.html?c=' + esc(x.portal_token) + '">← Everything from ' + esc(x.company_name) + "</a></p>" +
+    '<article class="card qdoc"><div class="card-b" style="padding:26px"><div class="qd-h"><div><div class="small muted">Invoice #' + x.number + " to " + esc(x.client_name) + '</div><h1 class="ph1" style="margin:4px 0 0">' + esc(x.title) + '</h1></div><span class="pill s-' + (x.overdue ? "declined" : IPILL[x.status]) + '">' + (x.overdue ? "Overdue" : IST[x.status]) + "</span></div>" +
+    '<p class="small muted">From ' + esc(x.company_name) + " · issued " + esc(d(x.issue_date)) + (x.due_date ? " · due " + esc(d(x.due_date)) : "") + "</p>" +
+    '<table class="tbl qtbl"><thead><tr><th>Description</th><th>Qty</th><th class="r">Rate</th><th class="r">Amount</th></tr></thead><tbody>' + (x.items || []).map(function (i) {
+      return "<tr><td>" + esc(i.desc) + "</td><td>" + esc(+i.qty) + " " + esc(i.unit === "fixed" ? "" : i.unit + (+i.qty === 1 ? "" : "s")) + '</td><td class="r">' + esc(money(i.rate, cur)) + '</td><td class="r">' + esc(money((+i.qty || 0) * (+i.rate || 0), cur)) + "</td></tr>";
+    }).join("") + '</tbody></table><div class="qtot"><div><span>Subtotal</span><b>' + esc(money(x.subtotal, cur)) + "</b></div>" + (+x.vat ? "<div><span>VAT " + (+x.vat_rate) + "%</span><b>" + esc(money(x.vat, cur)) + "</b></div>" : "") + '<div class="qt"><span>Total to pay</span><b>' + esc(money(x.total, cur)) + "</b></div></div>" +
+    (x.status === "paid" ? '<div class="note" style="margin-top:18px">✓ Paid ' + esc(d(x.paid_at)) + ". Thank you.</div>" :
+      x.payment_details ? '<div class="note" style="margin-top:18px;white-space:pre-wrap"><b>How to pay</b><br>' + esc(x.payment_details) + "<br><span class=\"small muted\">Please use invoice #" + x.number + " as the reference.</span></div>" : '<div class="note" style="margin-top:18px">Please <a class="link" href="mailto:' + esc(x.company_email || "") + '">contact ' + esc(x.company_name) + "</a> for payment details.</div>") +
+    (x.terms ? '<div style="margin-top:18px"><div class="small" style="font-weight:700">Notes</div><p class="small" style="white-space:pre-wrap;margin-top:4px">' + esc(x.terms) + "</p></div>" : "") +
+    "</div></article>" +
+    '<p class="noprint" style="margin-top:12px"><button class="btn btn-sm btn-line" onclick="window.print()">Print or save as PDF</button></p>' + foot();
 }
 async function quote() {
   var r = await sb.rpc("get_quote_public", { p_token: qtok }); if (r.error) throw r.error; var x = r.data; if (!x) return gone();
@@ -50,4 +70,4 @@ async function quote() {
   f.addEventListener("submit", function (e) { e.preventDefault(); send(true, f.querySelector('[data-a="1"]')); });
   f.querySelector('[data-a="0"]').addEventListener("click", function (e) { send(false, e.target); });
 }
-(qtok && uuid.test(qtok) ? quote() : ctok && uuid.test(ctok) ? portal() : Promise.resolve(gone())).catch(function (e) { console.warn(e); gone("Something went wrong"); });
+(itok && uuid.test(itok) ? invoice() : qtok && uuid.test(qtok) ? quote() : ctok && uuid.test(ctok) ? portal() : Promise.resolve(gone())).catch(function (e) { console.warn(e); gone("Something went wrong"); });
