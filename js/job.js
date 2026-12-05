@@ -1,5 +1,5 @@
 // Public crew call page (/job.html?p=<post token>) and company jobs board (/jobs.html?c=<company key>).
-import { sb, esc, money, dates, friendly } from "/js/sb.js";
+import { sb, esc, money, dates, friendly, countryFromToken, w, locale } from "/js/sb.js";
 import { cvToText } from "/js/cvread.js";
 var EMBEDJ = new URLSearchParams(location.search).get("embed") === "1";
 if (EMBEDJ) { document.body.classList.add("embed"); if (window.ResizeObserver) new ResizeObserver(function () { window.parent.postMessage({ holdsy: "height", h: Math.ceil(document.body.getBoundingClientRect().height) + 12 }, "*"); }).observe(document.body); }
@@ -22,7 +22,7 @@ function jsonLd(p) {
   } catch (e) { /* optional */ }
 }
 async function post() {
-  var r = await sb.rpc("get_post_public", { p_token: ptok }); if (r.error) throw r.error; var p = r.data; if (!p) return gone();
+  var cc = countryFromToken(ptok); var r = await sb.rpc("get_post_public", { p_token: ptok }); await cc; if (r.error) throw r.error; var p = r.data; if (!p) return gone();
   document.title = p.title + (p.location && !p.remote ? " · " + p.location : "") + " · " + p.company_name;
   var md = document.querySelector('meta[name="description"]'); if (md) md.content = (p.title + " needed by " + p.company_name + ". " + meta(p).join(" · ")).slice(0, 160);
   if (p.open) jsonLd(p);
@@ -73,7 +73,7 @@ async function post() {
   });
 }
 async function board() {
-  var r = await sb.rpc("list_posts_public", { p_key: ckey }); if (r.error) throw r.error; var o = r.data; if (!o) return gone("This page isn't available");
+  var cc = countryFromToken(ckey); var r = await sb.rpc("list_posts_public", { p_key: ckey }); await cc; if (r.error) throw r.error; var o = r.data; if (!o) return gone("This page isn't available");
   document.title = "Work with " + o.company_name;
   box.innerHTML = top(o) + '<h1 class="ph1">Work with ' + esc(o.company_name) + '</h1><p class="muted" style="margin-top:0">Open freelance roles. Tap one to apply.</p>' +
     (o.posts.length ? '<div class="jobs">' + o.posts.map(function (p) { var rt = rate(p); return '<a class="job" style="text-decoration:none;color:inherit" ' + (EMBEDJ ? 'target="_blank" rel="noopener" ' : "") + 'href="/job.html?p=' + esc(p.token) + '"><h3>' + esc(p.title) + '</h3><div class="small muted">' + esc(meta(p).join(" · ")) + "</div>" + (rt ? '<div class="small" style="font-weight:700">' + esc(rt) + "</div>" : "") + (p.closes_on ? '<div class="small muted">Closes ' + esc(dates(p.closes_on)) + "</div>" : "") + '<span class="btn btn-sm" style="align-self:flex-start;margin-top:6px">View and apply</span></a>'; }).join("") + "</div>"

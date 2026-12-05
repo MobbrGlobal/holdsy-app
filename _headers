@@ -90,3 +90,9 @@
 
 /offline.html
   Cache-Control: no-cache
+
+/us.html
+  X-Frame-Options: DENY
+
+/us
+  X-Frame-Options: DENY

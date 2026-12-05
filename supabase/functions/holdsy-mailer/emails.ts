@@ -107,7 +107,7 @@ export function render(o: Outbox, appUrl: string): Rendered {
   const availHtml = availLink ? `<p style="margin:18px 0 0;padding-top:14px;border-top:1px solid #EFEFEA;font-size:13px;color:#6B6B65">Away or booked elsewhere soon? <a href="${esc(availLink)}" style="color:#101010;font-weight:600">Mark the days you can't work</a> and ${esc(company)} won't ask you about those dates.</p>` : "";
   const availText = availLink ? `\n\nAway or booked elsewhere soon? Mark the days you can't work:\n${availLink}` : "";
   const formLink = d.avail_token ? `${appUrl}/startform.html?t=${encodeURIComponent(d.avail_token)}` : "";
-  const formHtml = formLink && d.form_done === false ? `<p style="margin:16px 0 0;padding:12px 14px;background:#F6F6F3;border-radius:10px;font-size:14px">${esc(company)} needs your start form (contact, bank and insurance details). <a href="${esc(formLink)}" style="color:#101010;font-weight:700">Fill it in now</a>, it takes about 5 minutes.</p>` : "";
+  const formHtml = formLink && d.form_done === false ? `<p style="margin:16px 0 0;padding:12px 14px;background:#F6F6F3;border-radius:10px;font-size:14px">${esc(company)} needs your start form (${d.country === "US" ? "contact details, insurance and your W-9" : "contact, bank and insurance details"}). <a href="${esc(formLink)}" style="color:#101010;font-weight:700">Fill it in now</a>, it takes about 5 minutes.</p>` : "";
   const formText = formLink && d.form_done === false ? `\n\n${company} needs your start form. Fill it in here (about 5 minutes):\n${formLink}` : "";
   const base = { replyTo: d.reply_to || undefined, fromName };
   const crewWhy = `You got this because ${company} has you on their crew list in Holdsy.${d.reply_to ? " Reply to this email to reach them directly." : ""}`;
@@ -192,11 +192,11 @@ ${button(jobLink, "Approve or pass")}`,
     }
     case "start_form": {
       const subject = `${company}: your start form`;
-      return { ...mk(subject, `Contact, bank and insurance details in one go. About 5 minutes, no account needed.`, crewWhy,
+      return { ...mk(subject, d.country === "US" ? `Contact details, insurance and your W-9 in one go. About 5 minutes, no account needed.` : `Contact, bank and insurance details in one go. About 5 minutes, no account needed.`, crewWhy,
         `<p style="margin:0">Hi ${esc(first(d.crew_name))},</p>
-<p>${esc(company)} needs a few details before you work together: contact and emergency details, how you'd like to be paid, and your insurance and right to work.</p>
+<p>${esc(company)} needs a few details before you work together: contact and emergency details, ${d.country === "US" ? "how you work, your insurance and your W-9" : "how you'd like to be paid, and your insurance and right to work"}.</p>
 <p>It takes about 5 minutes and you don't need an account. Only ${esc(company)} can see it.</p>${button(formLink, "Fill in my start form")}`,
-        `Hi ${first(d.crew_name)},\n\n${company} needs a few details before you work together: contact and emergency details, how you'd like to be paid, and your insurance and right to work. It takes about 5 minutes, no account needed:\n${formLink}`), ...base };
+        `Hi ${first(d.crew_name)},\n\n${company} needs a few details before you work together: contact and emergency details, ${d.country === "US" ? "how you work, your insurance and your W-9" : "how you'd like to be paid, and your insurance and right to work"}. It takes about 5 minutes, no account needed:\n${formLink}`), ...base };
     }
     case "expiry_crew": {
       const what = d.what === "rtw" ? "right to work document" : "insurance";

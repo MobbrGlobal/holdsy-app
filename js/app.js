@@ -1,6 +1,6 @@
 // Holdsy app: sign in, your company, crew list, jobs, and the booking engine that asks crew for you.
 // All data access goes through Supabase with row-level security; the engine runs on the server every minute.
-import { sb, esc, money, dates, first, initials, ago, friendly } from "/js/sb.js";
+import { sb, esc, money, dates, first, initials, ago, friendly, setCountry, isUS, locale, w } from "/js/sb.js";
 import { ARTICLES, HELP_CATS, searchHelp, helpMd } from "/js/help.js";
 import { cvToText, parseCv, cvNote } from "/js/cvread.js";
 import { industry } from "/js/industry.js";
@@ -90,7 +90,7 @@ async function loadAll() {
     sb.from("client_invoices").select("*").eq("company_id", S.cid).order("created_at", { ascending: false }),
     sb.from("shots").select("*").eq("company_id", S.cid).order("pos").order("created_at")
   ]);
-  S.company = q(res[0]); S.crew = q(res[1]); S.jobs = q(res[2]); S.roles = q(res[3]); S.asks = q(res[4]); S.activity = q(res[5]); S.members = q(res[6]);
+  S.company = q(res[0]); setCountry(S.company && S.company.country); S.crew = q(res[1]); S.jobs = q(res[2]); S.roles = q(res[3]); S.asks = q(res[4]); S.activity = q(res[5]); S.members = q(res[6]);
   S.clients = res[7].error ? [] : res[7].data; S.enquiries = res[8].error ? [] : res[8].data; S.quotes = res[9].error ? [] : res[9].data; S.posts = res[10].error ? [] : res[10].data; S.apps = res[11].error ? [] : res[11].data; S.off = res[12] && !res[12].error ? res[12].data || [] : [];
   var opt = function (i) { return res[i] && !res[i].error ? res[i].data || [] : []; };
   S.files = opt(13); S.forms = opt(14);
@@ -179,7 +179,7 @@ function paperIssues() {
   (S.memos || []).filter(function (m) { return m.status === "declined"; }).forEach(function (m) { var c = byId(S.crew, m.crew_id) || {}; out.push({ t: (c.name || "Someone") + " has a question about " + m.title, s: m.decline_note || "They didn't sign it", b: "Open", btn: 'data-act="memo-open" data-id="' + esc(m.id) + '"' }); });
   S.asks.filter(function (a) { var j = byId(S.jobs, a.job_id); return a.status === "confirmed" && j && j.status !== "done" && j.status !== "cancelled" && (!j.start_date || (j.end_date || j.start_date) >= today); }).forEach(function (a) {
     if (seen[a.crew_id]) return; var f = formOf(a.crew_id); if (!f) return; var j = byId(S.jobs, a.job_id), c = byId(S.crew, a.crew_id) || {};
-    var bad = [["insurance", f.insurance_expiry], ["right to work", f.rtw_expiry]].filter(function (x) { return x[1] && x[1] < (j.end_date || j.start_date || today); });
+    var bad = [["insurance", f.insurance_expiry]].concat(isUS() ? [] : [["right to work", f.rtw_expiry]]).filter(function (x) { return x[1] && x[1] < (j.end_date || j.start_date || today); });
     if (bad.length) { seen[a.crew_id] = 1; out.push({ t: c.name + "'s " + bad.map(function (x) { return x[0]; }).join(" and ") + (bad[0][1] < today ? " has expired" : " runs out before the job"), s: j.title + " · " + dates(j.start_date, j.end_date), b: "Ask to update", btn: 'data-act="sf-send" data-id="' + esc(c.id) + '"' }); }
   });
   return out;
@@ -233,21 +233,30 @@ function resetView() {
 }
 
 /* ---------- onboarding ---------- */
+// Came from the US page (it sets holdsy-country), or a US time zone: start the country on United States.
+function signupUS() {
+  try { if (localStorage.getItem("holdsy-country") === "US") return true; } catch (e) { /* storage off */ }
+  try { return /^America\/(New_York|Chicago|Denver|Los_Angeles|Phoenix|Anchorage|Detroit|Boise|Indiana|Kentucky|North_Dakota|Menominee|Juneau|Sitka|Nome|Yakutat|Metlakatla|Adak)/.test(Intl.DateTimeFormat().resolvedOptions().timeZone) || /^Pacific\/Honolulu$/.test(Intl.DateTimeFormat().resolvedOptions().timeZone); } catch (e) { return false; }
+}
 function onboardView() {
   if (S.inviteMsg) { setTimeout(function () { toast(S.inviteMsg, S.inviteBad); S.inviteMsg = ""; S.inviteBad = false; }, 50); }
   var nm = (S.user.user_metadata && S.user.user_metadata.name) || "";
   app.innerHTML = '<div class="auth"><div class="box"><div class="brand"><i></i>holdsy</div><h2 class="d up" style="font-size:22px;margin-bottom:6px">Set up your company</h2><p class="muted" style="margin-top:0">This is the name crew see when Holdsy asks them if they\'re free.</p>' +
     '<form id="of"><label>Company name<input name="name" required maxlength="120" placeholder="e.g. Northern Lights Productions"></label><label>Your name<input name="me" required value="' + esc(nm) + '"></label>' +
-    '<label>Currency<select name="cur"><option value="GBP">£ GBP</option><option value="EUR">€ EUR</option><option value="USD">$ USD</option></select></label>' +
-    '<div style="font-weight:700;font-size:13px;margin:4px 0 6px">Which plan do you want to try?</div><div class="plans-pick">' + ["solo", "production"].map(function (k) { return '<label class="plan-opt"><input type="radio" name="plan" value="' + k + '"' + (wantedPlan() === k ? " checked" : "") + '><span><b>' + esc(PLANS[k].name) + (k === "production" ? ' <em>Most teams</em>' : "") + '</b><span class="small muted">' + esc(PLANS[k].blurb) + ' ' + (k === "solo" ? "Just you." : "Up to 5 people.") + '</span></span><span class="pp" data-plan="' + k + '">' + priceOf(k, "GBP") + '/mo</span></label>'; }).join("") + "</div>" +
+    '<div class="f"><label>Country<select name="country"><option value="GB">United Kingdom</option><option value="US"' + (signupUS() ? " selected" : "") + '>United States</option><option value="GB">Somewhere else</option></select></label>' +
+    '<label>Currency<select name="cur"><option value="GBP">£ GBP</option><option value="EUR">€ EUR</option><option value="USD"' + (signupUS() ? " selected" : "") + '>$ USD</option></select></label></div>' +
+    '<div style="font-weight:700;font-size:13px;margin:4px 0 6px">Which plan do you want to try?</div><div class="plans-pick">' + ["solo", "production"].map(function (k) { return '<label class="plan-opt"><input type="radio" name="plan" value="' + k + '"' + (wantedPlan() === k ? " checked" : "") + '><span><b>' + esc(PLANS[k].name) + (k === "production" ? ' <em>Most teams</em>' : "") + '</b><span class="small muted">' + esc(PLANS[k].blurb) + ' ' + (k === "solo" ? "Just you." : "Up to 5 people.") + '</span></span><span class="pp" data-plan="' + k + '">' + priceOf(k, signupUS() ? "USD" : "GBP") + '/mo</span></label>'; }).join("") + "</div>" +
     '<p class="small muted" style="margin:6px 0 0">14 days free. Next you add a card: nothing is taken today, and you can cancel any time before your trial ends. Bigger team? <a class="link" href="mailto:hello@holdsy.app?subject=Holdsy%20Studio">Talk to us about Studio</a>.</p><p class="err"></p><button class="btn" style="width:100%">Continue</button></form>' +
     '<p class="small muted" style="text-align:center;margin-top:14px">Been invited to a team? Use the link in your invite email.<br><button class="link" data-act="signout">Sign out</button></p></div></div>';
   $("#of [name=cur]").addEventListener("change", function (e) { document.querySelectorAll("#of .pp").forEach(function (x) { x.textContent = priceOf(x.dataset.plan, e.target.value) + "/mo"; }); });
+  $("#of [name=country]").addEventListener("change", function (e) { var cs = $("#of [name=cur]"); var v = e.target.value === "US" ? "USD" : "GBP"; if (cs.value !== v) { cs.value = v; cs.dispatchEvent(new Event("change")); } });
   $("#of").addEventListener("submit", async function (e) {
     e.preventDefault(); var el = e.target.elements, b = e.target.querySelector(".btn"); b.disabled = true;
     try {
       var tz = "Europe/London"; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || tz; } catch (x) { /* default */ }
-      var cid = q(await sb.rpc("create_company", { p_name: el.name.value.trim(), p_my_name: el.me.value.trim(), p_currency: el.cur.value, p_timezone: tz, p_plan: (e.target.querySelector("[name=plan]:checked") || {}).value || "production" }));
+      var args = { p_name: el.name.value.trim(), p_my_name: el.me.value.trim(), p_currency: el.cur.value, p_timezone: tz, p_plan: (e.target.querySelector("[name=plan]:checked") || {}).value || "production" };
+      if (el.country.value === "US") args.p_country = "US"; // UK sign-ups send exactly what they always have
+      var cid = q(await sb.rpc("create_company", args));
       try { localStorage.removeItem("holdsy-plan"); } catch (x) { /* storage off */ }
       try { localStorage.setItem("holdsy-company", cid); } catch (x) { /* storage off */ }
       S.cid = cid;
@@ -725,7 +734,7 @@ function cvToast(done) {
 }
 function crewForm(c, then) {
   c = c || {};
-  openDrawer(c.id ? c.name : "Add crew", (c.id ? paperBlock(c) + availBlock(c) + '<div style="font-weight:800;margin:4px 0 8px">Details</div>' : '<label class="drop drop-sm" id="cdrop"><input type="file" id="cfile" accept=".xlsx,.xlsm,.xls,.ods,.numbers,.csv,.tsv,.txt,.vcf,text/csv,text/vcard"><b>Got a list? Drop your spreadsheet here</b><span class="small muted">Excel, Google Sheets, CSV or phone contacts. Holdsy adds everyone for you.</span></label><div class="or"><span>or add one person</span></div><label class="drop drop-sm" id="cvdrop"><input type="file" id="cvfile" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"><b>Got their CV? Drop it here</b><span class="small muted" id="cvmsg">PDF or Word. Holdsy fills in their details and keeps the CV on file.</span></label>') + '<form id="cf" novalidate><div class="f"><label class="full">Name<input name="name" required maxlength="120" value="' + esc(c.name) + '"></label><label>Email<input name="email" type="email" required value="' + esc(c.email) + '"></label><label>Mobile<input name="phone" type="tel" value="' + esc(c.phone) + '"></label><label>Role<input name="role" list="rolelist" value="' + esc(c.role) + '"></label><label>Town<input name="town" value="' + esc(c.town) + '"></label><label>Day rate<input name="rate" type="number" min="0" value="' + esc(c.day_rate) + '"></label><label class="full">Notes<textarea name="notes" placeholder="Kit, credits, anything to remember">' + esc(c.notes) + "</textarea></label></div>" + roleList() + '<p class="small muted">Holdsy emails crew to ask if they\'re free, so an email address is needed.</p><p class="err"></p></form>',
+  openDrawer(c.id ? c.name : "Add crew", (c.id ? paperBlock(c) + availBlock(c) + '<div style="font-weight:800;margin:4px 0 8px">Details</div>' : '<label class="drop drop-sm" id="cdrop"><input type="file" id="cfile" accept=".xlsx,.xlsm,.xls,.ods,.numbers,.csv,.tsv,.txt,.vcf,text/csv,text/vcard"><b>Got a list? Drop your spreadsheet here</b><span class="small muted">Excel, Google Sheets, CSV or phone contacts. Holdsy adds everyone for you.</span></label><div class="or"><span>or add one person</span></div><label class="drop drop-sm" id="cvdrop"><input type="file" id="cvfile" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"><b>Got their CV? Drop it here</b><span class="small muted" id="cvmsg">PDF or Word. Holdsy fills in their details and keeps the CV on file.</span></label>') + '<form id="cf" novalidate><div class="f"><label class="full">Name<input name="name" required maxlength="120" value="' + esc(c.name) + '"></label><label>Email<input name="email" type="email" required value="' + esc(c.email) + '"></label><label>' + w("Mobile", "Cell") + '<input name="phone" type="tel" value="' + esc(c.phone) + '"></label><label>Role<input name="role" list="rolelist" value="' + esc(c.role) + '"></label><label>Town<input name="town" value="' + esc(c.town) + '"></label><label>Day rate<input name="rate" type="number" min="0" value="' + esc(c.day_rate) + '"></label><label class="full">Notes<textarea name="notes" placeholder="Kit, credits, anything to remember">' + esc(c.notes) + "</textarea></label></div>" + roleList() + '<p class="small muted">Holdsy emails crew to ask if they\'re free, so an email address is needed.</p><p class="err"></p></form>',
     (c.id ? '<button class="btn btn-ghost danger" data-act="del-crew" data-id="' + esc(c.id) + '">Delete</button>' : "") + '<button class="btn btn-line" data-close>Cancel</button><button class="btn" type="submit" form="cf">Save</button>');
   var upi = $("#dbody [data-up]");
   if (upi) upi.addEventListener("change", async function () {
@@ -735,6 +744,11 @@ function crewForm(c, then) {
       await uploadFile(f, c.id, kind); await refresh(); crewForm(byId(S.crew, c.id));
       if (kind === "cv" && /\.(pdf|docx)$/i.test(f.name)) { toast("Uploaded. Reading the CV…"); cvToast(await fillFromCv(f)); } else toast("Uploaded");
     }).catch(function () { });
+  });
+  var upm = $("#dbody [data-upmemo]");
+  if (upm) upm.addEventListener("change", async function () {
+    var f = upm.files[0]; if (!f) return;
+    await run(async function () { await uploadFile(f, c.id, "deal_memo"); await refresh(); crewForm(byId(S.crew, c.id)); toast("Deal memo uploaded"); }).catch(function () { });
   });
   var pendingCv = null, cvd = $("#cvdrop");
   if (cvd) {
@@ -1221,7 +1235,7 @@ function quoteForm(x, preset) {
   var locked = x.status === "accepted" || x.status === "declined";
   var items = (x.items && x.items.length ? x.items : (preset.items || [{ desc: "", qty: 1, unit: "day", rate: "" }])).map(function (i) { return { desc: i.desc || "", qty: i.qty == null ? 1 : i.qty, unit: i.unit || "day", rate: i.rate == null ? "" : i.rate }; });
   var clientId = x.client_id || preset.client_id || (S.clients[0] || {}).id || "";
-  var vat = x.vat_rate != null ? +x.vat_rate : 20;
+  var vat = x.vat_rate != null ? +x.vat_rate : isUS() ? 0 : 20;
   var defValid = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
   if (!S.clients.length && !x.id) { clientForm(null, function (c) { quoteForm(null, Object.assign({}, preset, { client_id: c.id })); }); toast("Add the client first"); return; }
   var head = x.id ? '<p class="small muted" style="margin-top:-4px">' + pill(Q_PILL[x.status], Q_ST[x.status]) + " " + esc(x.status === "viewed" ? "Opened " + ago(x.viewed_at) : x.status === "sent" ? "Sent " + ago(x.sent_at) + ", not opened yet" : locked ? (x.status === "accepted" ? "Accepted " + ago(x.decided_at) + (x.signer_name ? " · signed by " + x.signer_name : "") : "Declined " + ago(x.decided_at)) : "") + "</p>" + (x.client_note ? '<div class="note">“' + esc(x.client_note) + '”</div>' : "") : "";
@@ -1229,7 +1243,7 @@ function quoteForm(x, preset) {
     '<label class="full">Intro <span class="muted" style="font-weight:400">(optional)</span><textarea name="intro" placeholder="A line or two about the job">' + esc(x.intro || preset.intro || "") + '</textarea></label></div>' +
     '<div style="font-weight:700;font-size:13px;margin:4px 0 6px">Lines</div><div id="qitems" class="qgrid"></div>' + (locked ? "" : '<button type="button" class="btn btn-sm btn-line" id="qadd">+ Add a line</button>') +
     '<div class="qtot" id="qtot"></div>' +
-    '<div class="f" style="margin-top:12px"><label>VAT<select name="vat">' + [[20, "20% VAT"], [0, "No VAT"], [5, "5% VAT"]].map(function (v) { return '<option value="' + v[0] + '"' + (vat === v[0] ? " selected" : "") + ">" + v[1] + "</option>"; }).join("") + '</select></label><label>Valid until<input name="valid" type="date" value="' + esc(x.valid_until || (x.id ? "" : defValid)) + '"></label>' +
+    '<div class="f" style="margin-top:12px">' + vatField(vat) + '<label>Valid until<input name="valid" type="date" value="' + esc(x.valid_until || (x.id ? "" : defValid)) + '"></label>' +
     '<label class="full">Linked job <span class="muted" style="font-weight:400">(optional)</span><select name="job"><option value="">None</option>' + S.jobs.filter(function (j) { return j.status !== "cancelled"; }).map(function (j) { return '<option value="' + esc(j.id) + '"' + (x.job_id === j.id ? " selected" : "") + ">" + esc(j.title) + "</option>"; }).join("") + '</select></label>' +
     '<label class="full">Terms <span class="muted" style="font-weight:400">(optional)</span><textarea name="terms" placeholder="e.g. 50% on booking, balance within 30 days of the shoot. Expenses charged at cost.">' + esc(x.terms || "") + "</textarea></label></div></fieldset><p class=\"err\"></p></form>",
     (x.id && !locked ? (x.status === "draft" ? '<button class="btn btn-ghost danger" data-act="del-quote" data-id="' + esc(x.id) + '">Delete</button>' : '<button class="btn btn-ghost danger" data-act="withdraw-quote" data-id="' + esc(x.id) + '">Withdraw</button>') : "") +
@@ -1244,7 +1258,7 @@ function quoteForm(x, preset) {
   }
   function tot() {
     var sub = items.reduce(function (n, it) { return n + (+it.qty || 0) * (+it.rate || 0); }, 0), v = +$("#qf [name=vat]").value, va = Math.round(sub * v) / 100;
-    $("#qtot").innerHTML = "<div><span>Subtotal</span><b>" + esc(money(sub, cur())) + "</b></div>" + (v ? "<div><span>VAT " + v + "%</span><b>" + esc(money(va, cur())) + "</b></div>" : "") + '<div class="qt"><span>Total</span><b>' + esc(money(sub + va, cur())) + "</b></div>";
+    $("#qtot").innerHTML = "<div><span>Subtotal</span><b>" + esc(money(sub, cur())) + "</b></div>" + (v ? "<div><span>" + w("VAT", "Sales tax") + " " + v + "%</span><b>" + esc(money(va, cur())) + "</b></div>" : "") + '<div class="qt"><span>Total</span><b>' + esc(money(sub + va, cur())) + "</b></div>";
     document.querySelectorAll("#qitems .qr").forEach(function (row, i) { var it = items[i]; if (it) row.querySelector(".qa").textContent = money((+it.qty || 0) * (+it.rate || 0), cur()); });
   }
   draw();
@@ -1252,7 +1266,7 @@ function quoteForm(x, preset) {
   $("#qitems").addEventListener("change", function (e) { var t = e.target; if (t.dataset.k === "unit") items[+t.dataset.i].unit = t.value; });
   $("#qitems").addEventListener("click", function (e) { var b = e.target.closest("[data-qdel]"); if (!b) return; items.splice(+b.dataset.qdel, 1); if (!items.length) items.push({ desc: "", qty: 1, unit: "day", rate: "" }); draw(); });
   if ($("#qadd")) $("#qadd").addEventListener("click", function () { items.push({ desc: "", qty: 1, unit: "day", rate: "" }); draw(); var d = document.querySelectorAll('#qitems [data-k="desc"]'); d[d.length - 1].focus(); });
-  $("#qf [name=vat]").addEventListener("change", tot);
+  $("#qf [name=vat]").addEventListener("change", tot); if (isUS()) $("#qf [name=vat]").addEventListener("input", tot);
   var sendFlag = "0"; document.querySelectorAll('[form="qf"]').forEach(function (b) { b.addEventListener("click", function () { sendFlag = b.getAttribute("data-send"); }); });
   $("#qf").addEventListener("submit", async function (e) {
     e.preventDefault(); var el = e.target.elements, err = e.target.querySelector(".err");
@@ -1272,7 +1286,7 @@ function quoteForm(x, preset) {
 }
 function shareQuote(x) {
   var c = byId(S.clients, x.client_id) || {}, link = quoteUrl(x), first2 = first(c.contact_name || c.name || "");
-  var body = "Hi " + (first2 || "there") + ",\n\nHere's our quote for " + x.title + " (" + money(x.total, cur()) + (+x.vat ? " inc. VAT" : "") + "):\n" + link + "\n\nYou can accept it online from that page. Any questions, just reply to this email.\n\nThanks,\n" + ((S.member && S.member.name) || "") + "\n" + S.company.name;
+  var body = "Hi " + (first2 || "there") + ",\n\nHere's our quote for " + x.title + " (" + money(x.total, cur()) + (+x.vat ? w(" inc. VAT", " inc. tax") : "") + "):\n" + link + "\n\nYou can accept it online from that page. Any questions, just reply to this email.\n\nThanks,\n" + ((S.member && S.member.name) || "") + "\n" + S.company.name;
   openDrawer("Send quote #" + x.number, '<p style="margin-top:0">Your quote is ready. Send <b>' + esc(c.name || "your client") + '</b> this link. They can read it, accept with a signature or decline, and you\'ll see it here as soon as they do.</p><div class="note" style="word-break:break-all">' + esc(link) + '</div><div class="toolbar" style="margin:12px 0"><button class="btn" data-act="copy" data-text="' + esc(link) + '">Copy link</button>' + (c.email ? '<a class="btn btn-line" href="mailto:' + esc(c.email) + "?subject=" + encodeURIComponent("Quote: " + x.title) + "&body=" + encodeURIComponent(body) + '">Email it to ' + esc(c.email) + "</a>" : "") + '</div><p class="small muted">Their client portal (all their quotes in one place): <button class="link" data-act="copy" data-text="' + esc(portalUrl(c)) + '">copy portal link</button></p>',
     '<button class="btn" data-close>Done</button>');
 }
@@ -1338,14 +1352,18 @@ function viewSettings(page, title, acts) {
   title.textContent = "Settings"; acts.innerHTML = "";
   var c = S.company, own = isOwner();
   page.innerHTML = '<div class="cols"><section class="card"><div class="card-h"><h2>Company</h2></div><div class="card-b"><form id="sf" novalidate><label>Company name<input name="name" required maxlength="120" value="' + esc(c.name) + '"' + (own ? "" : " disabled") + '></label><label>Replies go to<input name="reply" type="email" value="' + esc(c.reply_to_email) + '"' + (own ? "" : " disabled") + '></label><p class="small muted" style="margin-top:-6px">When crew reply to a Holdsy email, it goes here.</p>' +
-    '<div class="f"><label>Currency<select name="cur"' + (own ? "" : " disabled") + ">" + ["GBP", "EUR", "USD"].map(function (x) { return "<option" + (c.currency === x ? " selected" : "") + ">" + x + "</option>"; }).join("") + '</select></label><label>Time zone<input name="tz" value="' + esc(c.timezone) + '"' + (own ? "" : " disabled") + "></label></div>" + '<label>Payment details for client invoices <span class="muted" style="font-weight:400">(bank name, account, sort code or a payment link)</span><textarea name="pay" maxlength="1000" placeholder="e.g. Mobbr Ltd · Starling · Sort code 00-00-00 · Account 12345678"' + (own ? "" : " disabled") + ">" + esc(c.payment_details || "") + "</textarea></label>" + "<p class=\"err\"></p>" + (own ? '<button class="btn">Save</button>' : '<p class="small muted">Only the owner can change these.</p>') + "</form>" + logoBlock() + "</div></section>" +
+    '<div class="f"><label>Currency<select name="cur"' + (own ? "" : " disabled") + ">" + ["GBP", "EUR", "USD"].map(function (x) { return "<option" + (c.currency === x ? " selected" : "") + ">" + x + "</option>"; }).join("") + '</select></label><label>Time zone<input name="tz" value="' + esc(c.timezone) + '"' + (own ? "" : " disabled") + "></label></div>" +
+    ("country" in c ? '<label>Country<select name="country"' + (own ? "" : " disabled") + '><option value="GB"' + (c.country !== "US" ? " selected" : "") + '>United Kingdom (or elsewhere)</option><option value="US"' + (c.country === "US" ? " selected" : "") + '>United States</option></select></label><p class="small muted" style="margin-top:-6px">Sets date format, wording and which paperwork crew are asked for.</p>' : "") +
+    '<label>Payment details for client invoices <span class="muted" style="font-weight:400">(' + w("bank name, account, sort code or a payment link", "bank name, routing and account number, or a payment link") + ')</span><textarea name="pay" maxlength="1000" placeholder="' + w("e.g. Mobbr Ltd · Starling · Sort code 00-00-00 · Account 12345678", "e.g. Your Company LLC · Chase · Routing 000000000 · Account 000000000") + '"' + (own ? "" : " disabled") + ">" + esc(c.payment_details || "") + "</textarea></label>" + "<p class=\"err\"></p>" + (own ? '<button class="btn">Save</button>' : '<p class="small muted">Only the owner can change these.</p>') + "</form>" + logoBlock() + "</div></section>" +
     '<section class="card"><div class="card-h"><h2>Your plan</h2></div><div class="card-b">' + planCard() + '</div><div class="card-h"><h2>You</h2></div><div class="card-b small">' + esc(S.user.email) + '<p class="mkt-line">Holdsy updates by email: <b>' + (S.mkt ? "on" : "off") + '</b> <button class="link" data-act="mkt">' + (S.mkt ? "Turn off" : "Turn on") + '</button></p><p><button class="btn btn-line btn-sm" data-act="signout">Sign out</button>' + (checklistHidden() && checklistSteps().some(function (x) { return !x.done; }) ? ' <button class="btn btn-ghost btn-sm" data-act="show-checklist">Show the getting-started list</button>' : "") + '</p></div></section></div>' +
     '<div class="cols">' + appCardHtml() + templatesCard() + "</div>" + '<div class="cols">' + calendarCard() + payCard() + "</div>" + '<div class="cols">' + dataCard() + "</div>";
   fillPushBox().catch(function () { });
   wireLogo();
   if (own) $("#sf").addEventListener("submit", async function (e) {
     e.preventDefault(); var el = e.target.elements;
-    await run(async function () { q(await sb.from("companies").update({ name: el.name.value.trim(), reply_to_email: el.reply.value.trim() || null, currency: el.cur.value, timezone: el.tz.value.trim() || "Europe/London", payment_details: el.pay.value.trim() || null }).eq("id", S.cid)); await loadCompanies(); await refresh(); toast("Saved"); }, e.target.querySelector(".btn")).catch(function () { });
+    var upd = { name: el.name.value.trim(), reply_to_email: el.reply.value.trim() || null, currency: el.cur.value, timezone: el.tz.value.trim() || "Europe/London", payment_details: el.pay.value.trim() || null };
+    if (el.country && el.country.value !== (c.country === "US" ? "US" : "GB")) upd.country = el.country.value; // only sent when it changes
+    await run(async function () { q(await sb.from("companies").update(upd).eq("id", S.cid)); await loadCompanies(); await refresh(); toast("Saved"); }, e.target.querySelector(".btn")).catch(function () { });
   });
 }
 
@@ -1485,7 +1503,12 @@ function coActive(c) {
   if (s === "cancelled") return pe > now;
   return false;
 }
-function longDate(d) { return new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }); }
+// VAT picker (UK) or a sales tax % box (US).
+function vatField(vat) {
+  if (isUS()) return '<label>Sales tax %<input name="vat" type="number" min="0" max="30" step="0.001" inputmode="decimal" value="' + esc(vat || 0) + '"></label>';
+  return '<label>VAT<select name="vat">' + [[20, "20% VAT"], [0, "No VAT"], [5, "5% VAT"]].map(function (v) { return '<option value="' + v[0] + '"' + (vat === v[0] ? " selected" : "") + ">" + v[1] + "</option>"; }).join("") + "</select></label>";
+}
+function longDate(d) { return new Date(d).toLocaleDateString(locale(), { day: "numeric", month: "long", year: "numeric" }); }
 function billingBlock(c, cur) {
   var out = '<div class="bill">';
   if (!isOwner()) {
@@ -1547,10 +1570,12 @@ function planCard() {
    Paperwork: files, start forms, deal memos, call sheets, templates,
    urgent call-outs, your data. (3 Dec 2026)
    ====================================================================== */
-var FILE_KIND = { cv: "CV", portfolio: "Portfolio", insurance: "Insurance", rtw: "Right to work", contract: "Contract", certificate: "Certificate", other: "File" };
+var FILE_KIND = { cv: "CV", portfolio: "Portfolio", insurance: "Insurance", rtw: "Right to work", contract: "Contract", certificate: "Certificate", w9: "W-9", deal_memo: "Deal memo", other: "File" };
 var RTW_LABEL = { passport_uk_irish: "UK or Irish passport", share_code: "Share code (eVisa)", visa_permit: "Visa or residence permit", other: "Other" };
 var EMP_LABEL = { sole_trader: "Self-employed", ltd: "Limited company", paye: "PAYE" };
+var US_EMP_LABEL = { sole_trader: "Independent contractor (1099)", ltd: "Through my LLC or corporation", paye: "On payroll (W-2)" };
 function crewFiles(id) { return (S.files || []).filter(function (f) { return f.crew_id === id; }); }
+function hasW9(id) { return crewFiles(id).some(function (f) { return f.kind === "w9"; }); }
 function formOf(id) { return (S.forms || []).find(function (f) { return f.crew_id === id; }) || null; }
 function formLink(c) { return location.origin + "/startform.html?t=" + encodeURIComponent(c.avail_token || ""); }
 function daysTo(d) { if (!d) return null; var p = d.split("-"); return Math.round((new Date(+p[0], +p[1] - 1, +p[2]) - new Date(new Date().toDateString())) / 864e5); }
@@ -1564,6 +1589,7 @@ function expChip(label, d) {
 function paperChips(crewId) {
   var f = formOf(crewId);
   if (!f || !f.submitted_at) return '<span class="chip warn">No start form</span>';
+  if (isUS()) return '<span class="chip ok">Start form ✓</span>' + expChip("Insurance", f.insurance_expiry) + (hasW9(crewId) ? '<span class="chip ok">W-9 ✓</span>' : '<span class="chip warn">No W-9</span>');
   return '<span class="chip ok">Start form ✓</span>' + expChip("Insurance", f.insurance_expiry) + expChip("Right to work", f.rtw_expiry);
 }
 async function openFile(f) {
@@ -1585,14 +1611,15 @@ function paperBlock(c) {
   var f = formOf(c.id), fl = crewFiles(c.id), ms = (S.memos || []).filter(function (m) { return m.crew_id === c.id; });
   var form = f && f.submitted_at
     ? '<p class="small" style="margin:4px 0 8px">Sent ' + esc(ago(f.submitted_at)) + (f.data && f.data.employment ? " · " + esc(EMP_LABEL[f.data.employment] || "") : "") + "</p>" + '<div class="pw">' + paperChips(c.id) + "</div>"
-    : '<p class="small muted" style="margin:4px 0 8px">' + (c.form_sent_at ? "Sent " + esc(ago(c.form_sent_at)) + ", not filled in yet." : "Not sent yet.") + " Contact, bank, insurance and right to work in one form.</p>";
+    : '<p class="small muted" style="margin:4px 0 8px">' + (c.form_sent_at ? "Sent " + esc(ago(c.form_sent_at)) + ", not filled in yet." : "Not sent yet.") + (isUS() ? " Contact details, insurance and their W-9 in one form.</p>" : " Contact, bank, insurance and right to work in one form.</p>");
   return '<div class="card" style="margin:0 0 16px"><div class="card-b" style="padding:14px 16px">' +
     '<div style="display:flex;align-items:center;gap:8px"><b class="grow">Start form</b>' + (f && f.submitted_at ? '<button type="button" class="btn btn-sm btn-line" data-act="sf-view" data-id="' + esc(c.id) + '">View</button>' : "") + "</div>" + form +
     '<div class="toolbar" style="margin:10px 0 0"><button type="button" class="btn btn-sm" data-act="sf-send" data-id="' + esc(c.id) + '">' + (f && f.submitted_at ? "Ask them to update it" : "Email them the form") + '</button><button type="button" class="btn btn-sm btn-ghost" data-act="sf-copy" data-id="' + esc(c.id) + '">Copy link</button></div></div>' +
-    '<div class="card-b" style="padding:14px 16px;border-top:1px solid var(--line)"><div style="display:flex;align-items:center;gap:8px"><b class="grow">CV and files</b><select class="mini-sel" id="upkind" aria-label="File type"><option value="cv">CV</option><option value="portfolio">Portfolio</option><option value="certificate">Certificate</option><option value="contract">Contract</option><option value="other">Other</option></select><label class="btn btn-sm btn-line" style="margin:0">Upload<input type="file" data-up="' + esc(c.id) + '" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.heic" hidden></label></div>' +
+    '<div class="card-b" style="padding:14px 16px;border-top:1px solid var(--line)"><div style="display:flex;align-items:center;gap:8px"><b class="grow">CV and files</b><select class="mini-sel" id="upkind" aria-label="File type"><option value="cv">CV</option><option value="portfolio">Portfolio</option><option value="certificate">Certificate</option><option value="contract">Contract</option>' + (isUS() ? '<option value="w9">W-9</option><option value="deal_memo">Signed deal memo</option>' : "") + '<option value="other">Other</option></select><label class="btn btn-sm btn-line" style="margin:0">Upload<input type="file" data-up="' + esc(c.id) + '" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.heic" hidden></label></div>' +
     (fl.length ? '<ul class="flist">' + fl.map(function (x) { return '<li><span class="chip">' + esc(FILE_KIND[x.kind] || "File") + '</span><button type="button" class="link grow" style="text-align:left" data-act="file-open" data-id="' + esc(x.id) + '">' + esc(x.name) + '</button><span class="small muted">' + esc(ago(x.created_at)) + '</span><button type="button" class="btn btn-ghost btn-sm" data-act="file-del" data-id="' + esc(x.id) + '" aria-label="Delete ' + esc(x.name) + '">✕</button></li>'; }).join("") + "</ul>" : '<p class="small muted" style="margin:6px 0 0">No files yet. Upload their CV, showreel notes, certificates or anything else.</p>') + "</div>" +
-    '<div class="card-b" style="padding:14px 16px;border-top:1px solid var(--line)"><div style="display:flex;align-items:center;gap:8px"><b class="grow">Deal memos and contracts</b><button type="button" class="btn btn-sm btn-line" data-act="memo-new" data-id="' + esc(c.id) + '">+ New</button></div>' +
-    (ms.length ? '<ul class="flist">' + ms.map(memoRow).join("") + "</ul>" : '<p class="small muted" style="margin:6px 0 0">Nothing sent yet.</p>') + "</div></div>";
+    '<div class="card-b" style="padding:14px 16px;border-top:1px solid var(--line)"><div style="display:flex;align-items:center;gap:8px"><b class="grow">Deal memos and contracts</b>' + (isUS() ? '<label class="btn btn-sm btn-ghost" style="margin:0">Upload signed<input type="file" data-upmemo="' + esc(c.id) + '" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.heic" hidden></label>' : "") + '<button type="button" class="btn btn-sm btn-line" data-act="memo-new" data-id="' + esc(c.id) + '">+ New</button></div>' +
+    (ms.length ? '<ul class="flist">' + ms.map(memoRow).join("") + "</ul>" : (isUS() && fl.some(function (x) { return x.kind === "deal_memo"; }) ? "" : '<p class="small muted" style="margin:6px 0 0">Nothing sent yet.</p>')) +
+    (isUS() ? (function () { var dm = fl.filter(function (x) { return x.kind === "deal_memo"; }); return dm.length ? '<ul class="flist">' + dm.map(function (x) { return '<li><button type="button" class="link grow" style="text-align:left" data-act="file-open" data-id="' + esc(x.id) + '">' + esc(x.name) + '</button><span class="chip ok">Uploaded</span></li>'; }).join("") + "</ul>" : ""; })() : "") + "</div></div>";
 }
 var MEMO_LABEL = { draft: "Draft", sent: "Sent", viewed: "Opened", signed: "Signed", declined: "Has a question", void: "Withdrawn" };
 var MEMO_CLS = { draft: "draft", sent: "asked", viewed: "asked", signed: "confirmed", declined: "declined", void: "cancelled" };
@@ -1603,6 +1630,21 @@ function formView(c) {
   var d = f.data || {}, fl = function (id) { return (S.files || []).find(function (x) { return x.id === id; }); };
   var row = function (k, v, secret) { return v ? "<dt>" + esc(k) + "</dt><dd>" + (secret ? '<span class="secret" data-reveal title="Click to show">' + esc(v) + "</span>" : esc(v)) + "</dd>" : ""; };
   var ins = fl(f.insurance_file), rtw = fl(f.rtw_file);
+  if (isUS()) {
+    var w9 = crewFiles(c.id).filter(function (x) { return x.kind === "w9"; })[0];
+    openDrawer("Start form: " + c.name,
+      '<p class="small muted" style="margin-top:0">Sent ' + esc(ago(f.submitted_at)) + ".</p><dl class=\"kv\">" +
+      row("Legal name", d.legal_name) + row("Cell", d.phone) + row("Email", d.email) + row("Address", [d.address, d.postcode].filter(Boolean).join(", ")) + row("Date of birth", d.dob ? dates(d.dob) : "") +
+      row("Works as", US_EMP_LABEL[d.employment] || EMP_LABEL[d.employment]) + row("Company", d.company_name) +
+      row("Emergency contact", [d.emergency_name, d.emergency_relation, d.emergency_phone].filter(Boolean).join(" · ")) +
+      row("Insurance", [f.insurance_provider, f.insurance_policy, f.insurance_expiry ? "expires " + dates(f.insurance_expiry) : ""].filter(Boolean).join(" · ")) +
+      row("Dietary", d.dietary) + row("Access", d.access) + row("Notes", d.notes) + "</dl>" +
+      '<div class="pw" style="margin:12px 0">' + paperChips(c.id) + "</div>" +
+      '<div class="toolbar">' + (w9 ? '<button class="btn btn-sm btn-line" data-act="file-open" data-id="' + esc(w9.id) + '">W-9</button>' : "") + (ins ? '<button class="btn btn-sm btn-line" data-act="file-open" data-id="' + esc(ins.id) + '">Insurance certificate</button>' : "") + "</div>" +
+      (w9 ? "" : '<div class="note">No W-9 yet. Ask them to add it to their start form, or upload one under <b>CV and files</b>.</div>'),
+      '<button class="btn btn-line" data-act="edit-crew" data-id="' + esc(c.id) + '">Back</button>');
+    return;
+  }
   openDrawer("Start form: " + c.name,
     '<p class="small muted" style="margin-top:0">Sent ' + esc(ago(f.submitted_at)) + '. Bank, NI and UTR details are stored encrypted and blurred until you click them.</p><dl class="kv">' +
     row("Legal name", d.legal_name) + row("Mobile", d.phone) + row("Email", d.email) + row("Address", [d.address, d.postcode].filter(Boolean).join(", ")) + row("Date of birth", d.dob ? dates(d.dob) : "") +
@@ -1621,6 +1663,7 @@ function formView(c) {
 
 /* --- deal memos --- */
 var MEMO_DEFAULT = "Deal memo\n\nBetween {company} and {crew_name}.\n\nRole: {role}\nJob: {job}\nDates: {dates} ({days} days)\nLocation: {location}\nRate: {day_rate} per day ({total} in total)\n\nOvertime, kit hire and expenses only if agreed in writing before the shoot.\nInvoices paid within 30 days of receipt.\nCancellation within 48 hours of the first shoot day is paid at 50%.\n\nBy signing you confirm you're available for these dates and agree to these terms.";
+function memoDefault() { return isUS() ? MEMO_DEFAULT.replace("kit hire", "gear rental").replace("Invoices paid within 30 days of receipt.", "Invoices paid within 30 days of receipt. A completed W-9 is needed before the first payment.") : MEMO_DEFAULT; }
 function memoFill(txt, c, job, ask) {
   var role = ask ? byId(S.roles, ask.role_id) : null, rate = ask ? askRate(ask) : null, days = job && job.start_date ? jobDays(job) : null;
   var map = { company: S.company.name, crew_name: c.name, role: role ? role.title : (c.role || ""), job: job ? job.title : "", dates: job ? dates(job.start_date, job.end_date) : "", days: days || "", location: job && job.location ? job.location : "To be confirmed", day_rate: rate != null ? money(rate, cur()) : "To be agreed", total: rate != null && days ? money(rate * days, cur()) : "To be agreed" };
@@ -1643,7 +1686,7 @@ function memoForm(crewId, jobId) {
   var fm = $("#mf"), E = fm.elements, file = null;
   function fill() {
     var t = tpls.find(function (x) { return x.id === E.tpl.value; }), ask = S.asks.find(function (a) { return a.id === E.ask.value; }) || null, job = ask ? byId(S.jobs, ask.job_id) : null;
-    E.body.value = memoFill(t ? t.data.body || "" : MEMO_DEFAULT, c, job, ask);
+    E.body.value = memoFill(t ? t.data.body || "" : memoDefault(), c, job, ask);
     if (t && t.data.title) E.title.value = t.data.title;
   }
   fill(); E.ask.addEventListener("change", fill); E.tpl.addEventListener("change", fill);
@@ -1668,7 +1711,7 @@ function memoView(m) {
     (m.status === "declined" ? '<div class="note" style="margin-bottom:10px"><b>Their question:</b> ' + esc(m.decline_note || "No message") + "</div>" : "") +
     '<div class="memo-body" style="white-space:pre-wrap">' + esc(m.body) + "</div>" +
     (f ? '<p><button class="btn btn-sm btn-line" data-act="file-open" data-id="' + esc(f.id) + '">Attached: ' + esc(f.name) + "</button></p>" : "") +
-    (m.status === "signed" ? '<div class="memo-sig"><div class="small muted">Signed electronically by</div><div class="memo-name">' + esc(m.signed_name) + '</div><div class="small">' + esc(new Date(m.signed_at).toLocaleString("en-GB")) + '</div><div class="small muted" style="word-break:break-all;margin-top:6px">Fingerprint: ' + esc(m.sign_hash) + "</div></div>" : ""),
+    (m.status === "signed" ? '<div class="memo-sig"><div class="small muted">Signed electronically by</div><div class="memo-name">' + esc(m.signed_name) + '</div><div class="small">' + esc(new Date(m.signed_at).toLocaleString(locale())) + '</div><div class="small muted" style="word-break:break-all;margin-top:6px">Fingerprint: ' + esc(m.sign_hash) + "</div></div>" : ""),
     (m.status === "draft" ? '<button class="btn btn-ghost danger" data-act="memo-del" data-id="' + esc(m.id) + '">Delete</button><button class="btn" data-act="memo-send" data-id="' + esc(m.id) + '">Send to sign</button>' : "") +
     (["sent", "viewed"].indexOf(m.status) > -1 ? '<button class="btn btn-ghost danger" data-act="memo-void" data-id="' + esc(m.id) + '">Withdraw</button><button class="btn btn-line" data-act="memo-send" data-id="' + esc(m.id) + '">Send a reminder</button>' : "") +
     (m.status === "signed" ? '<a class="btn btn-line" href="' + esc(link) + '" target="_blank" rel="noopener">Open signed copy</a>' : "") +
@@ -1705,7 +1748,7 @@ var SHOT_FIELDS = [["shot", "Shot no."], ["scene", "Scene"], ["size", "Size"], [
 function jobShots(j) { return (S.shots || []).filter(function (x) { return x.job_id === j.id; }).sort(function (a, b) { return a.pos - b.pos || (a.created_at < b.created_at ? -1 : 1); }); }
 function shotCount(j) { var l = jobShots(j); return l.length ? " (" + l.filter(function (x) { return x.done; }).length + "/" + l.length + ")" : ""; }
 function jobDayList(j) { var out = []; if (!j.start_date) return out; var d = new Date(j.start_date + "T12:00:00"), e = new Date((j.end_date || j.start_date) + "T12:00:00"); for (var i = 0; d <= e && i < 60; i++) { out.push(ymd(d)); d.setDate(d.getDate() + 1); } return out; }
-function dayLabel(d) { var x = new Date(d + "T12:00:00"); return x.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }); }
+function dayLabel(d) { var x = new Date(d + "T12:00:00"); return x.toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short" }); }
 function shotSpecs(x) { return [x.size, x.angle, x.movement, x.lens, x.camera ? x.camera + " cam" : "", x.fps ? x.fps + " fps" : "", x.est_mins ? x.est_mins + " min" : ""].filter(Boolean); }
 function shotsHTML(j) {
   var all = jobShots(j), days = jobDayList(j), day = V.shotDay && (V.shotDay === "all" || days.indexOf(V.shotDay) > -1) ? V.shotDay : "all";
@@ -1874,7 +1917,7 @@ function memoTemplateForm(t) {
   t = t || { data: {} };
   openDrawer(t.id ? "Edit deal memo wording" : "New deal memo wording",
     '<form id="mtf" novalidate><label>Name<input name="name" maxlength="120" value="' + esc(t.name || "") + '" placeholder="e.g. Commercial crew deal memo"></label><label>Title they see<input name="title" maxlength="200" value="' + esc(t.data.title || "Deal memo") + '"></label>' +
-    '<label>Wording<textarea name="body" style="min-height:320px">' + esc(t.data.body || MEMO_DEFAULT) + "</textarea></label>" +
+    '<label>Wording<textarea name="body" style="min-height:320px">' + esc(t.data.body || memoDefault()) + "</textarea></label>" +
     '<p class="small muted">These fill in automatically: {crew_name} {role} {job} {dates} {days} {location} {day_rate} {total} {company}</p><p class="err"></p></form>',
     (t.id ? '<button class="btn btn-ghost danger" data-act="tpl-del" data-id="' + esc(t.id) + '">Delete</button>' : "") + '<button class="btn btn-line" data-close>Cancel</button><button class="btn" type="submit" form="mtf">Save</button>');
   $("#mtf").addEventListener("submit", async function (e) {
@@ -1976,28 +2019,29 @@ function viewInvoices(page, title, acts) {
   page.innerHTML = '<div class="stats"><div class="stat' + (cnt("submitted") ? " hl" : "") + '"><b>' + cnt("submitted") + '</b><span>To check · ' + esc(shortMoney(sum("submitted"))) + '</span></div><div class="stat"><b>' + cnt("queried") + '</b><span>Queried, waiting on crew</span></div><div class="stat"><b>' + esc(shortMoney(sum("approved"))) + "</b><span>Approved, to pay (" + cnt("approved") + ')</span></div><div class="stat"><b>' + esc(shortMoney(paidMonth)) + "</b><span>Paid this month</span></div></div>" +
     '<div class="tabs">' + [["submitted", "To check"], ["queried", "Queried"], ["approved", "To pay"], ["paid", "Paid"]].map(function (t) { return '<button data-act="itab" data-p="' + t[0] + '" aria-selected="' + (tab === t[0]) + '">' + t[1] + (cnt(t[0]) && t[0] !== "paid" ? " (" + cnt(t[0]) + ")" : "") + "</button>"; }).join("") + "</div>" +
     (rows.length ? '<section class="card"><div class="card-b" style="padding-top:6px">' +
-      (tab === "approved" ? '<div class="toolbar" style="margin:8px 0"><label class="inline" style="margin:0"><input type="checkbox" id="iall" checked> Select all</label><span class="sp"></span><button class="btn btn-sm btn-line" data-act="inv-export">Download payment file (CSV)</button><button class="btn btn-sm" data-act="inv-paid-sel">Mark selected as paid</button></div>' : "") +
+      (tab === "approved" ? '<div class="toolbar" style="margin:8px 0"><label class="inline" style="margin:0"><input type="checkbox" id="iall" checked> Select all</label><span class="sp"></span>' + (isUS() ? "" : '<button class="btn btn-sm btn-line" data-act="inv-export">Download payment file (CSV)</button>') + '<button class="btn btn-sm" data-act="inv-paid-sel">Mark selected as paid</button></div>' : "") +
       '<table class="tbl"><thead><tr>' + (tab === "approved" ? "<th></th>" : "") + '<th>Crew</th><th>Job</th><th class="hide-m">Invoice</th><th>Total</th><th class="hide-m">Check</th><th class="hide-m">' + (tab === "paid" ? "Paid" : "Due") + "</th></tr></thead><tbody>" +
-      rows.map(function (i) { var c = byId(S.crew, i.crew_id) || {}, j = byId(S.jobs, i.job_id) || {}; return '<tr data-act="inv-open" data-id="' + esc(i.id) + '">' + (tab === "approved" ? '<td><input type="checkbox" class="isel" value="' + esc(i.id) + '" checked aria-label="Select ' + esc(c.name) + '"></td>' : "") + "<td><b>" + esc(c.name || "Removed crew") + '</b>' + (tab === "approved" && !bankOf(i.crew_id) ? '<div><span class="chip bad">No bank details</span></div>' : "") + "</td><td>" + esc(j.title || "") + '</td><td class="hide-m">' + esc(i.number || "") + '<div class="small muted">' + esc(dates(i.invoice_date)) + "</div></td><td><b>" + esc(money(i.total, cur())) + '</b></td><td class="hide-m">' + invMatch(i) + '</td><td class="hide-m">' + (tab === "paid" ? esc(dates(String(i.paid_at).slice(0, 10))) : invDue(i)) + "</td></tr>"; }).join("") + "</tbody></table></div></section>"
+      rows.map(function (i) { var c = byId(S.crew, i.crew_id) || {}, j = byId(S.jobs, i.job_id) || {}; return '<tr data-act="inv-open" data-id="' + esc(i.id) + '">' + (tab === "approved" ? '<td><input type="checkbox" class="isel" value="' + esc(i.id) + '" checked aria-label="Select ' + esc(c.name) + '"></td>' : "") + "<td><b>" + esc(c.name || "Removed crew") + '</b>' + (tab === "approved" && !isUS() && !bankOf(i.crew_id) ? '<div><span class="chip bad">No bank details</span></div>' : "") + "</td><td>" + esc(j.title || "") + '</td><td class="hide-m">' + esc(i.number || "") + '<div class="small muted">' + esc(dates(i.invoice_date)) + "</div></td><td><b>" + esc(money(i.total, cur())) + '</b></td><td class="hide-m">' + invMatch(i) + '</td><td class="hide-m">' + (tab === "paid" ? esc(dates(String(i.paid_at).slice(0, 10))) : invDue(i)) + "</td></tr>"; }).join("") + "</tbody></table></div></section>"
       : '<div class="card empty"><div class="big">🧾</div><p>' + (tab === "submitted" ? "No invoices waiting to be checked." : tab === "queried" ? "No queried invoices." : tab === "approved" ? "Nothing approved and waiting to be paid." : "No paid invoices yet.") + "</p>" + (all.length ? "" : '<p class="small muted">After a job, open it, go to <b>Paperwork</b> and press <b>Ask for invoices</b>. Crew send them from a link with their agreed rate and days filled in, and they land here.</p>') + "</div>");
   var ia = $("#iall"); if (ia) ia.addEventListener("change", function () { page.querySelectorAll(".isel").forEach(function (x) { x.checked = ia.checked; }); });
   page.querySelectorAll(".isel").forEach(function (x) { x.addEventListener("click", function (e) { e.stopPropagation(); }); });
 }
 function invoiceView(i) {
   var c = byId(S.crew, i.crew_id) || {}, j = byId(S.jobs, i.job_id) || {}, f = i.file_id ? (S.files || []).find(function (x) { return x.id === i.file_id; }) : null, bk = bankOf(i.crew_id);
-  var KL = { fee: "Fee", overtime: "Overtime", kit: "Kit hire", expenses: "Expenses", other: "Other" };
+  var KL = { fee: "Fee", overtime: "Overtime", kit: w("Kit hire", "Gear rental"), expenses: "Expenses", other: "Other" };
   openDrawer("Invoice from " + (c.name || "crew"),
     '<div class="pw" style="margin:0 0 10px">' + pill(INV_CLS[i.status], INV_LABEL[i.status]) + invMatch(i) + invDue(i) + "</div>" +
     '<p class="small" style="margin:0 0 10px"><b>' + esc(j.title || "") + "</b> · " + esc(dates(j.start_date, j.end_date)) + (i.number ? " · " + esc(i.number) : "") + " · dated " + esc(dates(i.invoice_date)) + "</p>" +
     '<table class="tbl qtbl"><thead><tr><th>Line</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Amount</th></tr></thead><tbody>' + (i.lines || []).map(function (l) { return "<tr><td>" + esc(l.desc) + (l.kind !== "fee" ? ' <span class="chip warn">' + esc(KL[l.kind] || l.kind) + "</span>" : "") + '</td><td class="r">' + esc(l.qty) + '</td><td class="r">' + esc(money(l.rate, cur())) + '</td><td class="r">' + esc(money(l.amount, cur())) + "</td></tr>"; }).join("") + "</tbody></table>" +
-    '<div class="qtot"><div><span>Subtotal</span><b>' + esc(money(i.subtotal, cur())) + "</b></div>" + (+i.vat ? "<div><span>VAT " + (+i.vat_rate) + "%</span><b>" + esc(money(i.vat, cur())) + "</b></div>" : "") + '<div class="qt"><span>Total</span><b>' + esc(money(i.total, cur())) + "</b></div>" + (i.expected != null ? '<div class="small muted"><span>Agreed for the booking</span><span>' + esc(money(i.expected, cur())) + "</span></div>" : "") + "</div>" +
+    '<div class="qtot"><div><span>Subtotal</span><b>' + esc(money(i.subtotal, cur())) + "</b></div>" + (+i.vat ? "<div><span>" + w("VAT", "Sales tax") + " " + (+i.vat_rate) + "%</span><b>" + esc(money(i.vat, cur())) + "</b></div>" : "") + '<div class="qt"><span>Total</span><b>' + esc(money(i.total, cur())) + "</b></div>" + (i.expected != null ? '<div class="small muted"><span>Agreed for the booking</span><span>' + esc(money(i.expected, cur())) + "</span></div>" : "") + "</div>" +
     (f ? '<p><button class="btn btn-sm btn-line" data-act="file-open" data-id="' + esc(f.id) + '">Their invoice: ' + esc(f.name) + "</button></p>" : "") +
-    '<div class="card" style="margin:12px 0"><div class="card-b" style="padding:12px 14px"><b class="small">Pay to</b>' + (bk ? '<dl class="kv" style="margin-top:6px"><dt>Name</dt><dd>' + esc(bk.name) + '</dd><dt>Sort code</dt><dd><span class="secret" data-reveal>' + esc(bk.sort.replace(/(\d\d)(\d\d)(\d\d)/, "$1-$2-$3")) + '</span></dd><dt>Account</dt><dd><span class="secret" data-reveal>' + esc(bk.acc) + "</span></dd></dl>" : '<p class="small" style="margin:4px 0 0"><span class="chip bad">No bank details</span> Ask them to fill in their start form. <button class="link" data-act="sf-send" data-id="' + esc(c.id) + '">Send it</button></p>') + "</div></div>" +
+    (isUS() ? '<div class="card" style="margin:12px 0"><div class="card-b" style="padding:12px 14px"><b class="small">Paperwork</b><p class="small" style="margin:4px 0 0">' + (hasW9(c.id) ? '<span class="chip ok">W-9 on file</span>' : '<span class="chip warn">No W-9 yet</span> <button class="link" data-act="sf-send" data-id="' + esc(c.id) + '">Ask for it</button>') + "</p></div></div>" :
+    '<div class="card" style="margin:12px 0"><div class="card-b" style="padding:12px 14px"><b class="small">Pay to</b>' + (bk ? '<dl class="kv" style="margin-top:6px"><dt>Name</dt><dd>' + esc(bk.name) + '</dd><dt>Sort code</dt><dd><span class="secret" data-reveal>' + esc(bk.sort.replace(/(\d\d)(\d\d)(\d\d)/, "$1-$2-$3")) + '</span></dd><dt>Account</dt><dd><span class="secret" data-reveal>' + esc(bk.acc) + "</span></dd></dl>" : '<p class="small" style="margin:4px 0 0"><span class="chip bad">No bank details</span> Ask them to fill in their start form. <button class="link" data-act="sf-send" data-id="' + esc(c.id) + '">Send it</button></p>') + "</div></div>") +
     (i.status === "queried" && i.query_note ? '<div class="note"><b>You asked:</b> ' + esc(i.query_note) + "</div>" : "") +
     (i.status === "paid" ? '<p class="small muted">Paid ' + esc(dates(String(i.paid_at).slice(0, 10))) + (i.paid_ref ? " · " + esc(i.paid_ref) : "") + "</p>" : "") +
     (i.approved_by ? '<p class="small muted">Approved by ' + esc(i.approved_by) + " " + esc(ago(i.approved_at)) + "</p>" : "") +
-    (["submitted", "approved", "queried"].indexOf(i.status) > -1 ? '<form id="iqf" novalidate hidden><label>What needs changing?<textarea name="note" placeholder="e.g. Kit hire wasn\'t agreed, please take it off"></textarea></label><p class="err"></p><button class="btn btn-sm">Send question</button></form>' : "") +
-    (i.status === "approved" ? '<form id="ipf" novalidate hidden><label>Payment reference (optional)<input name="ref" placeholder="e.g. BACS 4 Aug"></label><p class="err"></p><button class="btn btn-sm">Mark as paid and tell them</button></form>' : ""),
+    (["submitted", "approved", "queried"].indexOf(i.status) > -1 ? '<form id="iqf" novalidate hidden><label>What needs changing?<textarea name="note" placeholder="' + w("e.g. Kit hire wasn\'t agreed, please take it off", "e.g. Gear rental wasn\'t agreed, please take it off") + '"></textarea></label><p class="err"></p><button class="btn btn-sm">Send question</button></form>' : "") +
+    (i.status === "approved" ? '<form id="ipf" novalidate hidden><label>Payment reference (optional)<input name="ref" placeholder="' + w("e.g. BACS 4 Aug", "e.g. ACH Aug 4") + '"></label><p class="err"></p><button class="btn btn-sm">Mark as paid and tell them</button></form>' : ""),
     (i.status === "submitted" ? '<button class="btn btn-ghost danger" data-act="inv-void" data-id="' + esc(i.id) + '">Cancel invoice</button><button class="btn btn-line" data-act="inv-q" data-id="' + esc(i.id) + '">Query it</button><button class="btn" data-act="inv-set" data-s="approved" data-id="' + esc(i.id) + '">Approve</button>' : "") +
     (i.status === "approved" ? '<button class="btn btn-line" data-act="inv-q" data-id="' + esc(i.id) + '">Query it</button><button class="btn" data-act="inv-p" data-id="' + esc(i.id) + '">Mark as paid</button>' : "") +
     (i.status === "queried" ? '<button class="btn btn-line" data-act="inv-set" data-s="approved" data-id="' + esc(i.id) + '">Approve as it is</button>' : "") +
@@ -2411,13 +2455,13 @@ function cinvForm(x, preset) {
   if (!S.clients.length && !x.id) { clientForm(null, function (c) { cinvForm(null, Object.assign({}, preset, { client_id: c.id })); }); toast("Add the client first"); return; }
   var locked = x.status === "paid" || x.status === "void", sentAlready = x.status === "sent" || x.status === "viewed";
   var items = (x.items && x.items.length ? x.items : (preset.items && preset.items.length ? preset.items : [{ desc: "", qty: 1, unit: "day", rate: "" }])).map(function (i) { return { desc: i.desc || "", qty: i.qty == null ? 1 : i.qty, unit: i.unit || "day", rate: i.rate == null ? "" : i.rate }; });
-  var clientId = x.client_id || preset.client_id || (S.clients[0] || {}).id || "", vat = x.vat_rate != null ? +x.vat_rate : preset.vat_rate != null ? preset.vat_rate : 20;
+  var clientId = x.client_id || preset.client_id || (S.clients[0] || {}).id || "", vat = x.vat_rate != null ? +x.vat_rate : preset.vat_rate != null ? preset.vat_rate : isUS() ? 0 : 20;
   var due = x.due_date || new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10), jobId = x.job_id || preset.job_id || "";
   var head = x.id ? '<p class="small muted" style="margin-top:-4px">' + pill(CI_PILL[x.status], CI_ST[x.status]) + " " + esc(x.status === "viewed" ? "Opened " + ago(x.viewed_at) : x.status === "sent" ? "Sent " + ago(x.sent_at) + ", not opened yet" : x.status === "paid" ? "Paid " + ago(x.paid_at) : "") + "</p>" : "";
   var payNote = S.company.payment_details ? '<div class="note small" style="white-space:pre-wrap"><b>How they pay you</b> (from Settings)<br>' + esc(S.company.payment_details) + "</div>" : '<div class="note small">Add your bank or payment details in <button type="button" class="link" data-go="settings">Settings</button> so they show on the invoice.</div>';
   openDrawer(x.id ? "Invoice #" + x.number : "New invoice", head + '<form id="cif" novalidate><fieldset style="border:0;padding:0;margin:0"' + (locked ? " disabled" : "") + '><div class="f"><label class="full">Client<select name="client">' + S.clients.map(function (c) { return '<option value="' + esc(c.id) + '"' + (c.id === clientId ? " selected" : "") + ">" + esc(c.name) + "</option>"; }).join("") + '</select></label><label class="full">Invoice title<input name="title" required maxlength="200" value="' + esc(x.title || preset.title || "") + '" placeholder="e.g. Spring campaign, 2-day shoot"></label></div>' +
     '<div style="font-weight:700;font-size:13px;margin:4px 0 6px">Lines</div><div id="ciitems" class="qgrid"></div>' + (locked ? "" : '<button type="button" class="btn btn-sm btn-line" id="ciadd">+ Add a line</button>') + '<div class="qtot" id="citot"></div>' +
-    '<div class="f" style="margin-top:12px"><label>VAT<select name="vat">' + [[20, "20% VAT"], [0, "No VAT"], [5, "5% VAT"]].map(function (v) { return '<option value="' + v[0] + '"' + (vat === v[0] ? " selected" : "") + ">" + v[1] + "</option>"; }).join("") + '</select></label><label>Payment due<input name="due" type="date" value="' + esc(due) + '"></label>' +
+    '<div class="f" style="margin-top:12px">' + vatField(vat) + '<label>Payment due<input name="due" type="date" value="' + esc(due) + '"></label>' +
     '<label class="full">Job <span class="muted" style="font-weight:400">(optional)</span><select name="job"><option value="">None</option>' + S.jobs.filter(function (j) { return j.status !== "cancelled" || j.id === jobId; }).map(function (j) { return '<option value="' + esc(j.id) + '"' + (j.id === jobId ? " selected" : "") + ">" + esc(j.title) + "</option>"; }).join("") + "</select></label>" +
     '<label class="full">Notes and terms <span class="muted" style="font-weight:400">(optional)</span><textarea name="terms" placeholder="e.g. Payment within 30 days. Please quote the invoice number.">' + esc(x.terms || preset.terms || "") + "</textarea></label></div></fieldset>" + payNote + '<p class="err"></p></form>',
     (x.id && x.status === "draft" ? '<button class="btn btn-ghost danger" data-act="del-cinv" data-id="' + esc(x.id) + '">Delete</button>' : "") +
@@ -2432,7 +2476,7 @@ function cinvForm(x, preset) {
   }
   function tot() {
     var sub = items.reduce(function (n, it) { return n + (+it.qty || 0) * (+it.rate || 0); }, 0), v = +$("#cif [name=vat]").value, va = Math.round(sub * v) / 100;
-    $("#citot").innerHTML = "<div><span>Subtotal</span><b>" + esc(money(sub, cur())) + "</b></div>" + (v ? "<div><span>VAT " + v + "%</span><b>" + esc(money(va, cur())) + "</b></div>" : "") + '<div class="qt"><span>Total</span><b>' + esc(money(sub + va, cur())) + "</b></div>";
+    $("#citot").innerHTML = "<div><span>Subtotal</span><b>" + esc(money(sub, cur())) + "</b></div>" + (v ? "<div><span>" + w("VAT", "Sales tax") + " " + v + "%</span><b>" + esc(money(va, cur())) + "</b></div>" : "") + '<div class="qt"><span>Total</span><b>' + esc(money(sub + va, cur())) + "</b></div>";
     document.querySelectorAll("#ciitems .qr").forEach(function (row, i) { var it = items[i]; if (it) row.querySelector(".qa").textContent = money((+it.qty || 0) * (+it.rate || 0), cur()); });
   }
   draw();
@@ -2440,7 +2484,7 @@ function cinvForm(x, preset) {
   $("#ciitems").addEventListener("change", function (e) { var t = e.target; if (t.dataset.k === "unit") items[+t.dataset.i].unit = t.value; });
   $("#ciitems").addEventListener("click", function (e) { var b = e.target.closest("[data-qdel]"); if (!b) return; items.splice(+b.dataset.qdel, 1); if (!items.length) items.push({ desc: "", qty: 1, unit: "day", rate: "" }); draw(); });
   if ($("#ciadd")) $("#ciadd").addEventListener("click", function () { items.push({ desc: "", qty: 1, unit: "day", rate: "" }); draw(); });
-  $("#cif [name=vat]").addEventListener("change", tot);
+  $("#cif [name=vat]").addEventListener("change", tot); if (isUS()) $("#cif [name=vat]").addEventListener("input", tot);
   var sendFlag = "0"; document.querySelectorAll('[form="cif"]').forEach(function (b) { b.addEventListener("click", function () { sendFlag = b.getAttribute("data-send"); }); });
   $("#cif").addEventListener("submit", async function (e) {
     e.preventDefault(); var el = e.target.elements, err = e.target.querySelector(".err");
@@ -2463,7 +2507,7 @@ function invoiceEmail(x, chase) {
   var c = byId(S.clients, x.client_id) || {}, nm = first(c.contact_name || c.name || "") || "there", link = invoiceUrl(x);
   var body = chase
     ? "Hi " + nm + ",\n\nA quick reminder that invoice #" + x.number + " for " + x.title + " (" + money(x.total, cur()) + ") was due on " + dates(x.due_date) + ". You can see it and our payment details here:\n" + link + "\n\nIf it's already on its way, thank you and please ignore this.\n\nThanks,\n" + ((S.member && S.member.name) || "") + "\n" + S.company.name
-    : "Hi " + nm + ",\n\nThanks for working with us on " + x.title + ". Here's invoice #" + x.number + " for " + money(x.total, cur()) + (+x.vat ? " inc. VAT" : "") + (x.due_date ? ", due " + dates(x.due_date) : "") + ":\n" + link + "\n\nOur payment details are on that page. Any questions, just reply.\n\nThanks,\n" + ((S.member && S.member.name) || "") + "\n" + S.company.name;
+    : "Hi " + nm + ",\n\nThanks for working with us on " + x.title + ". Here's invoice #" + x.number + " for " + money(x.total, cur()) + (+x.vat ? w(" inc. VAT", " inc. tax") : "") + (x.due_date ? ", due " + dates(x.due_date) : "") + ":\n" + link + "\n\nOur payment details are on that page. Any questions, just reply.\n\nThanks,\n" + ((S.member && S.member.name) || "") + "\n" + S.company.name;
   return { c: c, body: body, link: link, mt: mailtoClient(c, (chase ? "Reminder: invoice #" : "Invoice #") + x.number + ", " + x.title, body) };
 }
 function shareInvoice(x, chase) {

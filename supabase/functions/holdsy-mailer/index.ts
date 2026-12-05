@@ -21,12 +21,25 @@ async function rpc(name: string, body: unknown) {
   return txt ? JSON.parse(txt) : null;
 }
 
+// US companies get US wording in crew emails. Anything else, or any failure here, keeps the UK wording.
+async function addCountry(batch: any[]) {
+  try {
+    const ids = [...new Set(batch.map((o) => o.company_id).filter((x) => typeof x === "string" && /^[0-9a-f-]{36}$/i.test(x)))];
+    if (!ids.length) return;
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/companies?select=id,country&id=in.(${ids.join(",")})`, { headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}` } });
+    if (!res.ok) return;
+    const us = new Set((await res.json()).filter((c: any) => c.country === "US").map((c: any) => c.id));
+    for (const o of batch) if (us.has(o.company_id)) o.data = { ...(o.data || {}), country: "US" };
+  } catch (_) { /* UK wording */ }
+}
+
 Deno.serve(async () => {
   if (!RESEND_API_KEY) {
     // Leave emails waiting until the key is added; nothing is lost.
     return Response.json({ ok: false, reason: "RESEND_API_KEY not set yet" });
   }
   const batch = await rpc("claim_outbox", { p_limit: 25 });
+  await addCountry(batch ?? []);
   let sent = 0, failed = 0;
   for (const o of batch ?? []) {
     try {

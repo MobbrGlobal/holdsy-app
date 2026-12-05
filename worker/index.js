@@ -82,9 +82,9 @@ async function calFeed(kind, token) {
 
 // Cookieless page-view counting for the marketing pages (see track_view in Supabase).
 // Nothing is stored on the visitor's device; the IP is only used to make a daily-rotating hash and is never saved.
-export const TRACKED = new Set(["/", "/index.html", "/help.html", "/jobs.html", "/privacy.html", "/terms.html", "/app.html", "/help", "/jobs", "/privacy", "/terms", "/app"]);
+export const TRACKED = new Set(["/", "/index.html", "/help.html", "/jobs.html", "/privacy.html", "/terms.html", "/app.html", "/help", "/jobs", "/privacy", "/terms", "/app", "/us", "/us.html"]);
 // Cloudflare serves /x.html at /x, so count both under the .html name the dashboard already uses.
-const CANON = { "/index.html": "/", "/help": "/help.html", "/jobs": "/jobs.html", "/privacy": "/privacy.html", "/terms": "/terms.html", "/app": "/app.html" };
+const CANON = { "/index.html": "/", "/help": "/help.html", "/jobs": "/jobs.html", "/privacy": "/privacy.html", "/terms": "/terms.html", "/app": "/app.html", "/us": "/us.html" };
 const BOT = /bot|crawl|spider|slurp|preview|monitor|headless|lighthouse|pingdom|uptime|curl|wget|python|go-http|java\/|axios|node-fetch|facebookexternalhit|embedly|whatsapp|telegram|discord|slack|vercel|semrush|ahrefs|bing|yandex|baidu|duckduck|petal|gptbot|claude|anthropic|perplexity|bytespider/i;
 export function viewFor(request) {
   if (request.method !== "GET") return null;

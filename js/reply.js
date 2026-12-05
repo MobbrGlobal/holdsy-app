@@ -1,5 +1,5 @@
 // Crew reply page: no login. The link token in ?t= identifies one ask.
-import { sb, esc, money, dates, first, friendly } from "/js/sb.js";
+import { sb, esc, money, dates, first, friendly, countryFromToken, w, locale } from "/js/sb.js";
 
 var box = document.getElementById("r");
 var token = new URLSearchParams(location.search).get("t") || "";
@@ -58,7 +58,7 @@ async function send(ans, note, rate, btn) {
 }
 async function boot() {
   if (!/^[0-9a-f-]{36}$/i.test(token)) { done.apply(null, END.not_found); return; }
-  var r = await sb.rpc("get_ask_public", { p_token: token });
+  var cc = countryFromToken(token); var r = await sb.rpc("get_ask_public", { p_token: token }); await cc;
   if (r.error) throw r.error;
   A = r.data;
   if (!A) { done.apply(null, END.not_found); return; }

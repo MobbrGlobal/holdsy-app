@@ -1,9 +1,9 @@
 // Crew start form: no login. ?t= is the crew member's private link (same as their availability link).
-import { sb, esc, dates, first, friendly } from "/js/sb.js";
+import { sb, esc, dates, first, friendly, setCountry, isUS } from "/js/sb.js";
 
 var box = document.getElementById("r");
 var token = new URLSearchParams(location.search).get("t") || "";
-var D = null, uploads = { insurance: "", rtw: "" };
+var D = null, uploads = { insurance: "", rtw: "", w9: "" };
 var OK_EXT = /\.(pdf|docx?|jpe?g|png|heic|heif)$/i;
 
 function msg(title, text) {
@@ -25,8 +25,15 @@ function form() {
     '<form id="sf" novalidate><div class="f">' +
     sec("About you") +
     inp("legal_name", "Full legal name", 'required autocomplete="name"', true) +
-    inp("phone", "Mobile", 'type="tel" autocomplete="tel"') + inp("email", "Email", 'type="email" autocomplete="email"') +
-    inp("address", "Address", 'autocomplete="street-address"', true) + inp("postcode", "Postcode", 'autocomplete="postal-code"') + inp("dob", "Date of birth", 'type="date"') +
+    inp("phone", isUS() ? "Cell" : "Mobile", 'type="tel" autocomplete="tel"') + inp("email", "Email", 'type="email" autocomplete="email"') +
+    inp("address", "Address", 'autocomplete="street-address"', true) + inp("postcode", isUS() ? "ZIP code" : "Postcode", 'autocomplete="postal-code"') + inp("dob", "Date of birth", 'type="date"') +
+    (isUS() ? (
+    sec("How you work", "So they can pay you the right way.") +
+    sel("employment", "I work as", [["sole_trader", "Independent contractor (1099)"], ["ltd", "Through my LLC or corporation"], ["paye", "On their payroll (W-2)"]], d.employment) +
+    inp("company_name", "Business name (if you have one)") +
+    sec("Your W-9", "The IRS form with your taxpayer ID, so they can pay you and file a 1099. Get a blank one from <a class=\"link\" href=\"https://www.irs.gov/forms-pubs/about-form-w-9\" target=\"_blank\" rel=\"noopener\">irs.gov</a>, fill it in and sign it.") +
+    '<label class="drop drop-sm sf-up full" data-k="w9"><input type="file" accept=".pdf,.jpg,.jpeg,.png,.heic"><b>' + (D.has_w9_file ? "W-9 saved ✓ · upload a new one" : "Upload your signed W-9") + '</b><span class="small muted">PDF or photo, up to 10MB. Only ' + esc(D.company) + " can see it.</span></label>"
+    ) : (
     sec("How you work", "So they can pay you the right way.") +
     sel("employment", "I work as", [["sole_trader", "Self-employed (sole trader)"], ["ltd", "Through my limited company"], ["paye", "PAYE (on their payroll)"]], d.employment) +
     "<label>UTR (if self-employed)" + '<input name="utr" inputmode="numeric" autocomplete="off" placeholder="' + (d.utr_last3 ? "Saved, ends " + esc(d.utr_last3) + ". Leave blank to keep" : "10 digits") + '"></label>' +
@@ -35,17 +42,19 @@ function form() {
     sec("Bank details", "For paying you. These are stored encrypted. Saved details are hidden; leave them blank to keep them.") +
     inp("bank_name", "Bank") + inp("account_name", "Name on the account") +
     "<label>Sort code" + '<input name="sort_code" inputmode="numeric" autocomplete="off" placeholder="' + (d.sort_last2 ? "Saved, ends " + esc(d.sort_last2) + ". Leave blank to keep" : d.sort_code ? esc(d.sort_code.replace(/(\d\d)(\d\d)(\d\d)/, "$1-$2-$3")) : "12-34-56") + '" value=""></label>' +
-    "<label>Account number" + '<input name="account_number" inputmode="numeric" autocomplete="off" placeholder="' + (d.account_last4 ? "Saved, ends " + esc(d.account_last4) + ". Leave blank to keep" : "8 digits") + '"></label>' +
+    "<label>Account number" + '<input name="account_number" inputmode="numeric" autocomplete="off" placeholder="' + (d.account_last4 ? "Saved, ends " + esc(d.account_last4) + ". Leave blank to keep" : "8 digits") + '"></label>'
+    )) +
     sec("Emergency contact") +
     inp("emergency_name", "Name") + inp("emergency_relation", "Relationship") + inp("emergency_phone", "Phone", 'type="tel"') +
     sec("Insurance", "Public liability or equipment insurance, if you have it.") +
     '<label>Insurer<input name="ins_provider" value="' + esc(D.insurance_provider || "") + '"></label><label>Policy number<input name="ins_policy" value="' + esc(D.insurance_policy || "") + '"></label>' +
     '<label>Expiry date<input name="ins_expiry" type="date" value="' + esc(D.insurance_expiry || "") + '"></label>' +
     '<label class="drop drop-sm sf-up" data-k="insurance"><input type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.heic"><b>' + (D.has_insurance_file ? "Certificate saved ✓ · upload a new one" : "Upload your certificate") + '</b><span class="small muted">PDF or photo, up to 10MB</span></label>' +
+    (isUS() ? "" :
     sec("Right to work in the UK") +
     sel("rtw_type", "I can show", [["passport_uk_irish", "UK or Irish passport"], ["share_code", "A share code (eVisa)"], ["visa_permit", "A visa or residence permit"], ["other", "Something else"]], D.rtw_type) +
     '<label>Expiry date (if it has one)<input name="rtw_expiry" type="date" value="' + esc(D.rtw_expiry || "") + '"></label>' +
-    '<label class="drop drop-sm sf-up full" data-k="rtw"><input type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.heic"><b>' + (D.has_rtw_file ? "Document saved ✓ · upload a new one" : "Upload a copy or your share code letter") + '</b><span class="small muted">' + esc(D.company) + " may still need to check the original.</span></label>" +
+    '<label class="drop drop-sm sf-up full" data-k="rtw"><input type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.heic"><b>' + (D.has_rtw_file ? "Document saved ✓ · upload a new one" : "Upload a copy or your share code letter") + '</b><span class="small muted">' + esc(D.company) + " may still need to check the original.</span></label>") +
     sec("Anything else") +
     inp("dietary", "Dietary needs") + inp("access", "Access needs") + '<label class="full">Anything they should know<textarea name="notes">' + v("notes") + "</textarea></label>" +
     '</div><label class="inline" style="margin-top:14px"><input type="checkbox" name="declared"' + (done ? " checked" : "") + "> The details above are correct and I'm happy for " + esc(D.company) + " to keep them to work with me.</label>" +
@@ -78,9 +87,9 @@ function form() {
     var data = {}; keys.forEach(function (k) { if (el[k]) data[k] = el[k].value; });
     btn.disabled = true; btn.textContent = "Saving…";
     try {
-      var r = await sb.rpc("startform_save", { p_token: token, p_data: data,
+      var r = await sb.rpc("startform_save", Object.assign({ p_token: token, p_data: data,
         p_ins: { provider: el.ins_provider.value, policy: el.ins_policy.value, expiry: el.ins_expiry.value, file: uploads.insurance },
-        p_rtw: { type: el.rtw_type.value, expiry: el.rtw_expiry.value, file: uploads.rtw }, p_declared: true });
+        p_rtw: isUS() ? {} : { type: el.rtw_type.value, expiry: el.rtw_expiry.value, file: uploads.rtw }, p_declared: true }, isUS() ? { p_w9: { file: uploads.w9 } } : {}));
       if (r.error) throw r.error;
       if (!r.data || !r.data.ok) throw new Error("This link doesn't work any more.");
       msg("Thanks, that's sent", "Your start form is with " + esc(D.company) + ". You can come back to this link any time to update it, for example when your insurance renews.");
@@ -95,7 +104,7 @@ function form() {
     var r = await sb.rpc("startform_get", { p_token: token });
     if (r.error) throw r.error;
     if (!r.data || !r.data.ok) return msg("Link not recognised", "This link doesn't work any more. Ask whoever sent it for a new one.");
-    D = r.data; D.data = D.data || {};
+    D = r.data; D.data = D.data || {}; setCountry(D.country);
     if (!D.data.legal_name && D.name) D.data.legal_name = D.name;
     if (!D.data.email && D.email) D.data.email = D.email;
     if (!D.data.phone && D.phone) D.data.phone = D.phone;
