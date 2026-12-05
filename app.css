@@ -340,4 +340,4 @@ details.range{border:1px solid var(--line);border-radius:12px;padding:10px 14px;
 .shot-specs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.shot-specs span{font-size:12.5px;font-weight:600;background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:2px 9px}
 .shot.done .shot-main .t{text-decoration:line-through;color:var(--mut)}.shot.done .shot-specs{opacity:.55}
 .shot-move{display:flex;flex-direction:column;gap:2px}.shot-move .btn{padding:2px 9px}
-@media(max-width:640px){.shot-move{flex-direction:row}.shot{flex-wrap:wrap}.shot-move{margin-left:48px}}
+@media(max-width:640px){.shot{gap:10px}.shot-move .btn{padding:2px 6px}}
