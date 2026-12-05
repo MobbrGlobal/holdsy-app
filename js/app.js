@@ -3,6 +3,7 @@
 import { sb, esc, money, dates, first, initials, ago, friendly } from "/js/sb.js";
 import { ARTICLES, HELP_CATS, searchHelp, helpMd } from "/js/help.js";
 import { cvToText, parseCv, cvNote } from "/js/cvread.js";
+import { industry } from "/js/industry.js";
 import { pwaInit, install as pwaInstall, appCardHtml, fillPushBox, pushOn, pushOff, pushTest } from "/js/pwa.js";
 
 var S = { user: null, member: null, companies: [], cid: "", company: null, crew: [], jobs: [], roles: [], asks: [], activity: [], members: [], invites: [], clients: [], enquiries: [], quotes: [], posts: [], apps: [] };
@@ -483,7 +484,7 @@ function jobForm(j) {
   j = j || {};
   var rs = j.id ? S.roles.filter(function (r) { return r.job_id === j.id; }) : [];
   openDrawer(j.id ? "Edit job" : "New job",
-    '<form id="jf" novalidate><div class="f">' + (!j.id && (S.templates || []).some(function (t) { return t.kind === "job"; }) ? '<label class="full">Start from a template<select id="jtpl"><option value="">No template</option>' + S.templates.filter(function (t) { return t.kind === "job"; }).map(function (t) { return '<option value="' + esc(t.id) + '">' + esc(t.name) + "</option>"; }).join("") + "</select></label>" : "") + '<label class="full">Job name<input name="title" required maxlength="160" value="' + esc(j.title) + '" placeholder="e.g. Spring campaign, Leeds"></label>' +
+    '<form id="jf" novalidate><div class="f">' + (!j.id && (S.templates || []).some(function (t) { return t.kind === "job"; }) ? '<label class="full">Start from a template<select id="jtpl"><option value="">No template</option>' + S.templates.filter(function (t) { return t.kind === "job"; }).map(function (t) { return '<option value="' + esc(t.id) + '">' + esc(t.name) + "</option>"; }).join("") + "</select></label>" : "") + '<label class="full">Job name<input name="title" required maxlength="160" value="' + esc(j.title) + '" placeholder="' + esc(IND().examples.jobName) + '"></label>' +
     '<label>Starts<input name="start" type="date" value="' + esc(j.start_date) + '"></label><label>Ends<input name="end" type="date" value="' + esc(j.end_date) + '"></label>' +
     '<label class="full">Location<input name="location" value="' + esc(j.location) + '" placeholder="e.g. Leeds"></label>' +
     '<label class="full">Notes for crew<textarea name="notes" placeholder="Call time, parking, kit, anything crew should know before saying yes">' + esc(j.notes) + "</textarea></label></div>" +
@@ -531,8 +532,9 @@ function jobForm(j) {
     }, e.target.querySelector("[type=submit]") || document.querySelector('[form="jf"]')).catch(function () { });
   });
 }
-var ROLES = ["Producer", "Production Manager", "Production Coordinator", "Director", "1st AD", "2nd AD", "DoP", "Camera Operator", "1st AC", "2nd AC", "DIT", "Gaffer", "Best Boy", "Spark", "Grip", "Sound Recordist", "Boom Op", "Art Director", "Props", "Hair & Make-up", "Stylist", "Wardrobe", "Runner", "Driver", "Editor", "Colourist", "Photographer", "Drone Operator", "Steadicam Operator", "Location Manager"];
-function roleList() { return '<datalist id="rolelist">' + ROLES.map(function (r) { return "<option>" + esc(r) + "</option>"; }).join("") + "</datalist>"; }
+// Role list, wording and examples come from the company's industry (js/industry.js).
+function IND() { return industry(S.company); }
+function roleList() { return '<datalist id="rolelist">' + IND().roles.map(function (r) { return "<option>" + esc(r) + "</option>"; }).join("") + "</datalist>"; }
 
 /* ---------- one job ---------- */
 function viewJob(page, title, acts) {
@@ -643,7 +645,7 @@ function availAllForm() {
 // Fill the open crew form from a CV. Only empty fields are filled; nothing is saved until they press Save.
 async function fillFromCv(file) {
   if (!/\.(pdf|docx)$/i.test(file.name)) return null;
-  var p = parseCv(await cvToText(file).catch(function () { return ""; }), ROLES); if (!p) return [];
+  var p = parseCv(await cvToText(file).catch(function () { return ""; }), IND().roles); if (!p) return [];
   var f = $("#cf"); if (!f) return [];
   var el = f.elements, done = [];
   function put(name, val, label) { if (val == null || val === "" || !el[name] || String(el[name].value).trim()) return; el[name].value = val; el[name].classList.add("cv-fill"); done.push(label); }
