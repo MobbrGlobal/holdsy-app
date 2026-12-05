@@ -1205,7 +1205,7 @@ function viewSettings(page, title, acts) {
   page.innerHTML = '<div class="cols"><section class="card"><div class="card-h"><h2>Company</h2></div><div class="card-b"><form id="sf" novalidate><label>Company name<input name="name" required maxlength="120" value="' + esc(c.name) + '"' + (own ? "" : " disabled") + '></label><label>Replies go to<input name="reply" type="email" value="' + esc(c.reply_to_email) + '"' + (own ? "" : " disabled") + '></label><p class="small muted" style="margin-top:-6px">When crew reply to a Holdsy email, it goes here.</p>' +
     '<div class="f"><label>Currency<select name="cur"' + (own ? "" : " disabled") + ">" + ["GBP", "EUR", "USD"].map(function (x) { return "<option" + (c.currency === x ? " selected" : "") + ">" + x + "</option>"; }).join("") + '</select></label><label>Time zone<input name="tz" value="' + esc(c.timezone) + '"' + (own ? "" : " disabled") + "></label></div>" + '<label>Payment details for client invoices <span class="muted" style="font-weight:400">(bank name, account, sort code or a payment link)</span><textarea name="pay" maxlength="1000" placeholder="e.g. Mobbr Ltd · Starling · Sort code 00-00-00 · Account 12345678"' + (own ? "" : " disabled") + ">" + esc(c.payment_details || "") + "</textarea></label>" + "<p class=\"err\"></p>" + (own ? '<button class="btn">Save</button>' : '<p class="small muted">Only the owner can change these.</p>') + "</form>" + logoBlock() + "</div></section>" +
     '<section class="card"><div class="card-h"><h2>Your plan</h2></div><div class="card-b">' + planCard() + '</div><div class="card-h"><h2>You</h2></div><div class="card-b small">' + esc(S.user.email) + '<p class="mkt-line">Holdsy updates by email: <b>' + (S.mkt ? "on" : "off") + '</b> <button class="link" data-act="mkt">' + (S.mkt ? "Turn off" : "Turn on") + '</button></p><p><button class="btn btn-line btn-sm" data-act="signout">Sign out</button>' + (checklistHidden() && checklistSteps().some(function (x) { return !x.done; }) ? ' <button class="btn btn-ghost btn-sm" data-act="show-checklist">Show the getting-started list</button>' : "") + '</p></div></section></div>' +
-    '<div class="cols">' + appCardHtml() + templatesCard() + "</div>" + '<div class="cols">' + calendarCard() + "</div>" + '<div class="cols">' + dataCard() + "</div>";
+    '<div class="cols">' + appCardHtml() + templatesCard() + "</div>" + '<div class="cols">' + calendarCard() + payCard() + "</div>" + '<div class="cols">' + dataCard() + "</div>";
   fillPushBox().catch(function () { });
   wireLogo();
   if (own) $("#sf").addEventListener("submit", async function (e) {
@@ -1863,6 +1863,8 @@ document.addEventListener("click", async function (e) {
     else if (a === "app-add") { var ap = byId(S.apps, id); await run(function () { return appAdd(ap, b.getAttribute("data-ask") === "1"); }, b); }
     else if (a === "app-st") { var st = b.getAttribute("data-st"), ax = byId(S.apps, id); await run(async function () { q(await sb.from("applications").update({ status: st }).eq("id", id)); await refresh(); openPost(byId(S.posts, ax.post_id)); }, b); }
     else if (a === "cal-reset") { if (confirm("Make a new calendar link? The old one stops working, so anyone using it will need the new one.")) await run(async function () { q(await sb.from("companies").update({ cal_token: crypto.randomUUID() }).eq("id", S.cid)); await refresh(); toast("New calendar link made"); }, b); }
+    else if (a === "pay-connect") await run(async function () { var r = await sb.functions.invoke("holdsy-pay", { body: { action: "connect", company_id: S.cid } }); if (r.error || !r.data || !r.data.url) throw new Error((r.data && r.data.error) || "Couldn't reach Stripe. Try again in a minute."); location.href = r.data.url; }, b);
+    else if (a === "pay-check") await run(async function () { await payStatus(); await refresh(); toast(S.company.stripe_account_ready ? "You're all set to take card payments" : "Stripe still needs a few details. Press Finish setting up."); }, b);
     else if (a === "quote-job") quoteToJob(byId(S.quotes, id));
     else if (a === "chase-quote") chaseQuote(byId(S.quotes, id));
     else if (a === "job-invoice") invoiceForJob(byId(S.jobs, id));
@@ -2222,7 +2224,7 @@ function shareInvoice(x, chase) {
   openDrawer((chase ? "Chase invoice #" : "Send invoice #") + x.number, '<p style="margin-top:0">' + (chase ? esc(m.c.name || "Your client") + " hasn't paid yet. A friendly reminder:" : "Your invoice is ready. Send <b>" + esc(m.c.name || "your client") + "</b> this link. It also shows in their client portal, and you'll see here when they open it.") + '</p><div class="note" style="word-break:break-all">' + esc(m.link) + '</div><div class="toolbar" style="margin:12px 0">' + (m.mt ? '<a class="btn" href="' + esc(m.mt) + '">Email it to ' + esc(m.c.email) + "</a>" : "") + '<button class="btn btn-line" data-act="copy" data-text="' + esc(m.link) + '">Copy link</button></div><p class="small muted">When the money lands, open the invoice and press <b>Mark paid</b>.</p>', '<button class="btn" data-close>Done</button>');
 }
 async function setCinvStatus(id, st, b) {
-  await run(async function () { q(await sb.from("client_invoices").update({ status: st }).eq("id", id)); closeDrawer(); await refresh(); toast(st === "paid" ? "Marked paid. Nice one." : st === "void" ? "Invoice cancelled" : "Marked unpaid"); }, b);
+  await run(async function () { q(await sb.from("client_invoices").update(st === "paid" ? { status: st, paid_via: "manual" } : st === "sent" ? { status: st, paid_via: null } : { status: st }).eq("id", id)); closeDrawer(); await refresh(); toast(st === "paid" ? "Marked paid. Nice one." : st === "void" ? "Invoice cancelled" : "Marked unpaid"); }, b);
 }
 
 function clientHistory(c) {
@@ -2285,3 +2287,25 @@ function calendarCard() {
   return '<section class="card"><div class="card-h"><h2>Your calendar</h2></div><div class="card-b"><p class="small" style="margin-top:0">Every job, with who\'s booked and pencilled, in the calendar you already use. It updates on its own every hour or so.</p>' + calButtons("c", c.cal_token) +
     '<p class="small muted" style="margin:10px 0 0">Anyone with this link can see your jobs, so share it only with your team.' + (isOwner() ? ' <button type="button" class="link" data-act="cal-reset">Make a new link</button> if it gets out.' : "") + "</p></div></section>";
 }
+
+/* ---------- card payments on client invoices (Stripe Connect) ---------- */
+function payCard() {
+  if (!bizOn()) return "";
+  var c = S.company, own = isOwner();
+  var body = c.stripe_account_ready
+    ? '<p style="margin-top:0"><span class="pill s-confirmed">Taking card payments</span></p><p class="small">Your client invoices have a <b>Pay by card</b> button. The money goes straight to your Stripe account, and the invoice marks itself paid. Stripe\'s fee is about 1.5% + 20p on UK cards. Holdsy takes nothing.</p>'
+    : c.stripe_account
+      ? '<p class="small" style="margin-top:0">Stripe still needs a few details before you can take payments.</p>' + (own ? '<div class="toolbar" style="margin:0"><button class="btn btn-sm" data-act="pay-connect">Finish setting up</button><button class="btn btn-sm btn-line" data-act="pay-check">Check again</button></div>' : "")
+      : '<p class="small" style="margin-top:0">Let clients pay invoices by card. The money goes straight to your own Stripe account, and invoices mark themselves paid. Stripe charges about 1.5% + 20p on UK cards. Holdsy takes nothing.</p>' + (own ? '<button class="btn btn-sm" data-act="pay-connect">Connect Stripe</button>' : '<p class="small muted">Ask your account owner to connect Stripe.</p>');
+  return '<section class="card"><div class="card-h"><h2>Card payments</h2></div><div class="card-b">' + body + "</div></section>";
+}
+async function payStatus() { try { await sb.functions.invoke("holdsy-pay", { body: { action: "status", company_id: S.cid } }); } catch (e) { console.warn(e); } }
+// Back from Stripe onboarding: check the account and tidy the address bar.
+(function () {
+  if (new URLSearchParams(location.search).get("stripe") !== "done") return;
+  history.replaceState(null, "", "/app.html" + location.hash);
+  var tries = 0, t = setInterval(async function () {
+    if (!S.cid) { if (++tries > 40) clearInterval(t); return; }
+    clearInterval(t); await payStatus(); await refresh(); toast(S.company.stripe_account_ready ? "Stripe connected. Your invoices can now be paid by card." : "Stripe saved. It may need a few more details before payments switch on.");
+  }, 500);
+})();

@@ -32,11 +32,20 @@ async function invoice() {
     '<table class="tbl qtbl"><thead><tr><th>Description</th><th>Qty</th><th class="r">Rate</th><th class="r">Amount</th></tr></thead><tbody>' + (x.items || []).map(function (i) {
       return "<tr><td>" + esc(i.desc) + "</td><td>" + esc(+i.qty) + " " + esc(i.unit === "fixed" ? "" : i.unit + (+i.qty === 1 ? "" : "s")) + '</td><td class="r">' + esc(money(i.rate, cur)) + '</td><td class="r">' + esc(money((+i.qty || 0) * (+i.rate || 0), cur)) + "</td></tr>";
     }).join("") + '</tbody></table><div class="qtot"><div><span>Subtotal</span><b>' + esc(money(x.subtotal, cur)) + "</b></div>" + (+x.vat ? "<div><span>VAT " + (+x.vat_rate) + "%</span><b>" + esc(money(x.vat, cur)) + "</b></div>" : "") + '<div class="qt"><span>Total to pay</span><b>' + esc(money(x.total, cur)) + "</b></div></div>" +
+    (x.status !== "paid" && P.get("paid") === "1" ? '<div class="note" style="margin-top:18px">✓ Thanks, your card payment went through. This page will show it as paid in a moment.</div>' : "") +
+    (x.can_pay ? '<div class="noprint" style="margin-top:18px"><button class="btn" id="paycard">Pay ' + esc(money(x.total, cur)) + ' by card</button><p class="err" id="payerr"></p></div>' : "") +
     (x.status === "paid" ? '<div class="note" style="margin-top:18px">✓ Paid ' + esc(d(x.paid_at)) + ". Thank you.</div>" :
       x.payment_details ? '<div class="note" style="margin-top:18px;white-space:pre-wrap"><b>How to pay</b><br>' + esc(x.payment_details) + "<br><span class=\"small muted\">Please use invoice #" + x.number + " as the reference.</span></div>" : '<div class="note" style="margin-top:18px">Please <a class="link" href="mailto:' + esc(x.company_email || "") + '">contact ' + esc(x.company_name) + "</a> for payment details.</div>") +
     (x.terms ? '<div style="margin-top:18px"><div class="small" style="font-weight:700">Notes</div><p class="small" style="white-space:pre-wrap;margin-top:4px">' + esc(x.terms) + "</p></div>" : "") +
     "</div></article>" +
     '<p class="noprint" style="margin-top:12px"><button class="btn btn-sm btn-line" onclick="window.print()">Print or save as PDF</button></p>' + foot();
+  var pb = document.getElementById("paycard");
+  if (pb) pb.addEventListener("click", async function () {
+    pb.disabled = true; pb.textContent = "Opening secure payment…";
+    try { var r = await sb.functions.invoke("holdsy-pay", { body: { action: "checkout", token: itok } }); if (r.error || !r.data || !r.data.url) throw new Error((r.data && r.data.error) || "Card payment isn't available right now. Please use the bank details."); location.href = r.data.url; }
+    catch (e) { document.getElementById("payerr").textContent = friendly(e); pb.disabled = false; pb.textContent = "Pay " + money(x.total, cur) + " by card"; }
+  });
+  if (P.get("paid") === "1" && x.status !== "paid") setTimeout(function () { history.replaceState(null, "", "/portal.html?i=" + itok); invoice(); }, 6000);
 }
 async function quote() {
   var r = await sb.rpc("get_quote_public", { p_token: qtok }); if (r.error) throw r.error; var x = r.data; if (!x) return gone();
