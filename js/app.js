@@ -233,6 +233,23 @@ function resetView() {
 }
 
 /* ---------- onboarding ---------- */
+// US time zones for US accounts. The browser's own zone if it's one of them, otherwise Eastern.
+var US_ZONES = [["America/New_York", "Eastern (New York)"], ["America/Chicago", "Central (Chicago)"], ["America/Denver", "Mountain (Denver)"], ["America/Phoenix", "Arizona (Phoenix)"], ["America/Los_Angeles", "Pacific (Los Angeles)"], ["America/Anchorage", "Alaska (Anchorage)"], ["Pacific/Honolulu", "Hawaii (Honolulu)"]];
+function usZone(tz) {
+  if (!tz) { try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) { tz = ""; } }
+  if (US_ZONES.some(function (z) { return z[0] === tz; })) return tz;
+  if (/^America\/(Detroit|Indiana|Kentucky)/.test(tz)) return "America/New_York";
+  if (/^America\/(North_Dakota|Menominee)/.test(tz)) return "America/Chicago";
+  if (/^America\/Boise/.test(tz)) return "America/Denver";
+  if (/^America\/(Juneau|Sitka|Nome|Yakutat|Metlakatla)/.test(tz)) return "America/Anchorage";
+  return "America/New_York";
+}
+function tzField(c, own) {
+  var dis = own ? "" : " disabled";
+  if (!isUS()) return '<label>Time zone<input name="tz" value="' + esc(c.timezone) + '"' + dis + "></label>";
+  var cur = US_ZONES.some(function (z) { return z[0] === c.timezone; }) ? c.timezone : usZone();
+  return '<label>Time zone<select name="tz"' + dis + ">" + US_ZONES.map(function (z) { return '<option value="' + z[0] + '"' + (z[0] === cur ? " selected" : "") + ">" + esc(z[1]) + "</option>"; }).join("") + "</select></label>";
+}
 // Came from the US page (it sets holdsy-country), or a US time zone: start the country on United States.
 function signupUS() {
   try { if (localStorage.getItem("holdsy-country") === "US") return true; } catch (e) { /* storage off */ }
@@ -255,7 +272,7 @@ function onboardView() {
     try {
       var tz = "Europe/London"; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || tz; } catch (x) { /* default */ }
       var args = { p_name: el.name.value.trim(), p_my_name: el.me.value.trim(), p_currency: el.cur.value, p_timezone: tz, p_plan: (e.target.querySelector("[name=plan]:checked") || {}).value || "production" };
-      if (el.country.value === "US") args.p_country = "US"; // UK sign-ups send exactly what they always have
+      if (el.country.value === "US") { args.p_country = "US"; args.p_timezone = usZone(tz); } // UK sign-ups send exactly what they always have
       var cid = q(await sb.rpc("create_company", args));
       try { localStorage.removeItem("holdsy-plan"); } catch (x) { /* storage off */ }
       try { localStorage.setItem("holdsy-company", cid); } catch (x) { /* storage off */ }
@@ -1352,7 +1369,7 @@ function viewSettings(page, title, acts) {
   title.textContent = "Settings"; acts.innerHTML = "";
   var c = S.company, own = isOwner();
   page.innerHTML = '<div class="cols"><section class="card"><div class="card-h"><h2>Company</h2></div><div class="card-b"><form id="sf" novalidate><label>Company name<input name="name" required maxlength="120" value="' + esc(c.name) + '"' + (own ? "" : " disabled") + '></label><label>Replies go to<input name="reply" type="email" value="' + esc(c.reply_to_email) + '"' + (own ? "" : " disabled") + '></label><p class="small muted" style="margin-top:-6px">When crew reply to a Holdsy email, it goes here.</p>' +
-    '<div class="f"><label>Currency<select name="cur"' + (own ? "" : " disabled") + ">" + ["GBP", "EUR", "USD"].map(function (x) { return "<option" + (c.currency === x ? " selected" : "") + ">" + x + "</option>"; }).join("") + '</select></label><label>Time zone<input name="tz" value="' + esc(c.timezone) + '"' + (own ? "" : " disabled") + "></label></div>" +
+    '<div class="f"><label>Currency<select name="cur"' + (own ? "" : " disabled") + ">" + ["GBP", "EUR", "USD"].map(function (x) { return "<option" + (c.currency === x ? " selected" : "") + ">" + x + "</option>"; }).join("") + "</select></label>" + tzField(c, own) + "</div>" +
     ("country" in c ? '<label>Country<select name="country"' + (own ? "" : " disabled") + '><option value="GB"' + (c.country !== "US" ? " selected" : "") + '>United Kingdom (or elsewhere)</option><option value="US"' + (c.country === "US" ? " selected" : "") + '>United States</option></select></label><p class="small muted" style="margin-top:-6px">Sets date format, wording and which paperwork crew are asked for.</p>' : "") +
     '<label>Payment details for client invoices <span class="muted" style="font-weight:400">(' + w("bank name, account, sort code or a payment link", "bank name, routing and account number, or a payment link") + ')</span><textarea name="pay" maxlength="1000" placeholder="' + w("e.g. Mobbr Ltd · Starling · Sort code 00-00-00 · Account 12345678", "e.g. Your Company LLC · Chase · Routing 000000000 · Account 000000000") + '"' + (own ? "" : " disabled") + ">" + esc(c.payment_details || "") + "</textarea></label>" + "<p class=\"err\"></p>" + (own ? '<button class="btn">Save</button>' : '<p class="small muted">Only the owner can change these.</p>') + "</form>" + logoBlock() + "</div></section>" +
     '<section class="card"><div class="card-h"><h2>Your plan</h2></div><div class="card-b">' + planCard() + '</div><div class="card-h"><h2>You</h2></div><div class="card-b small">' + esc(S.user.email) + '<p class="mkt-line">Holdsy updates by email: <b>' + (S.mkt ? "on" : "off") + '</b> <button class="link" data-act="mkt">' + (S.mkt ? "Turn off" : "Turn on") + '</button></p><p><button class="btn btn-line btn-sm" data-act="signout">Sign out</button>' + (checklistHidden() && checklistSteps().some(function (x) { return !x.done; }) ? ' <button class="btn btn-ghost btn-sm" data-act="show-checklist">Show the getting-started list</button>' : "") + '</p></div></section></div>' +
@@ -1362,7 +1379,10 @@ function viewSettings(page, title, acts) {
   if (own) $("#sf").addEventListener("submit", async function (e) {
     e.preventDefault(); var el = e.target.elements;
     var upd = { name: el.name.value.trim(), reply_to_email: el.reply.value.trim() || null, currency: el.cur.value, timezone: el.tz.value.trim() || "Europe/London", payment_details: el.pay.value.trim() || null };
-    if (el.country && el.country.value !== (c.country === "US" ? "US" : "GB")) upd.country = el.country.value; // only sent when it changes
+    if (el.country && el.country.value !== (c.country === "US" ? "US" : "GB")) {
+      upd.country = el.country.value; // only sent when it changes
+      if (upd.country === "US" && !US_ZONES.some(function (z) { return z[0] === upd.timezone; })) upd.timezone = usZone(); // moving to the US: a US time zone, not London
+    }
     await run(async function () { q(await sb.from("companies").update(upd).eq("id", S.cid)); await loadCompanies(); await refresh(); toast("Saved"); }, e.target.querySelector(".btn")).catch(function () { });
   });
 }
