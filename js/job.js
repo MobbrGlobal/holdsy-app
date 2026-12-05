@@ -1,5 +1,6 @@
 // Public crew call page (/job.html?p=<post token>) and company jobs board (/jobs.html?c=<company key>).
 import { sb, esc, money, dates, friendly } from "/js/sb.js";
+import { cvToText } from "/js/cvread.js";
 var EMBEDJ = new URLSearchParams(location.search).get("embed") === "1";
 if (EMBEDJ) { document.body.classList.add("embed"); if (window.ResizeObserver) new ResizeObserver(function () { window.parent.postMessage({ holdsy: "height", h: Math.ceil(document.body.getBoundingClientRect().height) + 12 }, "*"); }).observe(document.body); }
 var box = document.getElementById("r"), Q = new URLSearchParams(location.search), ptok = Q.get("p") || "", ckey = Q.get("c") || "", uuid = /^[0-9a-f-]{36}$/i;
@@ -70,23 +71,6 @@ async function post() {
       document.getElementById("apply").innerHTML = '<div class="card-b"><div class="empty" style="padding:24px 0"><div class="big">✓</div><b>' + (res.data.already ? "You've already applied" : "Application sent") + "</b><br>" + esc(p.company_name) + " will be in touch if it's a fit. Good luck!</div></div>";
     } catch (x) { err.textContent = friendly(x); b.disabled = false; b.textContent = "Send application"; }
   });
-}
-// Read the text out of a CV in the browser (PDF via pdf.js, Word via mammoth), so it can be matched against the role.
-function loadScript(src) { return new Promise(function (ok, no) { var s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
-async function cvToText(file) {
-  var name = file.name.toLowerCase(), buf = await file.arrayBuffer();
-  if (name.endsWith(".pdf")) {
-    var pdfjs = await import("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.min.mjs");
-    pdfjs.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.worker.min.mjs";
-    var doc = await pdfjs.getDocument({ data: buf }).promise, out = [];
-    for (var i = 1; i <= Math.min(doc.numPages, 8); i++) { var pg = await doc.getPage(i), tc = await pg.getTextContent(); out.push(tc.items.map(function (t) { return t.str; }).join(" ")); }
-    return out.join("\n");
-  }
-  if (name.endsWith(".docx")) {
-    if (!window.mammoth) await loadScript("https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js");
-    var res = await window.mammoth.extractRawText({ arrayBuffer: buf }); return res.value || "";
-  }
-  return "";
 }
 async function board() {
   var r = await sb.rpc("list_posts_public", { p_key: ckey }); if (r.error) throw r.error; var o = r.data; if (!o) return gone("This page isn't available");

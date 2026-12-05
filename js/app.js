@@ -2,6 +2,7 @@
 // All data access goes through Supabase with row-level security; the engine runs on the server every minute.
 import { sb, esc, money, dates, first, initials, ago, friendly } from "/js/sb.js";
 import { ARTICLES, HELP_CATS, searchHelp, helpMd } from "/js/help.js";
+import { cvToText, parseCv, cvNote } from "/js/cvread.js";
 import { pwaInit, install as pwaInstall, appCardHtml, fillPushBox, pushOn, pushOff, pushTest } from "/js/pwa.js";
 
 var S = { user: null, member: null, companies: [], cid: "", company: null, crew: [], jobs: [], roles: [], asks: [], activity: [], members: [], invites: [], clients: [], enquiries: [], quotes: [], posts: [], apps: [] };
@@ -639,15 +640,51 @@ function availAllForm() {
   openDrawer("Ask crew for their availability", t.length ? '<p style="margin-top:0">Holdsy will email <b>' + t.length + "</b> " + (t.length === 1 ? "person" : "people") + " their private link to mark the days they can't work. Anyone who's updated in the last 30 days is left out.</p>" + '<ul class="rows">' + t.slice(0, 50).map(function (c) { return "<li>" + av(c.name) + '<div class="grow"><b>' + esc(c.name) + '</b><div class="small muted">' + esc(c.email) + "</div></div></li>"; }).join("") + "</ul>" + (t.length > 50 ? '<p class="small muted">and ' + (t.length - 50) + " more</p>" : "") : '<div class="empty">Everyone\'s updated their availability in the last 30 days.</div>',
     '<button class="btn btn-line" data-close>Cancel</button>' + (t.length ? '<button class="btn" data-act="avail-all-go">Send ' + t.length + " link" + (t.length === 1 ? "" : "s") + "</button>" : ""));
 }
+// Fill the open crew form from a CV. Only empty fields are filled; nothing is saved until they press Save.
+async function fillFromCv(file) {
+  if (!/\.(pdf|docx)$/i.test(file.name)) return null;
+  var p = parseCv(await cvToText(file).catch(function () { return ""; }), ROLES); if (!p) return [];
+  var f = $("#cf"); if (!f) return [];
+  var el = f.elements, done = [];
+  function put(name, val, label) { if (val == null || val === "" || !el[name] || String(el[name].value).trim()) return; el[name].value = val; el[name].classList.add("cv-fill"); done.push(label); }
+  put("name", p.name, "name"); put("email", p.email, "email"); put("phone", p.phone, "mobile"); put("role", p.role, "role"); put("town", p.town, "town"); put("rate", p.day_rate, "day rate");
+  var note = cvNote(p);
+  if (note && el.notes && el.notes.value.indexOf("From CV:") < 0) { el.notes.value = (el.notes.value.trim() ? el.notes.value.trim() + "\n" : "") + note; el.notes.classList.add("cv-fill"); done.push("kit and experience"); }
+  return done;
+}
+function cvToast(done) {
+  if (done === null) return;
+  if (!done.length) toast("Couldn't pick anything new out of that CV. Fill in the details yourself.");
+  else toast("Filled in " + done.join(", ") + " from the CV. Check it, then press Save.");
+}
 function crewForm(c, then) {
   c = c || {};
-  openDrawer(c.id ? c.name : "Add crew", (c.id ? paperBlock(c) + availBlock(c) + '<div style="font-weight:800;margin:4px 0 8px">Details</div>' : '<label class="drop drop-sm" id="cdrop"><input type="file" id="cfile" accept=".xlsx,.xlsm,.xls,.ods,.numbers,.csv,.tsv,.txt,.vcf,text/csv,text/vcard"><b>Got a list? Drop your spreadsheet here</b><span class="small muted">Excel, Google Sheets, CSV or phone contacts. Holdsy adds everyone for you.</span></label><div class="or"><span>or add one person</span></div>') + '<form id="cf" novalidate><div class="f"><label class="full">Name<input name="name" required maxlength="120" value="' + esc(c.name) + '"></label><label>Email<input name="email" type="email" required value="' + esc(c.email) + '"></label><label>Mobile<input name="phone" type="tel" value="' + esc(c.phone) + '"></label><label>Role<input name="role" list="rolelist" value="' + esc(c.role) + '"></label><label>Town<input name="town" value="' + esc(c.town) + '"></label><label>Day rate<input name="rate" type="number" min="0" value="' + esc(c.day_rate) + '"></label><label class="full">Notes<textarea name="notes" placeholder="Kit, credits, anything to remember">' + esc(c.notes) + "</textarea></label></div>" + roleList() + '<p class="small muted">Holdsy emails crew to ask if they\'re free, so an email address is needed.</p><p class="err"></p></form>',
+  openDrawer(c.id ? c.name : "Add crew", (c.id ? paperBlock(c) + availBlock(c) + '<div style="font-weight:800;margin:4px 0 8px">Details</div>' : '<label class="drop drop-sm" id="cdrop"><input type="file" id="cfile" accept=".xlsx,.xlsm,.xls,.ods,.numbers,.csv,.tsv,.txt,.vcf,text/csv,text/vcard"><b>Got a list? Drop your spreadsheet here</b><span class="small muted">Excel, Google Sheets, CSV or phone contacts. Holdsy adds everyone for you.</span></label><div class="or"><span>or add one person</span></div><label class="drop drop-sm" id="cvdrop"><input type="file" id="cvfile" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"><b>Got their CV? Drop it here</b><span class="small muted" id="cvmsg">PDF or Word. Holdsy fills in their details and keeps the CV on file.</span></label>') + '<form id="cf" novalidate><div class="f"><label class="full">Name<input name="name" required maxlength="120" value="' + esc(c.name) + '"></label><label>Email<input name="email" type="email" required value="' + esc(c.email) + '"></label><label>Mobile<input name="phone" type="tel" value="' + esc(c.phone) + '"></label><label>Role<input name="role" list="rolelist" value="' + esc(c.role) + '"></label><label>Town<input name="town" value="' + esc(c.town) + '"></label><label>Day rate<input name="rate" type="number" min="0" value="' + esc(c.day_rate) + '"></label><label class="full">Notes<textarea name="notes" placeholder="Kit, credits, anything to remember">' + esc(c.notes) + "</textarea></label></div>" + roleList() + '<p class="small muted">Holdsy emails crew to ask if they\'re free, so an email address is needed.</p><p class="err"></p></form>',
     (c.id ? '<button class="btn btn-ghost danger" data-act="del-crew" data-id="' + esc(c.id) + '">Delete</button>' : "") + '<button class="btn btn-line" data-close>Cancel</button><button class="btn" type="submit" form="cf">Save</button>');
   var upi = $("#dbody [data-up]");
   if (upi) upi.addEventListener("change", async function () {
     var f = upi.files[0]; if (!f) return;
-    await run(async function () { await uploadFile(f, c.id, ($("#upkind") || {}).value || "other"); await refresh(); crewForm(byId(S.crew, c.id)); toast("Uploaded"); }).catch(function () { });
+    var kind = ($("#upkind") || {}).value || "other";
+    await run(async function () {
+      await uploadFile(f, c.id, kind); await refresh(); crewForm(byId(S.crew, c.id));
+      if (kind === "cv" && /\.(pdf|docx)$/i.test(f.name)) { toast("Uploaded. Reading the CV…"); cvToast(await fillFromCv(f)); } else toast("Uploaded");
+    }).catch(function () { });
   });
+  var pendingCv = null, cvd = $("#cvdrop");
+  if (cvd) {
+    var takeCv = async function (f) {
+      if (!f) return;
+      if (!/\.(pdf|docx)$/i.test(f.name)) { toast("Drop the CV as a PDF or Word (.docx) file.", true); return; }
+      if (f.size > 10 * 1024 * 1024) { toast("That file is over 10MB.", true); return; }
+      pendingCv = f; $("#cvmsg").textContent = "Reading " + f.name + "…";
+      var done = await fillFromCv(f); cvToast(done);
+      $("#cvmsg").textContent = f.name + " will be saved to their files.";
+    };
+    $("#cvfile").addEventListener("change", function (e) { takeCv(e.target.files[0]); });
+    ["dragenter", "dragover"].forEach(function (ev) { cvd.addEventListener(ev, function (e) { e.preventDefault(); cvd.classList.add("on"); }); });
+    ["dragleave", "drop"].forEach(function (ev) { cvd.addEventListener(ev, function (e) { e.preventDefault(); cvd.classList.remove("on"); }); });
+    cvd.addEventListener("drop", function (e) { takeCv(e.dataTransfer && e.dataTransfer.files[0]); });
+  }
   var cd = $("#cdrop");
   if (cd) {
     $("#cfile").addEventListener("change", function (e) { if (e.target.files[0]) importForm(e.target.files[0]); });
@@ -660,8 +697,9 @@ function crewForm(c, then) {
     if (!el.name.value.trim() || !el.email.value.trim()) { err.textContent = "Add a name and email."; return; }
     var data = { name: el.name.value.trim(), email: el.email.value.trim().toLowerCase(), phone: el.phone.value.trim() || null, role: el.role.value.trim() || null, town: el.town.value.trim() || null, day_rate: el.rate.value === "" ? null : Number(el.rate.value), notes: el.notes.value.trim() || null };
     await run(async function () {
-      if (c.id) q(await sb.from("crew").update(data).eq("id", c.id)); else q(await sb.from("crew").insert(Object.assign({ company_id: S.cid }, data)));
-      closeDrawer(); await refresh(); toast(c.id ? "Saved" : data.name + " added"); if (then) then();
+      if (c.id) q(await sb.from("crew").update(data).eq("id", c.id));
+      else { var nc = q(await sb.from("crew").insert(Object.assign({ company_id: S.cid }, data)).select().single()); if (pendingCv && nc) { try { await uploadFile(pendingCv, nc.id, "cv"); } catch (x) { console.warn(x); toast(data.name + " added, but the CV didn't upload. Add it from their profile.", true); closeDrawer(); await refresh(); if (then) then(); return; } } }
+      closeDrawer(); await refresh(); toast(c.id ? "Saved" : data.name + " added" + (pendingCv ? " with their CV" : "")); if (then) then();
     }, document.querySelector('[form="cf"]')).catch(function () { });
   });
 }
