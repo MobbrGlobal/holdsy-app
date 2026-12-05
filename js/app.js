@@ -1203,10 +1203,11 @@ function viewSettings(page, title, acts) {
   title.textContent = "Settings"; acts.innerHTML = "";
   var c = S.company, own = isOwner();
   page.innerHTML = '<div class="cols"><section class="card"><div class="card-h"><h2>Company</h2></div><div class="card-b"><form id="sf" novalidate><label>Company name<input name="name" required maxlength="120" value="' + esc(c.name) + '"' + (own ? "" : " disabled") + '></label><label>Replies go to<input name="reply" type="email" value="' + esc(c.reply_to_email) + '"' + (own ? "" : " disabled") + '></label><p class="small muted" style="margin-top:-6px">When crew reply to a Holdsy email, it goes here.</p>' +
-    '<div class="f"><label>Currency<select name="cur"' + (own ? "" : " disabled") + ">" + ["GBP", "EUR", "USD"].map(function (x) { return "<option" + (c.currency === x ? " selected" : "") + ">" + x + "</option>"; }).join("") + '</select></label><label>Time zone<input name="tz" value="' + esc(c.timezone) + '"' + (own ? "" : " disabled") + "></label></div>" + '<label>Payment details for client invoices <span class="muted" style="font-weight:400">(bank name, account, sort code or a payment link)</span><textarea name="pay" maxlength="1000" placeholder="e.g. Mobbr Ltd · Starling · Sort code 00-00-00 · Account 12345678"' + (own ? "" : " disabled") + ">" + esc(c.payment_details || "") + "</textarea></label>" + "<p class=\"err\"></p>" + (own ? '<button class="btn">Save</button>' : '<p class="small muted">Only the owner can change these.</p>') + "</form></div></section>" +
+    '<div class="f"><label>Currency<select name="cur"' + (own ? "" : " disabled") + ">" + ["GBP", "EUR", "USD"].map(function (x) { return "<option" + (c.currency === x ? " selected" : "") + ">" + x + "</option>"; }).join("") + '</select></label><label>Time zone<input name="tz" value="' + esc(c.timezone) + '"' + (own ? "" : " disabled") + "></label></div>" + '<label>Payment details for client invoices <span class="muted" style="font-weight:400">(bank name, account, sort code or a payment link)</span><textarea name="pay" maxlength="1000" placeholder="e.g. Mobbr Ltd · Starling · Sort code 00-00-00 · Account 12345678"' + (own ? "" : " disabled") + ">" + esc(c.payment_details || "") + "</textarea></label>" + "<p class=\"err\"></p>" + (own ? '<button class="btn">Save</button>' : '<p class="small muted">Only the owner can change these.</p>') + "</form>" + logoBlock() + "</div></section>" +
     '<section class="card"><div class="card-h"><h2>Your plan</h2></div><div class="card-b">' + planCard() + '</div><div class="card-h"><h2>You</h2></div><div class="card-b small">' + esc(S.user.email) + '<p class="mkt-line">Holdsy updates by email: <b>' + (S.mkt ? "on" : "off") + '</b> <button class="link" data-act="mkt">' + (S.mkt ? "Turn off" : "Turn on") + '</button></p><p><button class="btn btn-line btn-sm" data-act="signout">Sign out</button>' + (checklistHidden() && checklistSteps().some(function (x) { return !x.done; }) ? ' <button class="btn btn-ghost btn-sm" data-act="show-checklist">Show the getting-started list</button>' : "") + '</p></div></section></div>' +
     '<div class="cols">' + appCardHtml() + templatesCard() + "</div>" + '<div class="cols">' + dataCard() + "</div>";
   fillPushBox().catch(function () { });
+  wireLogo();
   if (own) $("#sf").addEventListener("submit", async function (e) {
     e.preventDefault(); var el = e.target.elements;
     await run(async function () { q(await sb.from("companies").update({ name: el.name.value.trim(), reply_to_email: el.reply.value.trim() || null, currency: el.cur.value, timezone: el.tz.value.trim() || "Europe/London", payment_details: el.pay.value.trim() || null }).eq("id", S.cid)); await loadCompanies(); await refresh(); toast("Saved"); }, e.target.querySelector(".btn")).catch(function () { });
@@ -2230,4 +2231,44 @@ function clientHistory(c) {
   return '<div class="stats" style="margin:14px 0 4px"><div class="stat"><b>' + js.length + '</b><span>Jobs</span></div><div class="stat hl"><b>' + esc(shortMoney(paid)) + '</b><span>Paid you</span></div><div class="stat"><b>' + esc(shortMoney(owed)) + '</b><span>Owes you</span></div><div class="stat"><b>' + enq + "</b><span>Enquiries</span></div></div>" +
     '<div style="font-weight:700;margin:14px 0 6px">Jobs</div>' + (js.length ? '<ul class="rows">' + js.map(function (j) { var st = jobStage(j); return '<li style="cursor:pointer" data-go="job/' + esc(j.id) + '"><div class="grow">' + esc(j.title) + '<div class="small muted">' + esc(dates(j.start_date, j.end_date)) + "</div></div>" + pill(st === "paid" ? "confirmed" : st === "invoiced" ? "maybe" : st === "cancelled" ? "cancelled" : "asked", st === "cancelled" ? "Cancelled" : STAGE_LABEL[st]) + "</li>"; }).join("") + "</ul>" : '<p class="small muted">None linked yet.</p>') +
     '<div style="font-weight:700;margin:14px 0 6px">Invoices</div>' + (inv.length ? '<ul class="rows">' + inv.map(function (i) { return '<li style="cursor:pointer" data-act="edit-cinv" data-id="' + esc(i.id) + '"><div class="grow">#' + i.number + " " + esc(i.title) + '</div><span class="small">' + esc(money(i.total, cur())) + "</span>" + pill(CI_PILL[i.status], CI_ST[i.status]) + "</li>"; }).join("") + "</ul>" : '<p class="small muted">None yet.</p>');
+}
+
+/* ---------- company logo: shown on quotes, invoices, the client portal and job board ---------- */
+var LOGO_PREFIX = "/storage/v1/object/public/logos/";
+function logoBlock() {
+  var c = S.company, own = isOwner();
+  return '<div class="logo-set"><div style="font-weight:700;margin-bottom:6px">Logo</div>' +
+    '<div class="logo-row"><div class="logo-prev">' + (c.logo_url ? '<img src="' + esc(c.logo_url) + '" alt="Your logo">' : '<span class="small muted">No logo yet</span>') + "</div>" +
+    (own ? '<div class="toolbar" style="margin:0"><label class="btn btn-sm btn-line" style="margin:0">' + (c.logo_url ? "Change" : "Upload logo") + '<input type="file" id="logofile" accept="image/png,image/jpeg,image/webp" hidden></label>' + (c.logo_url ? '<button type="button" class="btn btn-sm btn-ghost danger" id="logodel">Remove</button>' : "") + "</div>" : "") +
+    '</div><p class="small muted" style="margin:6px 0 0">Shows on your quotes, client invoices, client portal and job board. PNG with a see-through background looks best.</p></div>';
+}
+function logoPath(url) { var i = (url || "").indexOf(LOGO_PREFIX); return i > -1 ? url.slice(i + LOGO_PREFIX.length).split("?")[0] : ""; }
+// Shrink to fit 800×400 and re-save as PNG: keeps transparency, drops photo metadata, keeps the file small.
+async function shrinkLogo(file) {
+  var bmp = await createImageBitmap(file), k = Math.min(1, 800 / bmp.width, 400 / bmp.height);
+  var cv = document.createElement("canvas"); cv.width = Math.max(1, Math.round(bmp.width * k)); cv.height = Math.max(1, Math.round(bmp.height * k));
+  cv.getContext("2d").drawImage(bmp, 0, 0, cv.width, cv.height);
+  return await new Promise(function (ok, no) { cv.toBlob(function (b) { b ? ok(b) : no(new Error("Couldn't read that image")); }, "image/png"); });
+}
+function wireLogo() {
+  var f = $("#logofile"), del = $("#logodel");
+  if (f) f.addEventListener("change", async function () {
+    var file = f.files[0]; if (!file) return;
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) { toast("Upload a PNG, JPG or WebP image.", true); return; }
+    if (file.size > 8 * 1024 * 1024) { toast("That image is over 8MB.", true); return; }
+    await run(async function () {
+      var blob = await shrinkLogo(file);
+      if (blob.size > 1024 * 1024) throw new Error("That logo is still too big after shrinking. Try a simpler image.");
+      var path = S.cid + "/logo-" + Math.random().toString(36).slice(2, 12) + ".png", old = logoPath(S.company.logo_url);
+      var up = await sb.storage.from("logos").upload(path, blob, { contentType: "image/png", upsert: false }); if (up.error) throw up.error;
+      var url = sb.storage.from("logos").getPublicUrl(path).data.publicUrl;
+      q(await sb.from("companies").update({ logo_url: url }).eq("id", S.cid));
+      if (old) await sb.storage.from("logos").remove([old]);
+      await refresh(); toast("Logo saved. It now shows on your quotes and invoices.");
+    }).catch(function () { });
+  });
+  if (del) del.addEventListener("click", async function () {
+    if (!confirm("Remove your logo?")) return;
+    await run(async function () { var old = logoPath(S.company.logo_url); q(await sb.from("companies").update({ logo_url: null }).eq("id", S.cid)); if (old) await sb.storage.from("logos").remove([old]); await refresh(); toast("Logo removed"); }, del).catch(function () { });
+  });
 }
