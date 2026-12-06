@@ -341,3 +341,23 @@ details.range{border:1px solid var(--line);border-radius:12px;padding:10px 14px;
 .shot.done .shot-main .t{text-decoration:line-through;color:var(--mut)}.shot.done .shot-specs{opacity:.55}
 .shot-move{display:flex;flex-direction:column;gap:2px}.shot-move .btn{padding:2px 9px}
 @media(max-width:640px){.shot{gap:10px}.shot-move .btn{padding:2px 6px}}
+/* post + client view */
+label.chk{display:flex;gap:10px;align-items:flex-start;font-weight:500;margin:8px 0;cursor:pointer}label.chk input{width:18px;height:18px;margin-top:2px;flex:none;accent-color:#101010}
+label.big-chk input{width:20px;height:20px}
+.pstages{display:flex;flex-wrap:wrap;gap:6px}
+.pst{border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:7px 13px;font:600 13.5px Inter,sans-serif;color:var(--mut);cursor:pointer}
+.pst.done{background:var(--bg);color:var(--ink)}.pst.now{background:var(--ink);border-color:var(--ink);color:#fff}
+.vers{list-style:none;margin:10px 0 0;padding:0}.ver{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
+.ver .t{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ver-act{display:flex;flex-direction:column;gap:2px;align-items:flex-end}
+.ver-fb{margin-top:8px;padding:10px 12px;border-radius:10px;font-size:13.5px;background:var(--bg)}.ver-fb.approved{background:#E9FFF4}.ver-fb.changes{background:#FFF6E5}
+@media(max-width:640px){.ver{flex-wrap:wrap}.ver-act{flex-direction:row;width:100%;justify-content:flex-end}}
+/* client portal job progress */
+.pjob .jsteps{margin-bottom:6px}
+.psec{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.pchks,.pshots{list-style:none;margin:8px 0 0;padding:0}
+.pchk,.pshots li{display:flex;gap:10px;align-items:flex-start;padding:6px 0;font-size:14.5px}
+.pchk-b{flex:none;width:20px;height:20px;border-radius:6px;border:1.5px solid #CFCFC8;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#0B6B43;margin-top:1px}
+.pchk.ok .pchk-b,.pshots li.done .pchk-b{background:var(--lil);border-color:var(--lil)}
+.pshots li.done>div{color:var(--mut);text-decoration:line-through}
+.pvers{list-style:none;margin:12px 0 0;padding:0}.pvers>li{padding:14px 0;border-top:1px solid var(--line)}.pvers .t{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.vf{margin-top:10px;padding:12px;border-radius:12px;background:var(--bg)}.vf label{display:block;margin-bottom:8px}.vf textarea{min-height:80px}

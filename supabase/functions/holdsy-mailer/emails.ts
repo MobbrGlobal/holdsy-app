@@ -271,6 +271,27 @@ ${d.location ? `<tr><td style="padding:7px 0;color:#6B6B65;font-size:14px;border
 <p>${esc(company)} has marked your invoice${d.number ? " " + esc(d.number) : ""} for ${esc(d.job_title)} as paid: <strong>${esc(amt)}</strong>. Depending on the bank it can take a day or two to show.</p>`,
         `Hi ${first(d.crew_name)},\n\n${company} has marked your invoice for ${d.job_title} as paid: ${amt}. It can take a day or two to show.`), ...base };
     }
+    case "version_posted": {
+      const subject = `New cut ready: ${d.label} on ${d.job_title}`;
+      return { ...mk(subject, `${d.by || "Your editor"} has posted ${d.label}.`, teamWhy,
+        `<p style="margin:0">${esc(d.by || "Your editor")} has posted <strong>${esc(d.label)}</strong> for ${esc(d.job_title)}.</p><p>If you share progress with the client, they've had an email and can approve it or ask for changes from their link.</p>${button(jobLink, "Open the job")}`,
+        `${d.by || "Your editor"} has posted ${d.label} for ${d.job_title}.\n\nOpen the job:\n${jobLink}`, "Holdsy"), fromName: "Holdsy" };
+    }
+    case "version_decided": {
+      const ok = d.decision === "approved";
+      const subject = ok ? `${d.by} approved ${d.label} (${d.job_title})` : `${d.by} wants changes to ${d.label} (${d.job_title})`;
+      return { ...mk(subject, ok ? "Signed off from their client link." : "Their notes are inside.", teamWhy,
+        `<p style="margin:0">${esc(d.by)} from ${esc(d.client_name)} has ${ok ? "<strong>approved</strong>" : "<strong>asked for changes to</strong>"} ${esc(d.label)} on ${esc(d.job_title)}.</p>${d.note ? `<p style="background:#F6F6F3;border-radius:10px;padding:12px 14px;white-space:pre-wrap">${esc(d.note)}</p>` : ""}<p style="color:#6B6B65;font-size:13px">The date, time and who signed it off are saved on the job.</p>${button(jobLink, "Open the job")}`,
+        `${d.by} from ${d.client_name} has ${ok ? "approved" : "asked for changes to"} ${d.label} on ${d.job_title}.${d.note ? `\n\n"${d.note}"` : ""}\n\nOpen the job:\n${jobLink}`, "Holdsy"), fromName: "Holdsy" };
+    }
+    case "version_client": {
+      const link = `${appUrl}/portal.html?c=${encodeURIComponent(d.portal_token ?? "")}`;
+      const subject = `${d.label} is ready to watch: ${d.job_title}`;
+      const why = `You got this because ${company} shares progress on ${d.job_title} with you through Holdsy.${d.reply_to ? " Reply to this email to reach them directly." : ""}`;
+      return { ...mk(subject, `Have a look, then approve it or ask for changes.`, why,
+        `<p style="margin:0">Hi ${esc(first(d.contact_name))},</p><p>${esc(company)} has a new version of <strong>${esc(d.job_title)}</strong> ready for you: <strong>${esc(d.label)}</strong>.</p>${d.note ? `<p style="background:#F6F6F3;border-radius:10px;padding:12px 14px;white-space:pre-wrap">${esc(d.note)}</p>` : ""}<p>Watch it, then approve it or tell them what you'd like changed, all from one page.</p>${button(link, "Watch and give feedback")}`,
+        `Hi ${first(d.contact_name)},\n\n${company} has a new version of ${d.job_title} ready for you: ${d.label}.${d.note ? `\n\n"${d.note}"` : ""}\n\nWatch it, then approve it or ask for changes:\n${link}`), ...base };
+    }
     default:
       throw new Error(`Unknown email kind: ${o.kind}`);
   }

@@ -1,5 +1,5 @@
-// Client portal: /portal.html?c=<client portal token> (quotes and invoices), ?q=<quote token> (one quote) or ?i=<invoice token> (one invoice)
-import { sb, esc, money, friendly, countryFromToken, w, locale } from "/js/sb.js";
+// Client portal: /portal.html?c=<client portal token> (shared job progress, quotes and invoices), ?q=<quote token> (one quote) or ?i=<invoice token> (one invoice)
+import { sb, esc, money, friendly, countryFromToken, w, locale, dates } from "/js/sb.js";
 var box = document.getElementById("r"), P = new URLSearchParams(location.search), ctok = P.get("c") || "", qtok = P.get("q") || "", itok = P.get("i") || "";
 var IST = { sent: "To pay", viewed: "To pay", paid: "Paid" }, IPILL = { sent: "maybe", viewed: "maybe", paid: "confirmed" };
 var ST = { sent: "Waiting for you", viewed: "Waiting for you", accepted: "Accepted", declined: "Declined", withdrawn: "Withdrawn" };
@@ -11,16 +11,67 @@ function top(o) {
 }
 function foot() { return '<p class="small muted pfoot">Client portal powered by <a class="link" href="https://holdsy.app" target="_blank" rel="noopener">holdsy</a> · <a class="link" href="/privacy.html" target="_blank">Privacy</a></p>'; }
 function gone(msg) { box.innerHTML = '<div class="card"><div class="card-b" style="padding:28px"><h1 style="font-size:22px">' + esc(msg || "This link isn't working") + '</h1><p class="muted">It may be old or mistyped. Please ask the company that sent it for a new one.</p></div></div>' + foot(); }
+var JSTAGES = [["prep", "Pre-production"], ["shooting", "Shoot"], ["post", "Post"], ["delivered", "Delivered"]];
+var POSTL = { ingest: "Ingest", assembly: "Assembly", rough: "Rough cut", fine: "Fine cut", grade: "Grade", mix: "Sound mix", lock: "Picture lock", delivered: "Delivered" };
+var POSTS = ["ingest", "assembly", "rough", "fine", "grade", "mix", "lock", "delivered"];
+var VST = { review: "Waiting for your feedback", approved: "Approved", changes: "Changes asked for" }, VPILL = { review: "maybe", approved: "confirmed", changes: "declined" };
+var O = null;
+function chk(ok, label, sub) { return '<li class="pchk' + (ok ? " ok" : "") + '"><span class="pchk-b">' + (ok ? "✓" : "") + '</span><div><div>' + esc(label) + "</div>" + (sub ? '<div class="small muted">' + sub + "</div>" : "") + "</div></li>"; }
+function jobCard(j) {
+  var st = j.stage === "wrapped" ? "post" : j.stage, at = JSTAGES.map(function (x) { return x[0]; }).indexOf(st);
+  var strip = '<ol class="jsteps">' + JSTAGES.map(function (x, i) { return '<li class="' + (i < at ? "done" : i === at ? "now" : "") + '">' + esc(x[1]) + "</li>"; }).join("") + "</ol>";
+  var crewSub = (j.crew || []).map(function (r) { return esc(r.role) + " " + (r.filled >= r.needed ? "✓" : r.filled + "/" + r.needed) + (r.names && r.names.length ? " (" + esc(r.names.join(", ")) + ")" : ""); }).join(" · ");
+  var pre = '<ul class="pchks">' +
+    (j.quote ? chk(j.quote.status === "accepted", "Quote #" + j.quote.number + (j.quote.status === "accepted" ? " accepted" : " sent"), "") : "") +
+    chk(!!j.start_date, j.start_date ? "Dates set: " + dates(j.start_date, j.end_date) : "Dates to be confirmed", j.location ? esc(j.location) : "") +
+    (j.crew_needed ? chk(j.crew_filled >= j.crew_needed, "Crew booked: " + Math.min(j.crew_filled, j.crew_needed) + " of " + j.crew_needed, crewSub) : "") +
+    chk(j.callsheet_sent, j.callsheet_sent ? "Call sheet sent to the crew" : "Call sheet not sent yet", "") +
+    (j.shots_total ? chk(true, "Shot list ready: " + j.shots_total + " shots", "") : "") + "</ul>";
+  var shoot = j.shots_total && (j.stage !== "prep" || j.shots_done) ? '<div class="psec"><b>On the shoot</b><div style="display:flex;justify-content:space-between;font-size:14px;margin:8px 0 6px"><span>' + j.shots_done + " of " + j.shots_total + " shots done</span></div><div class=\"bar\"><i style=\"width:" + Math.round(j.shots_done / j.shots_total * 100) + '%"></i></div>' +
+    (j.shots && j.shots.length ? '<details style="margin-top:10px"><summary class="small" style="cursor:pointer;font-weight:700">See the shot list</summary><ul class="pshots">' + j.shots.map(function (h) { return '<li class="' + (h.done ? "done" : "") + '"><span class="pchk-b">' + (h.done ? "✓" : "") + "</span><div>" + (h.shot ? "<b>" + esc(h.shot) + "</b> " : "") + esc(h.description) + '<div class="small muted">' + esc([h.size, h.lens, h.movement].filter(Boolean).join(" · ")) + "</div></div></li>"; }).join("") + "</ul></details>" : "") + "</div>" : "";
+  var pat = POSTS.indexOf(j.post_stage), vs = j.versions || [];
+  var post = (pat > -1 || vs.length) ? '<div class="psec"><b>Post-production</b>' + (pat > -1 ? '<div class="pstages" style="margin-top:8px">' + POSTS.map(function (x, i) { return '<span class="pst' + (i < pat ? " done" : i === pat ? " now" : "") + '">' + (i < pat ? "✓ " : "") + esc(POSTL[x]) + "</span>"; }).join("") + "</div>" : "") +
+    (j.post_due || j.post_note ? '<p class="small" style="margin:10px 0 0">' + (j.post_due ? "<b>Next deadline:</b> " + esc(dates(j.post_due)) + (j.post_note ? " · " : "") : "") + esc(j.post_note || "") + "</p>" : "") +
+    (vs.length ? '<ul class="pvers">' + vs.map(function (v) {
+      return '<li data-v="' + esc(v.id) + '"><div class="t"><b>' + esc(v.label) + '</b> <span class="pill s-' + VPILL[v.status] + '">' + esc(VST[v.status]) + '</span></div><div class="small muted">Posted ' + esc(d(v.created_at)) + "</div>" + (v.note ? '<p class="small" style="margin:6px 0 0;white-space:pre-wrap">' + esc(v.note) + "</p>" : "") +
+        '<div class="toolbar" style="margin:10px 0 0"><a class="btn btn-sm" href="' + esc(v.url) + '" target="_blank" rel="noopener">Watch ' + esc(v.label) + "</a>" + (v.status === "review" ? '<button class="btn btn-sm btn-line" data-vd="approved">Approve</button><button class="btn btn-sm btn-line" data-vd="changes">Ask for changes</button>' : "") + "</div>" +
+        (v.status !== "review" ? '<div class="ver-fb ' + v.status + '">' + (v.status === "approved" ? "Approved" : "Changes asked for") + (v.decided_by ? " by " + esc(v.decided_by) : "") + (v.decided_at ? ", " + esc(d(v.decided_at)) : "") + (v.client_note ? '<div style="margin-top:4px;white-space:pre-wrap">' + esc(v.client_note) + "</div>" : "") + "</div>" : "") + '<div class="vform"></div></li>';
+    }).join("") + "</ul>" : "") + "</div>" : "";
+  return '<section class="card pjob"><div class="card-b" style="padding:20px"><div class="small muted" style="font-weight:700">Your job</div><h2 style="margin:2px 0 4px;font-size:21px">' + esc(j.title) + '</h2><p class="small muted" style="margin:0 0 12px">' + esc(dates(j.start_date, j.end_date)) + (j.location ? " · " + esc(j.location) : "") + "</p>" + strip +
+    '<div class="psec"><b>Pre-production</b>' + pre + "</div>" + shoot + post + "</div></section>";
+}
+function bindJobs() {
+  box.querySelectorAll("[data-vd]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var li = b.closest("[data-v]"), vf = li.querySelector(".vform"), dec = b.getAttribute("data-vd");
+      vf.innerHTML = '<form class="vf"><label class="small" style="font-weight:700">Your name<input name="n" maxlength="120" value="' + esc(O.contact_name || "") + '" required></label>' +
+        '<label class="small" style="font-weight:700">' + (dec === "approved" ? "Anything to add? (optional)" : "What would you like changed?") + '<textarea name="t" maxlength="2000" ' + (dec === "changes" ? "required" : "") + ' placeholder="' + (dec === "approved" ? "Looks great" : "e.g. 0:42 swap the shot of the loom for a wider one") + '"></textarea></label>' +
+        '<div class="toolbar" style="margin:8px 0 0"><button class="btn btn-sm" type="submit">' + (dec === "approved" ? "Approve this version" : "Send my changes") + '</button><button class="btn btn-sm btn-ghost" type="button" data-x>Cancel</button></div><p class="err"></p></form>';
+      var f = vf.querySelector("form");
+      f.querySelector("[data-x]").addEventListener("click", function () { vf.innerHTML = ""; });
+      f.addEventListener("submit", async function (e) {
+        e.preventDefault(); var sb2 = f.querySelector('[type="submit"]'), er = f.querySelector(".err");
+        if (dec === "changes" && !f.t.value.trim()) { er.textContent = "Tell them what you'd like changed."; return; }
+        sb2.disabled = true; sb2.textContent = "Sending…";
+        try { var r = await sb.rpc("portal_version_decide", { p_token: ctok, p_version: li.getAttribute("data-v"), p_decision: dec, p_note: f.t.value, p_name: f.n.value }); if (r.error) throw r.error;
+          if (!r.data || !r.data.ok) throw new Error(r.data && r.data.reason === "already" ? "Someone has already replied about this version." : "That didn't work. Please refresh the page.");
+          await portal(); }
+        catch (x) { er.textContent = friendly(x); sb2.disabled = false; sb2.textContent = dec === "approved" ? "Approve this version" : "Send my changes"; }
+      });
+    });
+  });
+}
 async function portal() {
-  var cc = countryFromToken(ctok); var r = await sb.rpc("get_portal", { p_token: ctok }); await cc; if (r.error) throw r.error; var o = r.data; if (!o) return gone();
+  var cc = countryFromToken(ctok); var r = await sb.rpc("get_portal", { p_token: ctok }); await cc; if (r.error) throw r.error; var o = r.data; if (!o) return gone(); O = o;
   document.title = o.company_name + " · Client portal";
-  box.innerHTML = top(o) + '<h1 class="ph1">Hi' + (o.contact_name ? " " + esc(o.contact_name.split(/\s+/)[0]) : "") + ',</h1><p class="muted" style="margin-top:0">Here\'s everything ' + esc(o.company_name) + " has sent " + esc(o.client_name) + ".</p>" +
+  box.innerHTML = top(o) + '<h1 class="ph1">Hi' + (o.contact_name ? " " + esc(o.contact_name.split(/\s+/)[0]) : "") + ',</h1><p class="muted" style="margin-top:0">Here\'s everything ' + esc(o.company_name) + " has sent " + esc(o.client_name) + ".</p>" + (o.jobs || []).map(jobCard).join("") +
     '<section class="card"><div class="card-h"><h2>Quotes</h2></div><div class="card-b">' + (o.quotes.length ? '<ul class="rows">' + o.quotes.map(function (x) {
       return '<li><div class="grow"><a class="t link" style="text-decoration:none" href="/portal.html?q=' + esc(x.token) + '">#' + x.number + " " + esc(x.title) + '</a><div class="small muted">Sent ' + esc(d(x.sent_at)) + (x.valid_until && (x.status === "sent" || x.status === "viewed") ? " · valid until " + esc(d(x.valid_until)) : "") + "</div></div><b>" + esc(money(x.total, o.currency)) + '</b><span class="pill s-' + PILL[x.status] + '">' + ST[x.status] + '</span><a class="btn btn-sm" href="/portal.html?q=' + esc(x.token) + '">Open</a></li>';
     }).join("") + "</ul>" : '<p class="muted">Nothing here yet.</p>') + "</div></section>" +
     ((o.invoices || []).length ? '<section class="card"><div class="card-h"><h2>Invoices</h2></div><div class="card-b"><ul class="rows">' + o.invoices.map(function (x) {
       return '<li><div class="grow"><a class="t link" style="text-decoration:none" href="/portal.html?i=' + esc(x.token) + '">#' + x.number + " " + esc(x.title) + '</a><div class="small muted">' + esc(d(x.issue_date)) + (x.due_date && x.status !== "paid" ? " · due " + esc(d(x.due_date)) : "") + "</div></div><b>" + esc(money(x.total, o.currency)) + '</b><span class="pill s-' + (x.overdue ? "declined" : IPILL[x.status]) + '">' + (x.overdue ? "Overdue" : IST[x.status]) + '</span><a class="btn btn-sm" href="/portal.html?i=' + esc(x.token) + '">Open</a></li>';
     }).join("") + "</ul></div></section>" : "") + foot();
+  bindJobs();
 }
 async function invoice() {
   var cc = countryFromToken(itok); var r = await sb.rpc("get_client_invoice_public", { p_token: itok }); await cc; if (r.error) throw r.error; var x = r.data; if (!x) return gone();

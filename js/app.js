@@ -88,14 +88,15 @@ async function loadAll() {
     sb.from("memos").select("*").eq("company_id", S.cid).order("created_at", { ascending: false }),
     sb.from("invoices").select("*").eq("company_id", S.cid).order("created_at", { ascending: false }),
     sb.from("client_invoices").select("*").eq("company_id", S.cid).order("created_at", { ascending: false }),
-    sb.from("shots").select("*").eq("company_id", S.cid).order("pos").order("created_at")
+    sb.from("shots").select("*").eq("company_id", S.cid).order("pos").order("created_at"),
+    sb.from("post_versions").select("*").eq("company_id", S.cid).order("created_at", { ascending: false })
   ]);
   S.company = q(res[0]); setCountry(S.company && S.company.country); S.crew = q(res[1]); S.jobs = q(res[2]); S.roles = q(res[3]); S.asks = q(res[4]); S.activity = q(res[5]); S.members = q(res[6]);
   S.clients = res[7].error ? [] : res[7].data; S.enquiries = res[8].error ? [] : res[8].data; S.quotes = res[9].error ? [] : res[9].data; S.posts = res[10].error ? [] : res[10].data; S.apps = res[11].error ? [] : res[11].data; S.off = res[12] && !res[12].error ? res[12].data || [] : [];
   var opt = function (i) { return res[i] && !res[i].error ? res[i].data || [] : []; };
   S.files = opt(13); S.forms = opt(14);
   // Bank, NI and UTR are encrypted in the database; only this company's signed-in team can get them back.
-  if (S.forms.length) { try { var sec = await sb.rpc("start_form_secrets", { p_company: S.cid }); (sec.data || []).forEach(function (x) { var f = S.forms.find(function (y) { return y.crew_id === x.crew_id; }); if (f) { var cp = Object.assign({}, x); delete cp.crew_id; f.data = Object.assign({}, f.data || {}, cp); } }); } catch (e) { /* older database: details are already in data */ } } S.templates = opt(15); S.sheets = opt(16); S.recips = opt(17); S.memos = opt(18); S.invoices = opt(19); S.cinv = opt(20); S.shots = opt(21);
+  if (S.forms.length) { try { var sec = await sb.rpc("start_form_secrets", { p_company: S.cid }); (sec.data || []).forEach(function (x) { var f = S.forms.find(function (y) { return y.crew_id === x.crew_id; }); if (f) { var cp = Object.assign({}, x); delete cp.crew_id; f.data = Object.assign({}, f.data || {}, cp); } }); } catch (e) { /* older database: details are already in data */ } } S.templates = opt(15); S.sheets = opt(16); S.recips = opt(17); S.memos = opt(18); S.invoices = opt(19); S.cinv = opt(20); S.shots = opt(21); S.versions = opt(22);
   S.member = S.members.find(function (m) { return m.user_id === S.user.id; }) || null;
   S.invites = isOwner() ? q(await sb.from("invites").select("*").eq("company_id", S.cid).is("accepted_at", null).order("created_at", { ascending: false })) : [];
 }
@@ -640,12 +641,14 @@ function viewJob(page, title, acts) {
   var jact = S.activity.filter(function (x) { return x.job_id === j.id; });
   page.innerHTML = '<p class="muted" style="margin-top:-8px">' + esc(dates(j.start_date, j.end_date)) + (j.location ? " · " + esc(j.location) : "") + " · chases after " + j.chase_after_hours + "h, moves on after " + j.give_up_after_hours + "h" + (j.auto_next ? "" : " · asks one at a time only when you say") + "</p>" + jobBizCard(j) +
     (j.status === "draft" ? '<div class="card" style="background:var(--lil3);border-color:var(--lil2)"><div class="card-b"><b>Next:</b> add people to each role in the order you\'d like them asked, then press <b>Start asking crew</b>. Holdsy emails the first person, chases, and moves down the list until each role is full.</div></div>' : "") +
-    jobTabs(j) + (V.jtab === "shots" ? shotsHTML(j) : V.jtab === "callsheet" ? callsheetHTML(j) : V.jtab === "paperwork" ? paperworkHTML(j) :
+    jobTabs(j) + (V.jtab === "post" && bizOn() ? postHTML(j) : V.jtab === "client" && bizOn() ? clientViewHTML(j) : V.jtab === "shots" ? shotsHTML(j) : V.jtab === "callsheet" ? callsheetHTML(j) : V.jtab === "paperwork" ? paperworkHTML(j) :
     '<div class="cols"><div>' + (rs.length ? rs.map(function (r) { return roleCard(j, r); }).join("") : '<div class="card empty">No roles yet.</div>') +
     '<button class="btn btn-line" data-act="add-role" data-id="' + esc(j.id) + '">+ Add a role</button></div>' +
     '<section class="card"><div class="card-h"><h2>Activity</h2></div><div class="card-b">' + activityHTML(jact) + "</div>" + (j.notes ? '<div class="card-b" style="border-top:1px solid var(--line)"><div class="small muted" style="font-weight:800">Notes for crew</div><div style="white-space:pre-wrap">' + esc(j.notes) + "</div></div>" : "") + "</section></div>");
   if (V.jtab === "callsheet") bindCallsheet(j);
   if (V.jtab === "shots") bindShots(j);
+  if (V.jtab === "post") bindPost(j);
+  if (V.jtab === "client") bindClientView(j);
 }
 function roleCard(j, r) {
   var st = roleStats(r);
@@ -1745,7 +1748,7 @@ function memoView(m) {
 /* --- job page tabs: call sheet + paperwork --- */
 function jobTabs(j) {
   var n = (S.memos || []).filter(function (m) { return m.job_id === j.id && m.status === "declined"; }).length;
-  return '<div class="tabs jtabs">' + [["crew", "Crew"], ["shots", "Shot list" + shotCount(j)], ["callsheet", "Call sheet"], ["paperwork", "Paperwork" + (n ? " (" + n + ")" : "")]].map(function (t) { return '<button data-act="jtab" data-p="' + t[0] + '" aria-selected="' + ((V.jtab || "crew") === t[0]) + '">' + esc(t[1]) + "</button>"; }).join("") + "</div>";
+  return '<div class="tabs jtabs">' + [["crew", "Crew"], ["shots", "Shot list" + shotCount(j)], ["callsheet", "Call sheet"], ["paperwork", "Paperwork" + (n ? " (" + n + ")" : "")]].concat(bizOn() ? [["post", "Post" + (j.post_stage ? " · " + POST_LABEL[j.post_stage] : "")], ["client", "Client view" + (j.share_progress ? " ✓" : "")]] : []).map(function (t) { return '<button data-act="jtab" data-p="' + t[0] + '" aria-selected="' + ((V.jtab || "crew") === t[0]) + '">' + esc(t[1]) + "</button>"; }).join("") + "</div>";
 }
 function bookedOn(j) {
   var seen = {}; return S.asks.filter(function (a) { return a.job_id === j.id && a.status === "confirmed"; }).filter(function (a) { if (seen[a.crew_id]) return false; seen[a.crew_id] = 1; return true; });
@@ -1763,6 +1766,74 @@ function paperworkHTML(j) {
     }).join("") + "</ul></div></section>";
 }
 var CS_FIELDS = [["shoot_date", "Shoot date", "date"], ["call_time", "Unit call", "text", "e.g. 07:30"], ["location", "Location", "text"], ["address", "Address", "text"], ["parking", "Parking", "textarea"], ["hospital", "Nearest A&E", "textarea"], ["weather", "Weather", "text"], ["contacts", "Contacts on the day", "textarea", "e.g. Producer: Sam 07700 900123"], ["schedule", "Schedule", "textarea", "e.g. 07:30 Crew call\n08:30 First shot\n13:00 Lunch\n18:00 Wrap"], ["notes", "Notes", "textarea", "Kit, dress, safety, anything else"]];
+/* ---------- post production + client view ---------- */
+var POST_STAGES = ["ingest", "assembly", "rough", "fine", "grade", "mix", "lock", "delivered"];
+var POST_LABEL = { ingest: "Ingest", assembly: "Assembly", rough: "Rough cut", fine: "Fine cut", grade: "Grade", mix: "Sound mix", lock: "Picture lock", delivered: "Delivered" };
+var VER_ST = { review: "With the client", approved: "Approved", changes: "Changes asked for" };
+var VER_PILL = { review: "asked", approved: "confirmed", changes: "declined" };
+function jobVersions(j) { return (S.versions || []).filter(function (v) { return v.job_id === j.id; }); }
+function postLink(j) { return location.origin + "/post.html?t=" + j.post_token; }
+function nextVersionLabel(j) {
+  var base = POST_LABEL[j.post_stage] && ["rough", "fine", "assembly"].indexOf(j.post_stage) > -1 ? POST_LABEL[j.post_stage] : "Cut";
+  var n = jobVersions(j).filter(function (v) { return v.label.toLowerCase().indexOf(base.toLowerCase()) === 0; }).length;
+  return base + " v" + (n + 1);
+}
+function verRow(v, canEdit) {
+  return '<li class="ver"><div class="grow"><div class="t"><b>' + esc(v.label) + '</b> ' + pill(VER_PILL[v.status], VER_ST[v.status]) + '</div>' +
+    '<div class="small muted">' + esc(v.added_by ? v.added_by + " · " : "") + esc(ago(v.created_at)) + ' · <a class="link" href="' + esc(v.url) + '" target="_blank" rel="noopener">Watch</a></div>' +
+    (v.note ? '<div class="small" style="margin-top:4px">' + esc(v.note) + "</div>" : "") +
+    (v.status !== "review" ? '<div class="ver-fb ' + v.status + '"><b>' + esc(v.decided_by || "Client") + "</b> " + (v.status === "approved" ? "approved this" : "asked for changes") + (v.decided_at ? " · " + esc(ago(v.decided_at)) : "") + (v.client_note ? '<div style="margin-top:4px;white-space:pre-wrap">' + esc(v.client_note) + "</div>" : "") + "</div>" : "") + "</div>" +
+    (canEdit ? '<div class="ver-act">' + (v.status === "review" ? '<button class="btn btn-sm btn-ghost" data-act="ver-status" data-id="' + esc(v.id) + '" data-p="approved" title="If they approved it by email or phone">Mark approved</button>' : '<button class="btn btn-sm btn-ghost" data-act="ver-status" data-id="' + esc(v.id) + '" data-p="review">Back to client</button>') + '<button class="btn btn-sm btn-ghost danger" data-act="ver-del" data-id="' + esc(v.id) + '" aria-label="Delete version">Delete</button></div>' : "") + "</li>";
+}
+function postHTML(j) {
+  var at = POST_STAGES.indexOf(j.post_stage), vs = jobVersions(j), c = j.client_id ? byId(S.clients, j.client_id) : null;
+  var steps = '<div class="pstages">' + POST_STAGES.map(function (st, i) { return '<button class="pst' + (i < at ? " done" : i === at ? " now" : "") + '" data-act="post-stage" data-id="' + esc(j.id) + '" data-p="' + st + '" aria-pressed="' + (i === at) + '">' + (i < at ? "✓ " : "") + esc(POST_LABEL[st]) + "</button>"; }).join("") + "</div>";
+  return '<section class="card"><div class="card-b"><div class="toolbar" style="margin:0 0 10px"><b style="font-size:17px">Where post is up to</b><span class="sp"></span>' + (at > -1 ? '<button class="btn btn-sm btn-ghost" data-act="post-stage" data-id="' + esc(j.id) + '" data-p="">Not started</button>' : '<span class="small muted">Not started</span>') + "</div>" + steps +
+    '<div class="f" style="margin-top:14px"><label>Next deadline<input type="date" id="postdue" value="' + esc(j.post_due || "") + '"></label><label>Note for the client<input id="postnote" maxlength="500" placeholder="e.g. Grade booked for Tuesday" value="' + esc(j.post_note || "") + '"></label></div></div></section>' +
+    '<section class="card"><div class="card-b"><div class="toolbar" style="margin:0"><b style="font-size:17px">Versions</b><span class="sp"></span><button class="btn btn-sm" data-act="ver-add" data-id="' + esc(j.id) + '">+ Add a version</button></div>' +
+    (vs.length ? '<ul class="vers">' + vs.map(function (v) { return verRow(v, true); }).join("") + "</ul>" : '<p class="small muted" style="margin:10px 0 0">Post a link to each cut (Frame.io, Vimeo, Dropbox, Google Drive, anything with a link). ' + (j.share_progress && c ? "Your client gets an email and can approve it or ask for changes." : "Turn on the Client view so your client can watch it and sign it off.") + "</p>") + "</div></section>" +
+    '<section class="card"><div class="card-b"><b>Your editor\'s link</b><p class="small muted" style="margin:6px 0 10px">Send this to your editor, colourist or sound mixer. They can move the stage on and post new versions without logging in. ' + (j.share_progress && c ? "Your client is emailed when a new version goes up." : "") + '</p><div class="toolbar" style="margin:0"><button class="btn btn-sm btn-line" data-act="post-copy" data-id="' + esc(j.id) + '">Copy editor link</button>' + (isOwner() ? '<button class="btn btn-sm btn-ghost" data-act="post-reset" data-id="' + esc(j.id) + '">Make a new link</button>' : "") + "</div></div></section>";
+}
+function bindPost(j) {
+  var due = $("#postdue"), note = $("#postnote");
+  async function save() { await run(async function () { q(await sb.from("jobs").update({ post_due: due.value || null, post_note: note.value.trim() || null }).eq("id", j.id)); j.post_due = due.value || null; j.post_note = note.value.trim() || null; toast("Saved"); }); }
+  if (due) due.addEventListener("change", save);
+  if (note) note.addEventListener("change", save);
+}
+function versionForm(j) {
+  var c = j.client_id ? byId(S.clients, j.client_id) : null, canMail = j.share_progress && c && c.email;
+  openDrawer("Add a version", '<form id="verf" novalidate><label>Name<input name="label" required maxlength="80" value="' + esc(nextVersionLabel(j)) + '"></label>' +
+    '<label>Link to watch it<input name="url" type="url" required maxlength="1000" placeholder="https://frame.io/… or https://vimeo.com/…"></label>' +
+    '<label>Note (optional)<textarea name="note" maxlength="1000" placeholder="What\'s changed since last time, what you\'d like feedback on"></textarea></label>' +
+    (canMail ? '<label class="chk"><input type="checkbox" name="mail" checked> Email ' + esc(c.contact_name || c.name) + " so they can watch it and give feedback</label>" : '<p class="small muted">' + (c ? (j.share_progress ? "Add an email address to " + esc(c.name) + " to email them new versions." : "Turn on the Client view on this job to let " + esc(c.name) + " watch it and sign it off.") : "Link a client to this job to let them watch versions and sign them off.") + "</p>") +
+    '<p class="err"></p></form>', '<button class="btn btn-line" data-close>Cancel</button><button class="btn" type="submit" form="verf">Add version</button>');
+  $("#verf").addEventListener("submit", async function (e) {
+    e.preventDefault(); var el = e.target.elements, url = el.url.value.trim();
+    if (!el.label.value.trim()) { $("#verf .err").textContent = "Give it a name, like Rough cut v1."; return; }
+    if (!/^https:\/\/\S{4,}$/i.test(url)) { $("#verf .err").textContent = "Paste the full link, starting https://"; return; }
+    await run(async function () {
+      var r = await sb.from("post_versions").insert({ company_id: S.cid, job_id: j.id, label: el.label.value.trim(), url: url, note: el.note.value.trim() || null, added_by: (S.member && S.member.name) || null }).select().single(); q(r);
+      var mailed = false; if (el.mail && el.mail.checked) { var m = await sb.rpc("version_share_client", { p_version: r.data.id }); mailed = !m.error && m.data && m.data.ok; }
+      closeDrawer(); await refresh(); toast(mailed ? "Version added. " + (c.contact_name || c.name) + " has been emailed." : "Version added");
+    }, e.submitter).catch(function () { });
+  });
+}
+function clientViewHTML(j) {
+  var c = j.client_id ? byId(S.clients, j.client_id) : null;
+  if (!c) return '<div class="card empty"><div class="big">👀</div><p>Link a client to this job and they can follow it from their own page: pre-production, the shoot and post, and sign off each cut.</p><button class="btn" data-act="edit-job" data-id="' + esc(j.id) + '">Link a client</button></div>';
+  var on = j.share_progress;
+  return '<section class="card"><div class="card-b"><label class="chk big-chk"><input type="checkbox" id="shr-on"' + (on ? " checked" : "") + '> <span><b>Let ' + esc(c.name) + ' follow this job</b><span class="small muted" style="display:block">They see it on their client page, next to their quotes and invoices.</span></span></label>' +
+    (on ? '<div style="margin:14px 0 0 30px"><label class="chk"><input type="checkbox" id="shr-shots"' + (j.share_shots ? " checked" : "") + "> Show the shot list (they always see how many are done)</label>" +
+      '<label class="chk"><input type="checkbox" id="shr-names"' + (j.share_crew_names ? " checked" : "") + "> Show crew names (otherwise just the roles and how many are booked)</label>" +
+      '<div class="toolbar" style="margin:12px 0 0"><button class="btn btn-sm" data-act="client-link" data-id="' + esc(c.id) + '">Copy ' + esc(c.contact_name ? c.contact_name.split(" ")[0] + "'s" : "their") + ' link</button><a class="btn btn-sm btn-line" href="' + esc(portalUrl(c)) + '" target="_blank" rel="noopener">See what they see</a></div></div>' : "") + "</div></section>" +
+    '<section class="card"><div class="card-b"><b>What they see</b><ul class="small" style="margin:8px 0 0;padding-left:18px;line-height:1.7"><li>Where the job is up to: prep, shoot, post, delivered</li><li>Dates, location and the pre-production checklist: crew booked, call sheet out, shot list ready</li><li>Shot list progress on the shoot days</li><li>Post stage, the next deadline and every version, with Approve and Ask for changes buttons</li></ul>' +
+    '<p class="small muted" style="margin:10px 0 0"><b>Never shown:</b> crew phone numbers, emails, day rates, costs, your notes or paperwork.</p></div></section>';
+}
+function bindClientView(j) {
+  function tog(id, col) { var el = $(id); if (!el) return; el.addEventListener("change", async function () { var u = {}; u[col] = el.checked; await run(async function () { q(await sb.from("jobs").update(u).eq("id", j.id)); j[col] = el.checked; render(); toast(col === "share_progress" ? (el.checked ? "Your client can now follow this job" : "Hidden from your client") : "Saved"); }).catch(function () { el.checked = !el.checked; }); }); }
+  tog("#shr-on", "share_progress"); tog("#shr-shots", "share_shots"); tog("#shr-names", "share_crew_names");
+}
+
 /* ---------- shot list ---------- */
 var SHOT_SIZES = ["EWS", "WS", "MWS", "MS", "MCU", "CU", "ECU", "Insert", "Two-shot", "OTS", "POV", "Cutaway"];
 var SHOT_ANGLES = ["Eye level", "High", "Low", "Overhead", "Dutch", "Shoulder", "Ground"];
@@ -2105,6 +2176,13 @@ document.addEventListener("click", async function (e) {
       await refresh(); toast(okn + " marked as paid"); return;
     }
     if (a === "jtab") { V.jtab = b.getAttribute("data-p"); render(); return; }
+    if (a === "post-stage") { var pj = byId(S.jobs, id), pv = b.getAttribute("data-p") || null; if (pj.post_stage === pv) return; await run(async function () { q(await sb.from("jobs").update({ post_stage: pv }).eq("id", pj.id)); pj.post_stage = pv; render(); toast(pv ? "Post is at " + POST_LABEL[pv] : "Post set to not started"); }, b); return; }
+    if (a === "ver-add") { versionForm(byId(S.jobs, id)); return; }
+    if (a === "ver-status") { var vv = byId(S.versions, id), ns = b.getAttribute("data-p"); await run(async function () { q(await sb.from("post_versions").update(ns === "review" ? { status: "review", decided_by: null, decided_at: null, client_note: null } : { status: ns, decided_by: (S.member && S.member.name ? S.member.name + " (marked in Holdsy)" : "Marked in Holdsy"), decided_at: new Date().toISOString() }).eq("id", vv.id)); await refresh(); }, b); return; }
+    if (a === "ver-del") { if (!confirm("Delete this version? Your client won't see it any more.")) return; await run(async function () { q(await sb.from("post_versions").delete().eq("id", id)); await refresh(); }, b); return; }
+    if (a === "post-copy") { copyText(postLink(byId(S.jobs, id)), "Editor link copied"); return; }
+    if (a === "post-reset") { if (!confirm("Make a new editor link? The old one stops working.")) return; await run(async function () { q(await sb.from("jobs").update({ post_token: crypto.randomUUID() }).eq("id", id)); await refresh(); toast("New editor link made"); }, b); return; }
+    if (a === "client-link") { copyText(portalUrl(byId(S.clients, id)), "Client link copied"); return; }
     if (a === "shot-add") { shotForm(byId(S.jobs, id)); return; }
     if (a === "shot-paste") { shotPasteForm(byId(S.jobs, id)); return; }
     if (a === "shot-print") { printShots(byId(S.jobs, id)); return; }
