@@ -87,6 +87,15 @@ p{margin:0}
 .hero h1{font-size:clamp(40px,5.2vw,66px);letter-spacing:-.04em;line-height:1.02}
 .hl{background:linear-gradient(transparent 64%,var(--m) 64%,var(--m) 92%,transparent 92%);padding:0 2px}
 .lead{font-size:19px;color:var(--mut);margin-top:22px;max-width:540px}
+/* 2-minute tour video (7 Dec 2026) */
+.tour-link{background:none;border:0;padding:0;font:inherit;font-weight:600;color:var(--k);text-decoration:underline;text-underline-offset:3px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.tour-line{margin-top:10px}
+dialog.tour{padding:0;border:0;border-radius:14px;background:#000;width:min(1100px,94vw);max-width:none;overflow:visible}
+dialog.tour::backdrop{background:rgba(10,14,10,.82)}
+dialog.tour video{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:14px;background:#000}
+dialog.tour .tour-x{position:absolute;top:-46px;right:0;width:40px;height:40px;border-radius:50%;border:0;background:#fff;color:#111;font-size:22px;line-height:1;cursor:pointer}
+dialog.tour .tour-cta{display:flex;justify-content:center;padding:14px 0 0}
+dialog.tour .tour-cta .btn{background:var(--m);border-color:var(--m);color:var(--k)}
 .ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:34px}
 .checks{display:flex;flex-wrap:wrap;gap:10px 22px;list-style:none;padding:0;margin:28px 0 0;font-size:14px;color:var(--mut)}
 .checks li{display:flex;align-items:center;gap:8px}
@@ -417,7 +426,7 @@ footer a{color:var(--k)}
 <p class="lead">Your own crew list, holds, bookings, start forms and crew invoices in one place. And when it's last minute, an urgent call-out to everyone at once.</p>
 <div class="ctas">
 <a href="/app.html#signup" class="btn">Start your free trial</a>
-<a href="#see-it" class="btn btn-line">See it in action</a>
+<button type="button" class="btn btn-line tour-open"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg> Watch the 2-minute tour</button>
 </div>
 <ul class="checks">
 <li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>No commission on any booking</li>
@@ -463,6 +472,7 @@ footer a{color:var(--k)}
 <span class="eyebrow">See it in action</span>
 <h2>Have a look around.</h2>
 <p>Three quick loops from inside Holdsy, using an example shoot. No sign-up needed.</p>
+<p class="tour-line"><button type="button" class="tour-open tour-link"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg> Or watch the full 2-minute tour, with Kieran talking you through it</button></p>
 </div>
 <div class="player">
 <div class="tabs" role="tablist" aria-label="Holdsy demos">
@@ -996,5 +1006,25 @@ new IntersectionObserver(function(es){visible=es[0].isIntersecting;clearTimeout(
 document.addEventListener('visibilitychange',function(){clearTimeout(timer);if(document.hidden){if(audio)audio.pause();}else{if(sound)show(cur);timer=setTimeout(tick,STEP);}});
 });
 })();
-</script></body>
+</script>
+<dialog class="tour" id="tour" aria-label="Holdsy 2-minute tour">
+<button type="button" class="tour-x" aria-label="Close video">&times;</button>
+<video controls playsinline preload="none" poster="/media/holdsy-tour-poster.jpg">
+<source src="/media/holdsy-tour.mp4" type="video/mp4">
+<track kind="captions" src="/media/holdsy-tour.vtt" srclang="en" label="English" default>
+</video>
+<div class="tour-cta"><a href="/app.html#signup" class="btn">Start your 14 days free</a></div>
+</dialog>
+<script>
+(function(){var d=document.getElementById('tour');if(!d)return;var v=d.querySelector('video');
+function open(){if(d.showModal){d.showModal();}else{d.setAttribute('open','');}try{v.currentTime=0;var p=v.play();if(p&&p.catch)p.catch(function(){});}catch(e){}}
+function close(){try{v.pause();}catch(e){}if(d.close)d.close();else d.removeAttribute('open');}
+[].forEach.call(document.querySelectorAll('.tour-open'),function(b){b.addEventListener('click',open);});
+d.querySelector('.tour-x').addEventListener('click',close);
+d.addEventListener('click',function(e){if(e.target===d)close();});
+d.addEventListener('close',function(){try{v.pause();}catch(e){}});
+if(location.hash==='#tour')setTimeout(open,300);
+})();
+</script>
+</body>
 </html>
