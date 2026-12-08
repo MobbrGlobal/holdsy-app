@@ -264,7 +264,7 @@ function onboardView() {
     '<div class="f"><label>Country<select name="country"><option value="GB">United Kingdom</option><option value="US"' + (signupUS() ? " selected" : "") + '>United States</option><option value="GB">Somewhere else</option></select></label>' +
     '<label>Currency<select name="cur"><option value="GBP">£ GBP</option><option value="EUR">€ EUR</option><option value="USD"' + (signupUS() ? " selected" : "") + '>$ USD</option></select></label></div>' +
     '<div style="font-weight:700;font-size:13px;margin:4px 0 6px">Which plan do you want to try?</div><div class="plans-pick">' + ["solo", "production"].map(function (k) { return '<label class="plan-opt"><input type="radio" name="plan" value="' + k + '"' + (wantedPlan() === k ? " checked" : "") + '><span><b>' + esc(PLANS[k].name) + (k === "production" ? ' <em>Most teams</em>' : "") + '</b><span class="small muted">' + esc(PLANS[k].blurb) + ' ' + (k === "solo" ? "Just you." : "Up to 5 people.") + '</span></span><span class="pp" data-plan="' + k + '">' + priceOf(k, signupUS() ? "USD" : "GBP") + '/mo</span></label>'; }).join("") + "</div>" +
-    '<p class="small muted" style="margin:6px 0 0">14 days free. Next you add a card: nothing is taken today, and you can cancel any time before your trial ends. Bigger team? <a class="link" href="mailto:hello@holdsy.app?subject=Holdsy%20Studio">Talk to us about Studio</a>.</p><p class="err"></p><button class="btn" style="width:100%">Continue</button></form>' +
+    '<p class="small muted" style="margin:6px 0 0">14 days free, no card needed. Before your trial ends we\'ll ask if you want to keep going. Bigger team? <a class="link" href="mailto:hello@holdsy.app?subject=Holdsy%20Studio">Talk to us about Studio</a>.</p><p class="err"></p><button class="btn" style="width:100%">Start my free trial</button></form>' +
     '<p class="small muted" style="text-align:center;margin-top:14px">Been invited to a team? Use the link in your invite email.<br><button class="link" data-act="signout">Sign out</button></p></div></div>';
   $("#of [name=cur]").addEventListener("change", function (e) { document.querySelectorAll("#of .pp").forEach(function (x) { x.textContent = priceOf(x.dataset.plan, e.target.value) + "/mo"; }); });
   $("#of [name=country]").addEventListener("change", function (e) { var cs = $("#of [name=cur]"); var v = e.target.value === "US" ? "USD" : "GBP"; if (cs.value !== v) { cs.value = v; cs.dispatchEvent(new Event("change")); } });
@@ -279,7 +279,8 @@ function onboardView() {
       try { localStorage.removeItem("holdsy-plan"); } catch (x) { /* storage off */ }
       try { localStorage.setItem("holdsy-company", cid); } catch (x) { /* storage off */ }
       S.cid = cid;
-      try { await billingGo("checkout", (e.target.querySelector("[name=plan]:checked") || {}).value || "production", b, "signup"); } catch (x) { await boot(); }
+      S.inviteMsg = "You're in! Your 14-day free trial has started. No card needed."; S.inviteBad = false;
+      await boot();
     } catch (x) { e.target.querySelector(".err").textContent = friendly(x); b.disabled = false; }
   });
 }
@@ -1501,7 +1502,7 @@ async function recordSignupConsent() {
   try { q(await sb.rpc("set_marketing", { p_opt: md.marketing, p_source: "signup", p_only_if_new: true })); try { localStorage.setItem(k, "1"); } catch (e) { /* storage off */ } } catch (e) { /* try again next time */ }
 }
 function cardGrace() { try { return Date.now() - (+sessionStorage.getItem("holdsy-card-at") || 0) < 120000; } catch (e) { return false; } }
-function needsCard() { var c = S.company; return !!(c && c.subscription_status === "trialing" && !c.stripe_subscription_id && !viewAs() && !cardGrace()); }
+function needsCard() { return false; } // 8 Dec 2026: the trial starts with no card; we ask before it ends (trialAsk)
 function cardView() {
   var c = S.company, cur = c.currency || "GBP", k = PLANS[c.plan] && c.plan !== "studio" ? c.plan : "production";
   var ends = c.trial_ends_at ? longDate(c.trial_ends_at) : "", owner = isOwner();
@@ -1551,9 +1552,19 @@ function billingBlock(c, cur) {
   }
   return out + "</div>";
 }
+// No-card trial: from 5 days left, ask the owner to carry on (card added in Stripe, first payment when the trial ends).
+function trialAsk(c) {
+  if (c.subscription_status !== "trialing" || c.stripe_subscription_id || !c.trial_ends_at) return "";
+  var left = Math.ceil((new Date(c.trial_ends_at) - Date.now()) / 864e5); if (left > 5) return "";
+  var p = planKey() === "solo" ? "solo" : "production", cur = c.currency || "GBP";
+  if (!isOwner()) return '<div class="paywall"><b>' + (left <= 1 ? "Your free trial ends tomorrow." : "Your free trial ends in " + left + " days.") + "</b> Ask your account owner to choose a plan so Holdsy keeps running.</div>";
+  return '<div class="paywall"><b>' + (left <= 1 ? "Your free trial ends tomorrow." : left + " days left of your free trial.") + "</b> Enjoying it? Keep going for " + cardPrice(p, cur) + " a month" + (foundOn(p) ? " (founding price for life, " + S.foundLeft + " of 20 places left)" : "") + ". Nothing is taken until your trial ends." +
+    ' <button class="btn btn-sm" data-act="billing-checkout" data-plan="' + p + '">Continue for ' + cardPrice(p, cur) + "/mo</button></div>";
+}
 function billingBanner() {
   var c = S.company; if (!c || viewAs()) return "";
-  if (!coActive(c)) return '<div class="paywall"><b>' + (c.subscription_status === "cancelled" ? "Your Holdsy plan has ended." : c.subscription_status === "past_due" ? "Holdsy is paused because a payment didn't go through." : "Your free trial has ended.") + "</b> Everything you've added is safe, but Holdsy can't ask, chase or book crew until " + (isOwner() ? 'you choose a plan. <button class="btn btn-sm" data-go="settings">Choose a plan</button>' : "your account owner chooses a plan.") + "</div>";
+  if (!coActive(c)) return '<div class="paywall"><b>' + (c.subscription_status === "cancelled" ? "Your Holdsy plan has ended." : c.subscription_status === "past_due" ? "Holdsy is paused because a payment didn't go through." : "Your free trial has ended.") + "</b> Everything you've added is safe, but Holdsy can't ask, chase or book crew until " + (isOwner() ? 'you choose a plan.' + (c.subscription_status === "trialing" ? ' <button class="btn btn-sm" data-act="billing-checkout" data-plan="' + (planKey() === "solo" ? "solo" : "production") + '">Continue for ' + cardPrice(planKey() === "solo" ? "solo" : "production", c.currency || "GBP") + '/mo</button> <button class="btn btn-sm btn-line" data-go="settings">See plans</button>' : ' <button class="btn btn-sm" data-go="settings">Choose a plan</button>') : "your account owner chooses a plan.") + "</div>";
+  var ask = trialAsk(c); if (ask) return ask;
   if (c.subscription_status === "past_due" && isOwner()) return '<div class="paywall warn"><b>Your last payment didn\'t go through.</b> Update your card so Holdsy keeps running. <button class="btn btn-sm" data-act="billing-portal">Update card</button></div>';
   return "";
 }

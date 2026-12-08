@@ -41,7 +41,8 @@ export function render(o: Tip, appUrl: string): Rendered {
     case "trial_d1":
     case "trial_d3":
     case "trial_d10":
-    case "trial_d13": {
+    case "trial_d13":
+    case "trial_ended": {
       // Trial emails from Kieran. What they say depends on how far the company has got.
       const hi = `Hi ${first(d.owner_name)},`;
       const app = `${appUrl}/app.html#today`;
@@ -88,6 +89,32 @@ export function render(o: Tip, appUrl: string): Rendered {
             "3. After the job, ask everyone for their invoice in one tap. Holdsy fills in the agreed rate and flags anything that doesn't match."];
           cta = app; ctaLabel = "Open Holdsy";
         }
+      } else if (o.kind === "trial_d10" && !d.has_card) {
+        // 8 Dec 2026: no-card trial. Ask them to carry on.
+        const when = longDate(d.trial_ends_at), price = String(d.price || "");
+        subject = `${d.days_left || 4} days left of your free trial`;
+        preview = `Want to keep going? It's ${price} a month${d.founding ? ", locked in for life" : ""}. Nothing is taken until ${when}.`;
+        paras = ["Kieran here. Your free trial has a few days left, so here's where you're at:",
+          `${crew} crew on your list, ${jobs} job${jobs === 1 ? "" : "s"}, ${asks} ask${asks === 1 ? "" : "s"} sent and ${booked} booking${booked === 1 ? "" : "s"}.`,
+          `If it's saving you time, you can keep going on ${planName(d.plan)} for ${price} a month${d.founding ? ". That's the founding price, locked in for life, while the 20 founding places last" : ""}. Press Continue in Holdsy and add a card. Nothing is taken until your trial ends on ${when}.`,
+          "Not for you? No need to do anything. Nothing gets charged, and I'd really like to know why, so just reply."];
+        cta = app; ctaLabel = `Continue for ${price} a month`;
+      } else if (o.kind === "trial_d13" && !d.has_card) {
+        const price = String(d.price || "");
+        subject = "Your free trial ends tomorrow";
+        preview = `Keep Holdsy running for ${price} a month. Your crew list and jobs stay exactly as they are.`;
+        paras = ["Kieran here. A quick heads up that your free trial ends tomorrow.",
+          `To keep going, press Continue in Holdsy and add a card. ${planName(d.plan)} is ${price} a month${d.founding ? " (founding price, locked in for life)" : ""}, and your crew list, jobs and paperwork all stay exactly as they are.`,
+          "If you leave it, Holdsy pauses and nothing is charged. Everything you've added stays safe if you come back later."];
+        cta = app; ctaLabel = `Continue for ${price} a month`;
+      } else if (o.kind === "trial_ended") {
+        const price = String(d.price || "");
+        subject = "Your Holdsy trial has ended";
+        preview = "Everything you added is safe. Pick up where you left off any time.";
+        paras = [`Kieran here. Your free trial for ${company} has ended, so Holdsy has paused. Nothing has been charged.`,
+          `Your crew list, jobs and paperwork are all still there. To pick up where you left off, sign in and press Continue: ${planName(d.plan)} is ${price} a month${d.founding ? " at the founding price, if places are still left" : ""}.`,
+          "If Holdsy wasn't right for you, I'd genuinely like to know why."];
+        cta = app; ctaLabel = "Pick up where I left off";
       } else if (o.kind === "trial_d10") {
         const when = longDate(d.trial_ends_at), price = String(d.price || "");
         subject = `${d.days_left || 4} days left of your free trial`;
