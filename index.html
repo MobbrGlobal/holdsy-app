@@ -90,11 +90,13 @@ p{margin:0}
 /* 2-minute tour video (7 Dec 2026) */
 .tour-link{background:none;border:0;padding:0;font:inherit;font-weight:600;color:var(--k);text-decoration:underline;text-underline-offset:3px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
 .tour-line{margin-top:10px}
-dialog.tour{padding:0;border:0;border-radius:14px;background:#000;width:min(1100px,94vw);max-width:none;overflow:visible}
+dialog.tour{padding:0;border:0;border-radius:14px;background:#000;width:min(1100px,94vw,calc((100vh - 150px) * 16 / 9));width:min(1100px,94vw,calc((100dvh - 150px) * 16 / 9));min-width:min(320px,94vw);max-width:none;max-height:none;overflow:visible;top:46px}
 dialog.tour::backdrop{background:rgba(10,14,10,.82)}
 dialog.tour video{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:14px;background:#000}
 dialog.tour .tour-x{position:absolute;top:-46px;right:0;width:40px;height:40px;border-radius:50%;border:0;background:#fff;color:#111;font-size:22px;line-height:1;cursor:pointer}
 dialog.tour .tour-cta{display:flex;justify-content:center;padding:14px 0 0}
+dialog.tour .tour-fail{margin:0;padding:12px 16px 0;color:#fff;text-align:center;font-size:15px}
+dialog.tour .tour-fail a{color:var(--m)}
 dialog.tour .tour-cta .btn{background:var(--m);border-color:var(--m);color:var(--k)}
 .ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:34px}
 .checks{display:flex;flex-wrap:wrap;gap:10px 22px;list-style:none;padding:0;margin:28px 0 0;font-size:14px;color:var(--mut)}
@@ -1013,12 +1015,14 @@ document.addEventListener('visibilitychange',function(){clearTimeout(timer);if(d
 <source src="/media/holdsy-tour.mp4" type="video/mp4">
 <track kind="captions" src="/media/holdsy-tour.vtt" srclang="en" label="English" default>
 </video>
+<p class="tour-fail" hidden>This browser couldn't play the video. <a href="/media/holdsy-tour.mp4" target="_blank" rel="noopener">Open it in a new tab</a>.</p>
 <div class="tour-cta"><a href="/app.html#signup" class="btn">Start your 14 days free</a></div>
 </dialog>
 <script>
 (function(){var d=document.getElementById('tour');if(!d)return;var v=d.querySelector('video');
 function open(){if(d.showModal){d.showModal();}else{d.setAttribute('open','');}try{v.currentTime=0;var p=v.play();if(p&&p.catch)p.catch(function(){});}catch(e){}}
 function close(){try{v.pause();}catch(e){}if(d.close)d.close();else d.removeAttribute('open');}
+v.addEventListener('error',function(){d.querySelector('.tour-fail').hidden=false;},true);
 [].forEach.call(document.querySelectorAll('.tour-open'),function(b){b.addEventListener('click',open);});
 d.querySelector('.tour-x').addEventListener('click',close);
 d.addEventListener('click',function(e){if(e.target===d)close();});
