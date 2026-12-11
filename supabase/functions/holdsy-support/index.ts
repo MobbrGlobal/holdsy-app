@@ -1,7 +1,7 @@
 // Holdsy in-app support assistant: answers how-to and troubleshooting questions with Claude,
 // logs every conversation, and can hand a conversation to the Holdsy team by email.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.4";
-import { KB } from "./kb.ts";
+import { getKB } from "./kb.ts";
 
 const MODEL = Deno.env.get("SUPPORT_MODEL") ?? "claude-haiku-5-5";
 const DAILY_LIMIT = Number(Deno.env.get("SUPPORT_DAILY_LIMIT") ?? "40");
@@ -113,7 +113,7 @@ Rules:
 What you know about this user right now: ${ctx} They're on the "${page || "unknown"}" screen.
 
 HOLDSY KNOWLEDGE
-${KB}`;
+${await getKB()}`;
 
     const r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",

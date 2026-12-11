@@ -109,10 +109,6 @@ export function render(o: Outbox, appUrl: string): Rendered {
   const formLink = d.avail_token ? `${appUrl}/startform.html?t=${encodeURIComponent(d.avail_token)}` : "";
   const formHtml = formLink && d.form_done === false ? `<p style="margin:16px 0 0;padding:12px 14px;background:#F6F6F3;border-radius:10px;font-size:14px">${esc(company)} needs your start form (${d.country === "US" ? "contact details, insurance and your W-9" : "contact, bank and insurance details"}). <a href="${esc(formLink)}" style="color:#101010;font-weight:700">Fill it in now</a>, it takes about 5 minutes.</p>` : "";
   const formText = formLink && d.form_done === false ? `\n\n${company} needs your start form. Fill it in here (about 5 minutes):\n${formLink}` : "";
-  // Bookings in the crew member's own phone calendar: the availability page has the subscribe buttons.
-  const calLink = availLink ? `${availLink}#calendar` : "";
-  const calHtml = calLink ? `<p style="margin:16px 0 0;font-size:14px">&#128197; <a href="${esc(calLink)}" style="color:#101010;font-weight:700">Put your ${esc(company)} bookings in your phone calendar</a>. They update on their own.</p>` : "";
-  const calText = calLink ? `\n\nPut your ${company} bookings in your phone calendar (they update on their own):\n${calLink}` : "";
   const base = { replyTo: d.reply_to || undefined, fromName };
   const crewWhy = `You got this because ${company} has you on their crew list in Holdsy.${d.reply_to ? " Reply to this email to reach them directly." : ""}`;
   const teamWhy = `You got this because you book crew for ${company} on Holdsy.`;
@@ -142,8 +138,8 @@ ${button(replyLink, "Reply now")}`,
       return { ...mk(subject, `${when}${d.location ? ", " + d.location : ""}. Keep this email for your booking details.`, crewWhy,
         `<p style="margin:0">Brilliant, ${esc(first(d.crew_name))}. You're booked.</p>${details(d)}
 <p>${esc(company)} will send the call sheet before the shoot. Keep this link to see your booking any time.</p>
-${button(replyLink, "See your booking")}${formHtml}${calHtml}${availHtml}`,
-        `Brilliant, ${first(d.crew_name)}. You're booked.\n\n${detailsText(d)}\n\n${company} will send the call sheet before the shoot. Your booking:\n${replyLink}${formText}${calText}${availText}`), ...base };
+${button(replyLink, "See your booking")}${formHtml}${availHtml}`,
+        `Brilliant, ${first(d.crew_name)}. You're booked.\n\n${detailsText(d)}\n\n${company} will send the call sheet before the shoot. Your booking:\n${replyLink}${formText}${availText}`), ...base };
     }
     case "released": {
       const subject = `${d.job_title}: the ${d.role_title} role is now filled`;

@@ -1,10 +1,7 @@
 // What the Holdsy support assistant knows.
-// 11 Dec 2026: the how-to part now comes straight from the public help articles (js/help.js), so the
-// assistant can't drift out of step with what's built. It's bundled at deploy time, so after changing
-// js/help.js and putting the site live, redeploy this function to pick the changes up.
-// @ts-ignore: plain JS module served by the Holdsy site
-import { ARTICLES } from "https://holdsy.app/js/help.js";
-
+// 11 Dec 2026: the how-to part now comes from the live help articles (holdsy.app/js/help.js), read at
+// run time and cached for an hour, so the assistant can't drift out of step with the help centre.
+// If the help file can't be fetched, the assistant still has the summary below.
 const INTRO = `
 ABOUT HOLDSY
 Holdsy (holdsy.app) helps TV, film, commercials and theatre production companies book freelance crew. You add your crew list and a job, put people in the order you'd ask them for each role, and Holdsy emails them, chases anyone who goes quiet, books the first yes and tells everyone else when a role is full. It also does holds, urgent call-outs, start forms, deal memos signed online, call sheets, crew invoices, payment runs (UK), calendar feeds and client tools. Holdsy is run by Mobbr Ltd. Human support: hello@holdsy.app.
@@ -25,8 +22,22 @@ NOT AVAILABLE YET (be honest; offer to pass the request to the team)
 - A native app from the App Store or Google Play. Holdsy works in the phone's browser and can be added to the home screen.
 `;
 
-const ARTS = (ARTICLES as { cat: string; t: string; b: string }[])
-  .map((a) => `### ${a.cat}: ${a.t}\n${a.b.replace(/\*\*/g, "")}`)
-  .join("\n\n");
+const HELP_URL = "https://holdsy.app/js/help.js";
+const ART = /\{\s*id:\s*"[^"]*",\s*cat:\s*"((?:[^"\\]|\\.)*)",\s*t:\s*"((?:[^"\\]|\\.)*)",\s*k:\s*"(?:[^"\\]|\\.)*",\s*b:\s*"((?:[^"\\]|\\.)*)"/g;
+let cache = { at: 0, text: "" };
+const str = (s: string) => { try { return JSON.parse(`"${s}"`) as string; } catch (_) { return s; } };
 
-export const KB = `${INTRO}\nHOW-TO ARTICLES (the Holdsy help centre)\n${ARTS}\n`;
+export async function getKB(): Promise<string> {
+  if (!cache.text || Date.now() - cache.at > 3600e3) {
+    try {
+      const r = await fetch(HELP_URL);
+      if (r.ok) {
+        const src = await r.text();
+        const out: string[] = [];
+        for (const m of src.matchAll(ART)) out.push(`### ${str(m[1])}: ${str(m[2])}\n${str(m[3]).replace(/\*\*/g, "")}`);
+        if (out.length) cache = { at: Date.now(), text: out.join("\n\n") };
+      }
+    } catch (_) { /* keep what we had */ }
+  }
+  return INTRO + (cache.text ? `\nHOW-TO ARTICLES (the Holdsy help centre)\n${cache.text}\n` : "");
+}
