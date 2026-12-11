@@ -4,8 +4,8 @@
 
 export var INDUSTRIES = {
   production: {
-    label: "Film, TV and commercials",
-    roles: ["Producer", "Production Manager", "Production Coordinator", "Director", "1st AD", "2nd AD", "DoP", "Camera Operator", "1st AC", "2nd AC", "DIT", "Gaffer", "Best Boy", "Spark", "Grip", "Sound Recordist", "Boom Op", "Art Director", "Props", "Hair & Make-up", "Stylist", "Wardrobe", "Runner", "Driver", "Editor", "Colourist", "Photographer", "Drone Operator", "Steadicam Operator", "Location Manager"],
+    label: "Film, TV, theatre and commercials",
+    roles: ["Producer", "Production Manager", "Production Coordinator", "Director", "1st AD", "2nd AD", "DoP", "Camera Operator", "1st AC", "2nd AC", "DIT", "Gaffer", "Best Boy", "Spark", "Grip", "Sound Recordist", "Boom Op", "Art Director", "Props", "Hair & Make-up", "Stylist", "Wardrobe", "Runner", "Driver", "Editor", "Colourist", "Photographer", "Drone Operator", "Steadicam Operator", "Location Manager", "Floor Manager", "Vision Mixer", "Script Supervisor", "Researcher", "Stage Manager", "Deputy Stage Manager", "Assistant Stage Manager", "Company Manager", "Production Electrician", "Lighting Designer", "Lighting Programmer", "Sound Designer", "Sound No.1", "Stage Crew", "Flys", "Costume Supervisor", "Dresser (wardrobe)", "Wigs"],
     words: { job: "job", jobs: "jobs", day: "shoot day", schedule: "call sheet", venue: "location" },
     examples: { jobName: "e.g. Spring campaign, Leeds" }
   },

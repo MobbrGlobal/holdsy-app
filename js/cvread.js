@@ -56,7 +56,25 @@ var ROLE_ALIASES = {
   "Photographer": ["photographer", "stills photographer", "unit stills"],
   "Drone Operator": ["drone operator", "drone pilot", "uav pilot", "aerial camera"],
   "Steadicam Operator": ["steadicam operator", "steadicam op", "steadicam"],
-  "Location Manager": ["location manager", "location scout", "locations manager", "unit manager"]
+  "Location Manager": ["location manager", "location scout", "locations manager", "unit manager"],
+  "Floor Manager": ["floor manager", "studio floor manager"],
+  "Vision Mixer": ["vision mixer", "vision switcher"],
+  "Script Supervisor": ["script supervisor", "continuity supervisor"],
+  "Researcher": ["researcher", "shooting researcher", "development researcher"],
+  "Stage Manager": ["stage manager", "company stage manager", "csm"],
+  "Deputy Stage Manager": ["deputy stage manager", "dsm"],
+  "Assistant Stage Manager": ["assistant stage manager", "asm"],
+  "Company Manager": ["company manager"],
+  "Production Electrician": ["production electrician", "chief lx", "head of lx", "chief electrician"],
+  "Lighting Designer": ["lighting designer", "associate lighting designer"],
+  "Lighting Programmer": ["lighting programmer", "lx programmer", "lx operator", "lighting operator", "lx op"],
+  "Sound Designer": ["sound designer", "associate sound designer"],
+  "Sound No.1": ["sound no.1", "sound no 1", "sound number one", "no.1 sound", "head of sound"],
+  "Stage Crew": ["stage crew", "stage technician", "stagehand", "dayman", "dayperson"],
+  "Flys": ["flys", "flyman", "fly operator", "flies"],
+  "Costume Supervisor": ["costume supervisor", "wardrobe supervisor", "wardrobe mistress", "wardrobe master"],
+  "Dresser (wardrobe)": ["show dresser", "theatre dresser", "wardrobe dresser", "wardrobe assistant"],
+  "Wigs": ["wigs", "wigs supervisor", "wig supervisor", "wigs and make-up"]
 };
 
 // Kit, software and tickets worth noting. [label, pattern]
