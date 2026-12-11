@@ -1,36 +1,32 @@
-// What the Holdsy support assistant knows. Keep this in step with what's actually built.
-export const KB = `
+// What the Holdsy support assistant knows.
+// 11 Dec 2026: the how-to part now comes straight from the public help articles (js/help.js), so the
+// assistant can't drift out of step with what's built. It's bundled at deploy time, so after changing
+// js/help.js and putting the site live, redeploy this function to pick the changes up.
+// @ts-ignore: plain JS module served by the Holdsy site
+import { ARTICLES } from "https://holdsy.app/js/help.js";
+
+const INTRO = `
 ABOUT HOLDSY
-Holdsy (holdsy.app) helps production companies book freelance crew. You add your crew list and a job, put people in the order you'd ask them for each role, and Holdsy emails them one at a time, chases anyone who goes quiet, books the first yes, and lets everyone else know when a role is full. Holdsy is run by Mobbr Ltd. Human support: hello@mobbr.co.
-
-SCREENS (left-hand menu on desktop, bottom bar on phones)
-- Today: "Needs you" (crew who said maybe, roles whose list has run out), jobs asking now, "What Holdsy's done" (activity), and "At a glance" (charts: crew on upcoming jobs, jobs by month, crew spend by month, % roles filled, typical time to a yes, % crew who replied, most booked, hardest to fill; switch This month / 3 months / This year).
-- Jobs: list of jobs (Active / Done / All). + New job opens a form: job name, start and end dates, location, notes for crew, roles (role name, how many needed, day rate). "How Holdsy asks" settings: chase after X hours (default 24), move on after X hours (default 48, must be longer than chase), ask the next person automatically, and tell everyone else they're free when a role is full.
-- A job page: each role shows its list of people in order. "+ Add people to ask" lets you tick crew in the order you'd ask them (people who do that role are shown first). Use the ↑ ↓ arrows to change the order of people still waiting to be asked; ✕ removes someone who hasn't been asked yet. "Start asking crew" puts the job live (you need at least one person on a role). Pause stops new asks and chases. Edit changes the job; Delete removes it (crew aren't told).
-- Crew: your crew list with search. "+ Add crew" adds one person (name and email needed; mobile, role, town, day rate, notes optional) or you can drop a spreadsheet at the top of that form. "Import from Excel" imports a whole list: drop or choose an Excel (.xlsx/.xls), CSV, Google Sheets or Numbers export (download as .xlsx or .csv), or phone contacts (.vcf); or type several people into the grid; or paste from a spreadsheet. Holdsy finds the right tab and columns itself (handles title rows, first name + surname columns, rates like "£650"), skips people already on the list and duplicates, and shows a preview before adding. Clicking a crew member edits them; Delete removes them and takes them off job lists.
-- Team: everyone in the company. The owner can invite people by email (+ Invite someone); invites last 14 days and the person must sign up with the invited email. Owner can remove people and cancel invites. Team logins: Solo PM 1, Production company up to 5 (waiting invites count), Studio unlimited.
-- Settings: company name, "Replies go to" email, currency (GBP/EUR/USD), time zone (owner only). Your plan card. Sign out.
-
-HOW ASKING WORKS
-- When a job is live, Holdsy asks the first person on each role's list by email within about a minute. Crew don't need an account: the email has a link to a page where they answer Yes, Maybe (with a message and optionally a different day rate) or No.
-- Yes = booked, and they get a confirmation email. No = Holdsy asks the next person. No reply = chased after the chase time, then marked "no reply" and Holdsy moves on after the move-on time. Maybe = shows on Today under "Needs you" with their note and any rate they asked for; press "Book them" (at their rate if they asked for one) or "Pass" (Holdsy asks the next person).
-- If a role needs more than one person, Holdsy asks several at once until enough are booked. When it's full, people still waiting are told they're free (if that setting is on).
-- If a list runs out, the role shows under "Needs you" and the team gets an email; add more people to the role.
-- "Ask now" on a waiting person asks them straight away; "Ask again" re-asks someone who didn't reply.
-- Jobs are marked done automatically the day after their end date.
-- Statuses: Waiting (on the list, not asked yet), Asked, Maybe, Booked, Can't, No reply, Released, Removed.
-
-EMAILS
-- Holdsy sends from an address at mail.holdsy.app. If crew say they didn't get an email: check the email address on their crew record, ask them to look in spam/junk/promotions, and ask them to add the sender to contacts. Replies to Holdsy emails go to the company's "Replies go to" email (Settings).
-- Sign-up and password emails come from Holdsy too; check spam if they don't arrive. "Forgotten your password?" is on the sign-in screen.
+Holdsy (holdsy.app) helps TV, film, commercials and theatre production companies book freelance crew. You add your crew list and a job, put people in the order you'd ask them for each role, and Holdsy emails them, chases anyone who goes quiet, books the first yes and tells everyone else when a role is full. It also does holds, urgent call-outs, start forms, deal memos signed online, call sheets, crew invoices, payment runs (UK), calendar feeds and client tools. Holdsy is run by Mobbr Ltd. Human support: hello@holdsy.app.
 
 PLANS AND TRIAL
-- Plans: Solo PM (£49/month, 1 login), Production company (£129/month, up to 5 logins), Studio (from £349/month, unlimited logins; set up with the Holdsy team: hello@mobbr.co). Also priced in $ and €. You choose Solo or Production when you sign up and get 14 days free with no card. You can switch between Solo and Production in Settings during the trial (switching to Solo needs other team members removed first).
-- Online checkout isn't live yet; nobody is charged during the trial. If asked how to pay or about invoices/VAT receipts, say checkout is coming soon and the team will be in touch, or they can email hello@mobbr.co.
+- Solo PM £49/month (1 login), Production company £129/month (up to 5 logins), Studio from £349/month (unlimited logins, set up with the team: hello@holdsy.app). Also priced in $ and €. Prices exclude VAT where it applies. Yearly billing gives two months free.
+- Every new company gets 14 days free with every tool switched on. No card is needed to start.
+- To keep going after the trial, the owner picks a plan in Settings, then Your plan. Checkout is by Stripe. If they pick a plan before the trial ends, the first payment is taken when the trial ends. If they don't pick one, nothing is charged: their data stays safe and Holdsy stops sending asks until they do.
+- Once on a plan, the owner changes plan, updates the card, downloads invoices or cancels in Settings, then Your plan, then Manage billing.
+- Free set-up: anyone can email their crew list to hello@holdsy.app and the team will import it and set the account up for them, during the trial too.
+
+SECURITY AND PRIVACY
+- Data is stored in London (UK), encrypted, and each company's data is only visible to its own team. Bank, NI and UTR numbers on start forms get extra AES-256 encryption. Crew only see what's meant for them through their own private links. Details: holdsy.app/security.html. Privacy policy: holdsy.app/privacy.html. Terms: holdsy.app/terms.html.
+- The production company is the controller of its crew data; Mobbr Ltd is its processor. For a data processing agreement, or data requests, email hello@holdsy.app.
 
 NOT AVAILABLE YET (be honest; offer to pass the request to the team)
-Text/WhatsApp asking (email only for now — crew need an email address), holds board (1st/2nd holds), start forms, contracts and deal memos with e-signing, urgent call-outs, message templates, CV reader, invoices and payment runs, budgets, calendar sync, client enquiries, Mobbr crew top-up, mobile app (the website works on phones; add it to the home screen), data export, deleting a whole company account (email hello@mobbr.co).
-
-PRIVACY
-Each company's data is only visible to its own team. Crew only see the job they're asked about through their own private link. Privacy policy: holdsy.app/privacy.html. Terms: holdsy.app/terms.html. For data requests (access, deletion) email hello@mobbr.co.
+- Asking crew by text message or WhatsApp. Asks go by email for now, so crew need an email address.
+- A native app from the App Store or Google Play. Holdsy works in the phone's browser and can be added to the home screen.
 `;
+
+const ARTS = (ARTICLES as { cat: string; t: string; b: string }[])
+  .map((a) => `### ${a.cat}: ${a.t}\n${a.b.replace(/\*\*/g, "")}`)
+  .join("\n\n");
+
+export const KB = `${INTRO}\nHOW-TO ARTICLES (the Holdsy help centre)\n${ARTS}\n`;

@@ -176,6 +176,23 @@ dialog.tour .tour-cta .btn{background:var(--m);border-color:var(--m);color:var(-
 
 /* cards */
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.setup-sec{padding-top:36px}
+.setup{background:var(--k);color:#fff;border-radius:28px;padding:40px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:36px;align-items:center}
+.setup .eyebrow{color:var(--m)}
+.setup h2{color:#fff;margin:6px 0 12px}
+.setup p{color:#C4C4C4}
+.setup p a{color:var(--m)}
+.setup-steps{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:10px}
+.setup-steps li{display:flex;gap:12px;align-items:center;font-weight:600}
+.setup-steps b{flex:none;width:28px;height:28px;border-radius:50%;background:var(--m);color:var(--k);display:grid;place-items:center;font-size:14px}
+.setup-cta{display:flex;flex-direction:column;gap:12px;align-items:stretch;text-align:center}
+.setup-cta .btn{justify-content:center}
+.btn-line-dark{background:transparent;color:#fff;border:1.5px solid #444}
+.btn-line-dark:hover{border-color:#fff}
+.setup-cta .small{font-size:13px;margin:4px 0 0}
+.setup-link{color:inherit;text-decoration:underline;text-decoration-color:var(--m);text-underline-offset:3px}
+@media (max-width:860px){.setup{grid-template-columns:1fr;padding:28px}}
+
 .card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:28px}
 .num{font-size:44px;font-weight:700;letter-spacing:-.04em;line-height:1;margin-bottom:18px}
 .card h3{margin-bottom:8px}
@@ -432,7 +449,8 @@ footer a{color:var(--k)}
 </div>
 <ul class="checks">
 <li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>No commission on any booking</li>
-<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>£0 today, cancel any time in the trial</li>
+<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>14 days free. No card needed</li>
+<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span><a href="#setup" class="setup-link">Free set-up: we&rsquo;ll import your crew for you</a></li>
 </ul>
 </div>
 
@@ -465,6 +483,28 @@ footer a{color:var(--k)}
 <div class="fact"><span class="fact-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 16L16 8"/><circle cx="9" cy="9" r="1"/><circle cx="15" cy="15" r="1"/></svg></span><div>0% commission<small>You pay for the tool, never per booking</small></div></div>
 <div class="fact"><span class="fact-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 010 7M18 14.8c2 .7 3.2 2.4 3.6 5.2"/></svg></span><div>Crew never pay<small>Not a penny, members or not</small></div></div>
 <div class="fact"><span class="fact-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg></span><div>Bring your own crew list<small>Your people stay yours</small></div></div>
+</div>
+</section>
+
+<section class="sec setup-sec" id="setup">
+<div class="wrap">
+<div class="setup">
+<div>
+<span class="eyebrow">Free set-up</span>
+<h2>No time to set it up? We&rsquo;ll do it for you.</h2>
+<p>Send us your crew list, in whatever shape it&rsquo;s in: a spreadsheet, a Google Sheet or a phone contacts export. We&rsquo;ll import everyone, set up your account and invite your production manager. Then you get 14 days free to use it on a real job. No card needed.</p>
+<ul class="setup-steps">
+<li><b>1</b><span>Email us your crew list</span></li>
+<li><b>2</b><span>We set it all up, usually within a working day</span></li>
+<li><b>3</b><span>Use it free for 14 days, then pick a plan or walk away</span></li>
+</ul>
+</div>
+<div class="setup-cta">
+<a href="mailto:hello@holdsy.app?subject=Set%20up%20Holdsy%20for%20me&amp;body=Hi%20Kieran%2C%0A%0APlease%20set%20Holdsy%20up%20for%20us.%0A%0ACompany%3A%20%0AMy%20name%20and%20role%3A%20%0AProduction%20manager%20to%20invite%20(name%20and%20email)%3A%20%0A%0AI%27ve%20attached%20our%20crew%20list%20(any%20spreadsheet%20or%20phone%20contacts%20export%20is%20fine).%0A" class="btn btn-mint">Set it up for me</a>
+<a href="/app.html#signup" class="btn btn-line-dark">Or start it yourself</a>
+<p class="small">We never ask for logins to your old systems. Your crew list stays private to your company. <a href="/security.html">How we keep it safe</a>.</p>
+</div>
+</div>
 </div>
 </section>
 
@@ -641,6 +681,9 @@ footer a{color:var(--k)}
 <div class="card"><span class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9z"/><path d="M14 3v6h6"/><path d="M9 15l2 2 4-4"/></svg></span><h3>Start forms</h3><p>Sent the moment someone's confirmed, filled in on a phone, filed against the job.</p></div>
 <div class="card"><span class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><h3>Insurance &amp; right to work <span class="uk" title="Built for UK productions">UK</span></h3><p>We watch the expiry dates so you don't have to, and nudge crew before anything runs out.</p></div>
 <div class="card"><span class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16l-3-2-3 2-3-2-3 2-3-2z"/><path d="M8 9h8M8 13h5"/></svg></span><h3>Crew invoices</h3><p>One inbox for every crew invoice, matched to the booking, with mismatches flagged.</p></div>
+<div class="card"><span class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M12 13v5M9.5 15.5h5"/></svg></span><h3>In your calendar</h3><p>Every job, with who&rsquo;s booked and pencilled, in Google, Outlook or Apple Calendar. Crew get their own bookings in their phone calendar too. Updates on its own.</p></div>
+<div class="card"><span class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/><path d="M12 14.5v2.5"/></svg></span><h3>Safe, and kept in London</h3><p>Stored in the UK, encrypted, and private to your team. Bank and NI details get an extra layer of encryption. <a href="/security.html" style="font-weight:600">Security and GDPR</a></p></div>
+<div class="card"><span class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg></span><h3>Set up for you</h3><p>Send us your crew list in any shape and we&rsquo;ll import it, set up your first job and invite your team. Free. <a href="#setup" style="font-weight:600">How it works</a></p></div>
 <div class="card dark"><span class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.8-4.8"/><path d="M10.5 7.5v6M7.5 10.5h6"/></svg></span><h3>Urgent call-outs</h3><p>Need a spark for tomorrow? Ask everyone who's free at once. The first yes gets it and everyone else is told, politely.</p><a href="/app.html#signup">Try it free →</a></div>
 </div>
 </div>
@@ -797,8 +840,8 @@ footer a{color:var(--k)}
 </div>
 </div>
 <div class="notes">
-<p><strong>Try it free:</strong> 14 days with every tool switched on. You add a card when you sign up, but nothing is taken until your trial ends, and you can cancel any time before then.</p>
-<p><strong>Switching is free:</strong> drop in your crew and client spreadsheets and Holdsy adds everyone in minutes. Moving from other software? Send us your export and we'll set it all up for you, free on any paid plan.</p>
+<p><strong>Try it free:</strong> 14 days with every tool switched on. No card needed. Pick a plan when you&rsquo;re ready, and if it&rsquo;s not for you, there&rsquo;s nothing to cancel.</p>
+<p><strong>Set-up is free:</strong> drop in your crew and client spreadsheets and Holdsy adds everyone in minutes. Or <a href="#setup">send us your crew list</a> and we&rsquo;ll set it all up for you, free, trial included.</p>
 <p><strong>Founding hirers:</strong> the first 25 companies keep their price for life.</p>
 <p><strong>Pay yearly, get two months free.</strong> Monthly plans, cancel any time. Prices exclude VAT where it applies.</p>
 </div>
@@ -811,7 +854,9 @@ footer a{color:var(--k)}
 <div class="sec-head"><span class="eyebrow">Fair questions</span><h2>Ask away.</h2><p>Anything else, drop us a line at <a href="mailto:hello@holdsy.app">hello@holdsy.app</a>.</p></div>
 <div>
 <details open><summary>Do my crew need an account?</summary><p>No. They reply, fill in their start form, confirm call sheets and sign deal memos from a link in their email. No app, no password.</p></details>
-<details><summary>I already use other software. Can you move me over?</summary><p>Yes, and it's free. Most people just drop their crew list and client list into Holdsy as a spreadsheet (Excel, Google Sheets, Numbers or CSV) and it's done in a couple of minutes. If you're coming from another system, export your data and email it to <a href="mailto:hello@holdsy.app?subject=Move%20me%20over">hello@holdsy.app</a>. We'll set it up for you on any paid plan. We never ask for your login to your old system.</p></details>
+<details><summary>I already use other software. Can you move me over?</summary><p>Yes, and it's free. Most people just drop their crew list and client list into Holdsy as a spreadsheet (Excel, Google Sheets, Numbers or CSV) and it's done in a couple of minutes. If you're coming from another system, or you'd just rather we did it, export your data and email it to <a href="mailto:hello@holdsy.app?subject=Move%20me%20over">hello@holdsy.app</a>. We'll set it up for you for free, during your trial too. We never ask for your login to your old system.</p></details>
+<details><summary>Do I need a card for the free trial?</summary><p>No. You get 14 days with every tool switched on and no card. When you're ready, pick a plan in Settings. If you don't, nothing is charged: your crew list and jobs stay safe and Holdsy just stops sending asks.</p></details>
+<details><summary>Is our crew data safe?</summary><p>Yes. It's stored in London, encrypted, and walled off so only your team can see it. Bank, NI and UTR numbers get an extra layer of encryption. Under GDPR you stay in control of your crew list and we act as your processor. The details are on our <a href="/security.html">security and GDPR page</a>.</p></details>
 <details><summary>Does it work for theatre as well as TV and film?</summary><p>Yes. Holds, bookings, start forms, deal memos, call sheets, urgent call-outs and crew invoices work the same for a stage show as for a shoot. The role list includes stage management, LX, sound, flys, wardrobe and wigs, and you can add any role of your own.</p></details>
 <details><summary>Do you take a cut when I book someone?</summary><p>Never. Not from you, not from the crew. That's been the Mobbr rule from day one.</p></details>
 <details><summary>Can I use Holdsy outside the UK?</summary><p>Yes. Your crew list, holds, call-outs, deal memos, call sheets and crew invoices work wherever you are, and you can pay in pounds, dollars or euros. A few features are built for UK productions for now: right-to-work checks and bank-file payment runs. They're marked UK on this page.</p></details>
@@ -826,7 +871,7 @@ footer a{color:var(--k)}
 <svg class="cta-mark" viewBox="0 0 400 400" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="200" cy="200" r="180" stroke-width="14"/><g transform="translate(100 100)" stroke-width="26"><line x1="45" y1="30" x2="45" y2="170"/><line x1="155" y1="30" x2="155" y2="170"/><polyline points="70,108 98,136 150,80"/></g></svg>
 <div>
 <h2>Your crew list. Your next job. Ten minutes.</h2>
-<p>Sign up, drop in your crew list and send your first ask. 14 days free, and nothing is taken until your trial ends. If it doesn't save you time, cancel and no hard feelings.</p>
+<p>Sign up, drop in your crew list and send your first ask. 14 days free, no card needed. Or <a href="#setup" style="color:inherit;text-decoration:underline">let us set it up for you</a>. If it doesn't save you time, walk away, no hard feelings.</p>
 </div>
 <a href="/app.html#signup" class="btn btn-mint">Start free trial</a>
 </div>
@@ -844,7 +889,7 @@ footer a{color:var(--k)}
 <div class="wrap">
 <a href="#top" class="logo" aria-label="Back to top"><svg class="badge-mark" viewBox="0 0 400 400" aria-hidden="true" focusable="false"><circle cx="200" cy="200" r="196" fill="#1C3019"/><g transform="translate(100 100)" fill="none" stroke="#2BFF9E" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><line x1="45" y1="30" x2="45" y2="170"/><line x1="155" y1="30" x2="155" y2="170"/><polyline points="70,108 98,136 150,80"/></g></svg>Holdsy</a>
 <span>A Mobbr production · Built by freelancers, for the people who hire them</span>
-<span><a href="mailto:hello@holdsy.app">hello@holdsy.app</a> · <a href="https://mobbr.co">mobbr.co</a> · <a href="/app.html">Log in</a> · <a href="/help.html">Help</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></span>
+<span><a href="mailto:hello@holdsy.app">hello@holdsy.app</a> · <a href="https://mobbr.co">mobbr.co</a> · <a href="/app.html">Log in</a> · <a href="/help.html">Help</a> · <a href="/security.html">Security</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></span>
 </div>
 </footer>
 

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Security and GDPR · Holdsy</title>
+<link rel="canonical" href="https://holdsy.app/security.html">
+<meta name="description" content="How Holdsy keeps your crew data safe: stored in London, encrypted, private to your team, with GDPR roles, data processing and deletion explained in plain English.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="/legal.css">
+<style>
+.sec-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:22px 0 6px}
+.sec-grid div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.sec-grid b{display:block;font-size:15px;margin-bottom:4px}
+.sec-grid span{font-size:14px;color:var(--mut);line-height:1.5}
+</style>
+</head>
+<body>
+<div class="legal">
+<a class="brand" href="/"><i></i>holdsy</a>
+<h1>Security and GDPR</h1>
+<p class="muted">Last updated 11 December 2026</p>
+
+<p>Holdsy holds some of the most sensitive things a production company keeps: crew phone numbers, bank details, NI numbers, insurance and right to work documents. This page explains, in plain English, how we look after them. It's written for production managers, and for whoever at your company or your broadcaster asks &ldquo;where does our data go?&rdquo;</p>
+
+<div class="sec-grid">
+<div><b>Stored in London</b><span>Your database and files are held in the UK (London).</span></div>
+<div><b>Private to your team</b><span>Every table is locked so a company can only ever see its own data.</span></div>
+<div><b>Extra encryption</b><span>Bank, NI and UTR numbers on start forms are encrypted again with AES-256.</span></div>
+<div><b>Yours to take or delete</b><span>Download everything or delete your company from Settings, any time.</span></div>
+</div>
+
+<h2>Where your data lives</h2>
+<ul>
+<li>Your company's database and uploaded files (CVs, insurance, right to work documents, signed paperwork) are stored with <b>Supabase in London, UK</b>.</li>
+<li>The website and app are served through <b>Cloudflare</b>, which also protects them from attacks.</li>
+<li>Emails to your crew are sent through <b>Resend</b>, which is based in the US. Emails only carry what's needed for that message, such as the job, dates and a private link.</li>
+<li>The full list of the suppliers we use, and how we protect transfers outside the UK, is in our <a href="/privacy.html">privacy policy</a>.</li>
+</ul>
+
+<h2>How it's protected</h2>
+<ul>
+<li><b>Encrypted in transit.</b> Every connection to Holdsy uses HTTPS, and browsers are told to always use it (HSTS).</li>
+<li><b>Encrypted at rest.</b> The database and file storage are encrypted on disk by our hosting provider.</li>
+<li><b>Field-level encryption for the most sensitive details.</b> NI numbers, sort codes, account numbers and UTRs on start forms are stored encrypted with AES-256. The key is kept in a secure vault inside the database and never leaves the server. Only signed-in members of the crew member's own production company can see the full numbers, and they're blurred on screen until clicked.</li>
+<li><b>Each company is walled off.</b> Every table has row-level security, so the database itself refuses to show one company's crew, jobs or paperwork to anyone outside that company.</li>
+<li><b>Private links for crew.</b> Crew don't need an account. They reply, fill in forms and sign through long, unguessable links that only show what's meant for them. Those pages aren't indexed by search engines and can't be shown inside other websites.</li>
+<li><b>Files open through short-lived links.</b> When your team opens a CV or a document, the download link expires after 10 minutes.</li>
+<li><b>A record of what was signed.</b> Deal memos and contracts signed in Holdsy save the date, time and a fingerprint of exactly what was signed.</li>
+<li><b>No card numbers.</b> Payments for Holdsy plans are handled by Stripe. We never see or store full card numbers.</li>
+</ul>
+
+<h2>Who can see what</h2>
+<ul>
+<li><b>Your team</b> sees your company's crew list, jobs and paperwork. The account owner decides who's on the team and can remove people at any time.</li>
+<li><b>Crew</b> only see the jobs they're asked about and their own forms, through their own links.</li>
+<li><b>Your clients</b>, if you share a job with them, never see crew phone numbers, emails, day rates, costs or your notes.</li>
+<li><b>Us.</b> We only look at a company's data when we need to: to help when you ask us to, or to fix a fault. We don't use crew details for our own marketing, and we never sell data.</li>
+</ul>
+
+<h2>GDPR: who's responsible for what</h2>
+<ul>
+<li><b>Your crew list is yours.</b> Under UK GDPR your production company is the <b>controller</b> of the crew, applicant and client details you put into Holdsy: you decide who goes on your lists and why.</li>
+<li><b>We're your processor.</b> Mobbr Ltd, which runs Holdsy, processes that information on your behalf, only to run Holdsy for you.</li>
+<li><b>For your own account and billing</b>, we're the controller.</li>
+<li><b>Need a data processing agreement?</b> Email <a href="mailto:hello@holdsy.app?subject=Holdsy%20DPA">hello@holdsy.app</a> and we'll send you ours to sign.</li>
+<li>Mobbr Ltd is registered with the Information Commissioner's Office (ICO).</li>
+</ul>
+
+<h2>Your data, your call</h2>
+<ul>
+<li><b>Download everything:</b> the owner can export all of the company's data (JSON) or the crew list (CSV) from Settings, at any time.</li>
+<li><b>Delete anything:</b> you can delete crew, files, forms, jobs and bookings whenever you like, and we delete them straight away.</li>
+<li><b>Leave cleanly:</b> delete the company from Settings and everything goes. If a company closes its account, we delete its data within 30 days, and from backups within a further 30 days.</li>
+<li><b>Crew rights:</b> if a crew member asks to see or delete their details, you can do it in Holdsy in a couple of taps. If they contact us, we'll pass it to you and help.</li>
+</ul>
+
+<h2>Spotted a problem?</h2>
+<p>If you think you've found a security issue, or something doesn't look right, email <a href="mailto:hello@holdsy.app?subject=Security">hello@holdsy.app</a> with &ldquo;Security&rdquo; in the subject. A real person reads it and we'll get back to you quickly. If anything ever went wrong with your data, we'd tell you without delay and help you meet your own obligations.</p>
+
+<p class="small muted" style="margin-top:30px"><a href="/privacy.html">Privacy policy</a> · <a href="/terms.html">Terms of use</a> · <a href="/help.html">Help</a> · <a href="/">Holdsy home</a></p>
+</div>
+</body>
+</html>

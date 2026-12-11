@@ -2,7 +2,7 @@
 import { ARTICLES, HELP_CATS, helpMd } from "../js/help.js";
 import fs from "fs";
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const pub = b => b.replace(/message us from the bottom of this panel/g, "email **hello@mobbr.co**").replace(/using \*\*Message us\*\* at the bottom of this panel/g, "by emailing **hello@mobbr.co**");
+const pub = b => b.replace(/message us from the bottom of this panel/g, "email **hello@holdsy.app**").replace(/using \*\*Message us\*\* at the bottom of this panel/g, "by emailing **hello@holdsy.app**");
 const body = HELP_CATS.map(c => `<section class="hc-cat"><h2>${esc(c)}</h2>` + ARTICLES.filter(a => a.cat === c).map(a =>
   `<details class="hc-art" id="${a.id}" data-k="${esc((a.t + " " + a.k + " " + a.b).toLowerCase())}"><summary>${esc(a.t)}</summary><div class="hp-a">${helpMd(pub(a.b))}</div></details>`).join("") + `</section>`).join("");
 const html = `<!doctype html>
@@ -41,9 +41,9 @@ const html = `<!doctype html>
 <h1>Help</h1>
 <p class="muted">Short guides to everything in Holdsy. Signed in? The <b>Help</b> button in the app has these too.</p>
 <div class="hc-search"><input id="hcq" type="search" placeholder="Search, e.g. import from Excel" aria-label="Search help" autocomplete="off"></div>
-<p class="hc-none" id="hcnone">Nothing matched. Try other words, or email <a href="mailto:hello@mobbr.co">hello@mobbr.co</a>.</p>
+<p class="hc-none" id="hcnone">Nothing matched. Try other words, or email <a href="mailto:hello@holdsy.app">hello@holdsy.app</a>.</p>
 ${body}
-<div class="hc-contact"><b>Still stuck?</b> Email <a href="mailto:hello@mobbr.co?subject=Holdsy%20help">hello@mobbr.co</a> and a real person will get back to you, usually within a working day.</div>
+<div class="hc-contact"><b>Still stuck?</b> Email <a href="mailto:hello@holdsy.app?subject=Holdsy%20help">hello@holdsy.app</a> and a real person will get back to you, usually within a working day.</div>
 <p class="small muted" style="margin-top:30px"><a href="/">Holdsy home</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></p>
 </div>
 <script>

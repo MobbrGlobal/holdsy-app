@@ -37,11 +37,11 @@ export function render(o: Tip, appUrl: string): Rendered {
   const mk = (subject: string, preview: string, why: string, body: string, text: string, co = company) =>
     ({ subject, html: shell(co, subject, preview, why, body, appUrl), text: text + `\n\n--\n${why}\nSent with Holdsy. ${ADDRESS}.` });
   switch (o.kind) {
-    case "trial_card":
     case "trial_d1":
     case "trial_d3":
     case "trial_d10":
-    case "trial_d13": {
+    case "trial_d13":
+    case "trial_over": {
       // Trial emails from Kieran. What they say depends on how far the company has got.
       const hi = `Hi ${first(d.owner_name)},`;
       const app = `${appUrl}/app.html#today`;
@@ -92,26 +92,37 @@ export function render(o: Tip, appUrl: string): Rendered {
         const when = longDate(d.trial_ends_at), price = String(d.price || "");
         subject = `${d.days_left || 4} days left of your free trial`;
         preview = `Your plan starts on ${when}. Nothing to do if you're happy.`;
+        if (!d.has_card) preview = `Your trial ends on ${when}. Pick a plan to keep going.`;
         paras = ["Kieran here. Your free trial has a few days left, so here's where you're at:",
           `${crew} crew on your list, ${jobs} job${jobs === 1 ? "" : "s"}, ${asks} ask${asks === 1 ? "" : "s"} sent and ${booked} booking${booked === 1 ? "" : "s"}.`,
-          `On ${when} your ${planName(d.plan)} plan starts at ${price} a month${d.founding ? ", your founding price, locked in for life" : ""}. You don't need to do anything to keep going.`,
-          "Not for you? Cancel in Settings before then and you won't pay a penny. I'd really like to know why, though."];
-        cta = app; ctaLabel = "Open Holdsy";
+          d.has_card
+            ? `On ${when} your ${planName(d.plan)} plan starts at ${price} a month${d.founding ? ", your founding price, locked in for life" : ""}. You don't need to do anything to keep going.`
+            : `Your trial ends on ${when}. To keep Holdsy asking and booking for you after that, pick a plan in Settings. ${planName(d.plan)} is ${price} a month, and there's nothing to pay until your trial ends.`,
+          d.has_card ? "Not for you? Cancel in Settings before then and you won't pay a penny. I'd really like to know why, though." : "If it's not for you, there's nothing to cancel. I'd really like to know why, though: just reply."];
+        cta = d.has_card ? app : settings; ctaLabel = d.has_card ? "Open Holdsy" : "Pick my plan";
       } else if (o.kind === "trial_d13") {
         const price = String(d.price || "");
         subject = "Your free trial ends tomorrow";
         preview = `Tomorrow your plan starts at ${price} a month. Everything stays as it is.`;
-        paras = ["Kieran here. A quick heads up that your free trial ends tomorrow.",
+        if (!d.has_card) preview = "Pick a plan today so Holdsy keeps asking and booking for you.";
+        paras = d.has_card ? ["Kieran here. A quick heads up that your free trial ends tomorrow.",
           `From then your ${planName(d.plan)} plan is ${price} a month${d.founding ? " (your founding price, for life)" : ""}, taken from the card you added. Your crew list, jobs and paperwork all stay exactly as they are.`,
-          "To change plan or cancel, go to Settings, then Your plan, then Manage billing. Cancel before tomorrow and you won't be charged."];
-        cta = settings; ctaLabel = "Manage my plan";
+          "To change plan or cancel, go to Settings, then Your plan, then Manage billing. Cancel before tomorrow and you won't be charged."]
+          : ["Kieran here. A quick heads up that your free trial ends tomorrow.",
+          `To keep Holdsy asking, chasing and booking crew for you, pick a plan in Settings. ${planName(d.plan)} is ${price} a month, and you can cancel any time.`,
+          "If you don't pick one, nothing is charged. Your crew list, jobs and paperwork stay safe, and Holdsy just stops sending asks until you do."];
+        cta = settings; ctaLabel = d.has_card ? "Manage my plan" : "Pick my plan";
+      } else if (o.kind === "trial_over") {
+        const price = String(d.price || "");
+        subject = "Your Holdsy trial has ended";
+        preview = "Everything you added is safe. Pick a plan and carry on where you left off.";
+        paras = [`Kieran here. Your free trial for ${company} ended yesterday.`,
+          `Everything's still there: ${crew} crew, ${jobs} job${jobs === 1 ? "" : "s"} and all your paperwork. Holdsy has just stopped sending asks.`,
+          `Pick a plan and you carry on exactly where you left off. ${planName(d.plan)} is ${price} a month, and you can cancel any time.`,
+          "Not the right fit? Reply and tell me what was missing. I read every one."];
+        cta = settings; ctaLabel = "Pick my plan";
       } else {
-        subject = "You're one step from your Holdsy trial";
-        preview = "Add a card and your 14-day free trial starts. Nothing is taken today.";
-        paras = [`Kieran here. You set up ${company} on Holdsy but didn't quite finish.`,
-          "Add a card and your 14-day free trial starts straight away. Nothing is taken today, and you can cancel any time before the trial ends.",
-          "If something put you off, just reply and tell me. It genuinely helps."];
-        cta = `${appUrl}/app.html`; ctaLabel = "Finish setting up";
+        throw new Error(`Retired tip kind: ${o.kind}`);
       }
       const html = `<p style="margin:0">${esc(hi)}</p>${paras.map((p) => `<p>${esc(p)}</p>`).join("")}${button(cta, ctaLabel)}${signHtml}`;
       const text = `${hi}\n\n${paras.join("\n\n")}\n\n${ctaLabel}:\n${cta}\n\n${sign}`;

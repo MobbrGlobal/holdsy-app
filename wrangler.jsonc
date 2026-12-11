@@ -14,6 +14,6 @@
     "binding": "ASSETS",
     "not_found_handling": "404-page",
     // Run the Worker first only for the marketing pages, so it can count visits (cookieless).
-    "run_worker_first": ["/", "/index.html", "/help.html", "/jobs.html", "/privacy.html", "/terms.html", "/app.html", "/help", "/jobs", "/privacy", "/terms", "/app", "/us", "/us.html", "/win", "/win.html", "/giveaway-terms", "/giveaway-terms.html", "/cal/*"]
+    "run_worker_first": ["/", "/index.html", "/help.html", "/jobs.html", "/privacy.html", "/terms.html", "/app.html", "/help", "/jobs", "/privacy", "/terms", "/app", "/us", "/us.html", "/win", "/win.html", "/giveaway-terms", "/giveaway-terms.html", "/security", "/security.html", "/cal/*"]
   }
 }

@@ -212,7 +212,7 @@ function authView(mode, msg, good) {
       '<label>Email<input name="email" type="email" required autocomplete="email"></label><label>Password<input name="password" type="password" required minlength="' + (mode === "up" ? 10 : 6) + '" autocomplete="' + (mode === "up" ? "new-password" : "current-password") + '"></label>' +
       (mode === "up" ? '<label class="tick-opt"><input type="checkbox" name="news"> <span>Send me the occasional Holdsy update: new features and tips. No spam, unsubscribe any time.</span></label>' : "") +
       '<p class="err' + (good ? " ok" : "") + '">' + esc(msg || "") + '</p><button class="btn" style="width:100%">' + (mode === "up" ? "Create account" : "Sign in") + "</button>" +
-      (mode === "in" ? '<p class="small" style="text-align:center"><button type="button" class="link" data-auth="reset">Forgotten your password?</button></p>' : '<p class="small muted" style="text-align:center">14 days free, every tool switched on. You add a card to start, nothing is taken today.<br>By creating an account you agree to our <a class="link" href="/terms.html" target="_blank">terms</a> and <a class="link" href="/privacy.html" target="_blank">privacy policy</a>.</p>') + "</form>") +
+      (mode === "in" ? '<p class="small" style="text-align:center"><button type="button" class="link" data-auth="reset">Forgotten your password?</button></p>' : '<p class="small muted" style="text-align:center">14 days free, every tool switched on. No card needed.<br>By creating an account you agree to our <a class="link" href="/terms.html" target="_blank">terms</a> and <a class="link" href="/privacy.html" target="_blank">privacy policy</a>.</p>') + "</form>") +
     "</div></div>";
   var f = $("#af");
   f.addEventListener("submit", async function (e) {
@@ -264,7 +264,7 @@ function onboardView() {
     '<div class="f"><label>Country<select name="country"><option value="GB">United Kingdom</option><option value="US"' + (signupUS() ? " selected" : "") + '>United States</option><option value="GB">Somewhere else</option></select></label>' +
     '<label>Currency<select name="cur"><option value="GBP">£ GBP</option><option value="EUR">€ EUR</option><option value="USD"' + (signupUS() ? " selected" : "") + '>$ USD</option></select></label></div>' +
     '<div style="font-weight:700;font-size:13px;margin:4px 0 6px">Which plan do you want to try?</div><div class="plans-pick">' + ["solo", "production"].map(function (k) { return '<label class="plan-opt"><input type="radio" name="plan" value="' + k + '"' + (wantedPlan() === k ? " checked" : "") + '><span><b>' + esc(PLANS[k].name) + (k === "production" ? ' <em>Most teams</em>' : "") + '</b><span class="small muted">' + esc(PLANS[k].blurb) + ' ' + (k === "solo" ? "Just you." : "Up to 5 people.") + '</span></span><span class="pp" data-plan="' + k + '">' + priceOf(k, signupUS() ? "USD" : "GBP") + '/mo</span></label>'; }).join("") + "</div>" +
-    '<p class="small muted" style="margin:6px 0 0">14 days free. Next you add a card: nothing is taken today, and you can cancel any time before your trial ends. Bigger team? <a class="link" href="mailto:hello@holdsy.app?subject=Holdsy%20Studio">Talk to us about Studio</a>.</p><p class="err"></p><button class="btn" style="width:100%">Continue</button></form>' +
+    '<p class="small muted" style="margin:6px 0 0">14 days free, no card needed. Pick a plan any time before your trial ends. Bigger team? <a class="link" href="mailto:hello@holdsy.app?subject=Holdsy%20Studio">Talk to us about Studio</a>.</p><p class="err"></p><button class="btn" style="width:100%">Continue</button></form>' +
     '<p class="small muted" style="text-align:center;margin-top:14px">Been invited to a team? Use the link in your invite email.<br><button class="link" data-act="signout">Sign out</button></p></div></div>';
   $("#of [name=cur]").addEventListener("change", function (e) { document.querySelectorAll("#of .pp").forEach(function (x) { x.textContent = priceOf(x.dataset.plan, e.target.value) + "/mo"; }); });
   $("#of [name=country]").addEventListener("change", function (e) { var cs = $("#of [name=cur]"); var v = e.target.value === "US" ? "USD" : "GBP"; if (cs.value !== v) { cs.value = v; cs.dispatchEvent(new Event("change")); } });
@@ -279,7 +279,9 @@ function onboardView() {
       try { localStorage.removeItem("holdsy-plan"); } catch (x) { /* storage off */ }
       try { localStorage.setItem("holdsy-company", cid); } catch (x) { /* storage off */ }
       S.cid = cid;
-      try { await billingGo("checkout", (e.target.querySelector("[name=plan]:checked") || {}).value || "production", b, "signup"); } catch (x) { await boot(); }
+      S.inviteMsg = "You're in! Your 14-day free trial has started. No card needed."; S.inviteBad = false;
+      try { history.replaceState(null, "", "/app.html#today"); } catch (x) { /* old browser */ }
+      await boot();
     } catch (x) { e.target.querySelector(".err").textContent = friendly(x); b.disabled = false; }
   });
 }
@@ -354,7 +356,8 @@ function trialLine() {
   if (viewAs()) return '<span class="pill s-asked">Previewing ' + esc(PLANS[viewAs()].name) + "</span>";
   if (c.subscription_status !== "trialing") return "";
   var d = Math.ceil((new Date(c.trial_ends_at) - Date.now()) / 864e5);
-  return d > 0 ? '<span class="pill s-maybe">' + esc(PLANS[planKey()].name) + " · free trial · " + d + " day" + (d === 1 ? "" : "s") + " left</span>" : '<span class="pill s-declined">Trial ended</span>';
+  var pick = !c.stripe_subscription_id && isOwner() ? ' <button class="btn btn-sm btn-line" data-go="settings">Pick a plan</button>' : "";
+  return d > 0 ? '<span class="pill s-maybe">' + esc(PLANS[planKey()].name) + " · free trial · " + d + " day" + (d === 1 ? "" : "s") + " left</span>" + (d <= 5 ? pick : "") : '<span class="pill s-declined">Trial ended</span>' + pick;
 }
 /* ---------- first-run checklist (3 Dec 2026): ticks itself off from real data ---------- */
 function checklistSteps() {
@@ -566,7 +569,8 @@ function viewJobs(page, title, acts) {
   var js = S.jobs.filter(function (j) { return F[V.jobsF].indexOf(j.status) > -1; });
   page.innerHTML = jobsTabs() +
     (js.length ? '<div class="jobs">' + js.map(function (j) { var st = jobStats(j); return '<div class="job" data-go="job/' + esc(j.id) + '"><div style="display:flex;gap:8px;align-items:center"><h3 class="d up grow">' + esc(j.title) + "</h3>" + pill(j.status, JOB_LABEL[j.status]) + '</div>' + (jobClashCount(j) ? '<div class="chips"><span class="chip bad">' + jobClashCount(j) + " double-booked</span></div>" : "") + '<div class="small muted">' + esc(dates(j.start_date, j.end_date)) + (j.location ? " · " + esc(j.location) : "") + '</div><div class="bar"><i style="width:' + st.pct + '%"></i></div><div class="small">' + st.booked + " of " + st.need + " booked · " + st.roles + " role" + (st.roles === 1 ? "" : "s") + "</div></div>"; }).join("") + "</div>"
-      : '<div class="card empty"><div class="big">🎬</div><p>' + (S.jobs.length ? "Nothing here." : "No jobs yet. Add your next shoot, pick the roles and who to ask, and Holdsy does the asking.") + '</p><button class="btn" data-act="new-job">+ New job</button></div>');
+      : '<div class="card empty"><div class="big">🎬</div><p>' + (S.jobs.length ? "Nothing here." : "No jobs yet. Add your next shoot, pick the roles and who to ask, and Holdsy does the asking.") + '</p><button class="btn" data-act="new-job">+ New job</button></div>') +
+    (S.company && S.company.cal_token ? '<p class="small muted" style="margin:16px 0 0">&#128197; See every job, with who\'s booked and pencilled, in Google, Outlook or Apple Calendar. <button type="button" class="link" data-go="settings">Add Holdsy to your calendar</button></p>' : "");
 }
 function jobForm(j) {
   j = j || {};
@@ -1501,7 +1505,8 @@ async function recordSignupConsent() {
   try { q(await sb.rpc("set_marketing", { p_opt: md.marketing, p_source: "signup", p_only_if_new: true })); try { localStorage.setItem(k, "1"); } catch (e) { /* storage off */ } } catch (e) { /* try again next time */ }
 }
 function cardGrace() { try { return Date.now() - (+sessionStorage.getItem("holdsy-card-at") || 0) < 120000; } catch (e) { return false; } }
-function needsCard() { var c = S.company; return !!(c && c.subscription_status === "trialing" && !c.stripe_subscription_id && !viewAs() && !cardGrace()); }
+// 11 Dec 2026: the free trial no longer needs a card, so nobody is sent to the card screen. Kept for reference.
+function needsCard() { return false; }
 function cardView() {
   var c = S.company, cur = c.currency || "GBP", k = PLANS[c.plan] && c.plan !== "studio" ? c.plan : "production";
   var ends = c.trial_ends_at ? longDate(c.trial_ends_at) : "", owner = isOwner();
