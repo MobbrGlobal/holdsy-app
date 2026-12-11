@@ -28,7 +28,9 @@ Deno.serve(async () => {
     const inputs = yes.map((r) => {
       const [first, ...rest] = String(r.name ?? "").trim().split(/\s+/);
       const properties: Record<string, string> = { email: r.email };
-      if (["signup", "landing", "settings"].includes(r.source)) properties.holdsy_source = r.source;
+      // HubSpot's dropdown has signup/landing/settings; giveaway opt-ins came from the Holdsy website, so they go in as "landing".
+      const src = r.source === "giveaway" ? "landing" : r.source;
+      if (["signup", "landing", "settings"].includes(src)) properties.holdsy_source = src;
       if (first) properties.firstname = first;
       if (rest.length) properties.lastname = rest.join(" ");
       if (r.company_name) properties.company = r.company_name;
