@@ -10,7 +10,7 @@ export type Outbox = {
   data: Record<string, any>;
 };
 
-export type Rendered = { subject: string; html: string; text: string; replyTo?: string; fromName: string };
+export type Rendered = { subject: string; html: string; text: string; replyTo?: string; fromName: string; fromEmail?: string };
 
 const SYMBOL: Record<string, string> = { GBP: "£", EUR: "€", USD: "$" };
 const ADDRESS = "Holdsy is run by Mobbr Ltd, 23 Broome Way, Huntington, York, YO32 9RL";
@@ -291,6 +291,15 @@ ${d.location ? `<tr><td style="padding:7px 0;color:#6B6B65;font-size:14px;border
       return { ...mk(subject, `Have a look, then approve it or ask for changes.`, why,
         `<p style="margin:0">Hi ${esc(first(d.contact_name))},</p><p>${esc(company)} has a new version of <strong>${esc(d.job_title)}</strong> ready for you: <strong>${esc(d.label)}</strong>.</p>${d.note ? `<p style="background:#F6F6F3;border-radius:10px;padding:12px 14px;white-space:pre-wrap">${esc(d.note)}</p>` : ""}<p>Watch it, then approve it or tell them what you'd like changed, all from one page.</p>${button(link, "Watch and give feedback")}`,
         `Hi ${first(d.contact_name)},\n\n${company} has a new version of ${d.job_title} ready for you: ${d.label}.${d.note ? `\n\n"${d.note}"` : ""}\n\nWatch it, then approve it or ask for changes:\n${link}`), ...base };
+    }
+    case "verify_email": {
+      // Plain on purpose (deliverability): short, one button, no images. Sent from hello@holdsy.app when Resend allows it.
+      const link = `${appUrl}/app.html#verify=${encodeURIComponent(d.token ?? "")}`;
+      const subject = "Confirm your Holdsy email";
+      const why = "You got this because someone signed up to Holdsy with this email address. If it wasn't you, ignore this email.";
+      return { ...mk(subject, "One tap so crew replies reach you.", why,
+        `<p style="margin:0">Hi ${esc(first(d.name))},</p>\n<p>Thanks for starting your Holdsy trial. Please confirm this is your email address, so replies from crew reach you.</p>${button(link, "Confirm my email")}`,
+        `Hi ${first(d.name)},\n\nThanks for starting your Holdsy trial. Please confirm this is your email address, so replies from crew reach you:\n${link}`, "Holdsy"), fromName: "Holdsy", fromEmail: "hello@holdsy.app", replyTo: "hello@holdsy.app" };
     }
     default:
       throw new Error(`Unknown email kind: ${o.kind}`);

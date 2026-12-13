@@ -44,11 +44,11 @@ Deno.serve(async () => {
   for (const o of batch ?? []) {
     try {
       const m = render(o, APP_URL);
-      const res = await fetch("https://api.resend.com/emails", {
+      const send = (fromEmail: string, key: string) => fetch("https://api.resend.com/emails", {
         method: "POST",
-        headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json", "Idempotency-Key": `holdsy-outbox-${o.id}` },
+        headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json", "Idempotency-Key": key },
         body: JSON.stringify({
-          from: `${m.fromName.replace(/[<>"]/g, "")} <${FROM_EMAIL}>`,
+          from: `${m.fromName.replace(/[<>"]/g, "")} <${fromEmail}>`,
           to: [o.to_email],
           subject: m.subject,
           html: m.html,
@@ -58,6 +58,9 @@ Deno.serve(async () => {
           tags: [{ name: "kind", value: o.kind.replace(/[^a-z_]/g, "") }],
         }),
       });
+      let res = await send(m.fromEmail || FROM_EMAIL, `holdsy-outbox-${o.id}`);
+      // A sender on a domain Resend hasn't verified yet (e.g. hello@holdsy.app before 14 Dec) falls back to the usual one.
+      if (!res.ok && m.fromEmail && m.fromEmail !== FROM_EMAIL && (res.status === 403 || res.status === 422)) res = await send(FROM_EMAIL, `holdsy-outbox-${o.id}-fb`);
       if (!res.ok) throw new Error(`Resend ${res.status}: ${await res.text()}`);
       await rpc("finish_outbox", { p_id: o.id, p_ok: true });
       sent++;

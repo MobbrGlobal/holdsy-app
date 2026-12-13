@@ -36,6 +36,17 @@ function wantedPlan() {
 }
 // What the page was opened with (Supabase clears its own tokens from the address bar).
 var ARRIVED = location.hash;
+/* ---------- signup funnel + demo link (13 Dec 2026) ----------
+   No cookies or storage: the funnel id lives only in this open page; UTMs come in on the app link. */
+var DEMO_URL = "mailto:hello@holdsy.app?subject=Book%20a%2015-min%20Holdsy%20demo&body=Hi%2C%20I%27d%20like%20a%2015-minute%20demo%20of%20Holdsy.%20Times%20that%20suit%20me%3A%20";
+var UTM = (function () { try { var p = new URLSearchParams(location.search); return { s: (p.get("utm_source") || "").slice(0, 60), c: (p.get("utm_campaign") || "").slice(0, 80) }; } catch (e) { return { s: "", c: "" }; } })();
+var FUNNEL = { sid: "", sent: {} };
+function funnel(step) {
+  if (FUNNEL.sent[step] || /(?:^|;\s*)holdsy_me=1(?:;|$)/.test(document.cookie)) return; // the team's own devices
+  FUNNEL.sent[step] = 1;
+  if (!FUNNEL.sid) FUNNEL.sid = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now().toString(36) + Math.random().toString(36).slice(2, 12));
+  try { sb.rpc("track_signup_step", { p_step: step, p_sid: FUNNEL.sid, p_utm_source: UTM.s, p_utm_campaign: UTM.c }).then(function () { }, function () { }); } catch (e) { /* never block sign-up */ }
+}
 var NAV = [["today", "Today"], ["jobs", "Jobs"], ["crew", "Crew"], ["invoices", "Invoices"], ["clients", "Clients"], ["team", "Team"], ["settings", "Settings"]];
 var ASK_LABEL = { queued: "Waiting", asked: "Asked", maybe: "Maybe", confirmed: "Booked", declined: "Can't", no_reply: "No reply", released: "Released", cancelled: "Removed" };
 var JOB_LABEL = { draft: "Draft", live: "Asking", done: "Done", cancelled: "Cancelled" };
@@ -48,7 +59,7 @@ function isOwner() { return S.member && S.member.role === "owner"; }
 function pill(cls, txt) { return '<span class="pill s-' + esc(cls) + '">' + esc(txt) + "</span>"; }
 function av(n) { return '<span class="av">' + esc(initials(n)) + "</span>"; }
 var toastT;
-function toast(msg, bad) { var t = $("#toast"); t.textContent = msg; t.className = "on" + (bad ? " bad" : ""); clearTimeout(toastT); toastT = setTimeout(function () { t.className = ""; }, 3400); }
+function toast(msg, bad) { var t = $("#toast"); t.textContent = msg; t.className = "on" + (bad ? " bad" : ""); clearTimeout(toastT); toastT = setTimeout(function () { t.className = ""; }, bad ? 5000 : 3000); }
 function openDrawer(title, body, foot) {
   $("#dtitle").textContent = title; $("#dbody").innerHTML = body; $("#dfoot").innerHTML = foot || "";
   $("#scrim").classList.add("on"); $("#drawer").classList.add("on");
@@ -58,7 +69,7 @@ function closeDrawer() { $("#scrim").classList.remove("on"); $("#drawer").classL
 async function run(fn, btn) {
   if (btn) btn.disabled = true;
   try { return await fn(); }
-  catch (e) { var m = friendly(e); var err = $("#drawer.on .err"); if (err) err.textContent = m; else toast(m, true); throw e; }
+  catch (e) { var m = friendly(e); if (/^Confirm your email/.test(m)) { S.emailOk = false; flashEmailBanner(); toast(m, true); throw e; } var err = $("#drawer.on .err"); if (err) err.textContent = m; else toast(m, true); throw e; }
   finally { if (btn) btn.disabled = false; }
 }
 function q(r) { if (r.error) throw r.error; return r.data; }
@@ -214,15 +225,33 @@ function authView(mode, msg, good) {
       '<p class="err' + (good ? " ok" : "") + '">' + esc(msg || "") + '</p><button class="btn" style="width:100%">' + (mode === "up" ? "Create account" : "Sign in") + "</button>" +
       (mode === "in" ? '<p class="small" style="text-align:center"><button type="button" class="link" data-auth="reset">Forgotten your password?</button></p>' : '<p class="small muted" style="text-align:center">14 days free, every tool switched on. No card needed.<br>By creating an account you agree to our <a class="link" href="/terms.html" target="_blank">terms</a> and <a class="link" href="/privacy.html" target="_blank">privacy policy</a>.</p>') + "</form>") +
     "</div></div>";
+  if (mode === "up" && !inv) funnel("signup_started");
   var f = $("#af");
   f.addEventListener("submit", async function (e) {
     e.preventDefault(); var el = f.elements, err = f.querySelector(".err"), b = f.querySelector(".btn"); err.textContent = ""; b.disabled = true;
+    if (mode === "up") funnel("email_entered");
     try {
       var redirect = location.origin + "/app.html";
       if (mode === "reset") { q(await sb.auth.resetPasswordForEmail(el.email.value.trim(), { redirectTo: location.origin + "/app.html#reset" })); f.innerHTML = '<p>Check your inbox for a link to set a new password.</p>'; return; }
       if (mode === "up") {
-        var r = await sb.auth.signUp({ email: el.email.value.trim(), password: el.password.value, options: { data: { name: el.name.value.trim(), marketing: !!(el.news && el.news.checked) }, emailRedirectTo: redirect } });
-        q(r); if (!r.data.session) { f.innerHTML = "<p><b>Check your inbox.</b> We've sent a link to " + esc(el.email.value.trim()) + " to confirm your email. Tap it and you'll be signed straight in.</p><p class=\"small muted\">Nothing there? Check your junk folder, or <button type=\"button\" class=\"link\" data-auth=\"in\">sign in</button> once you've confirmed.</p>"; return; }
+        var md = { name: el.name.value.trim(), marketing: !!(el.news && el.news.checked) };
+        if (UTM.s) md.utm_source = UTM.s; if (UTM.c) md.utm_campaign = UTM.c;
+        var em = el.email.value.trim();
+        var r = await sb.auth.signUp({ email: em, password: el.password.value, options: { data: md, emailRedirectTo: redirect } });
+        q(r);
+        if (!r.data.session) {
+          // Only while Supabase still asks for the email before sign-in. Once that's off, sign-up goes straight in.
+          f.innerHTML = "<p><b>Check your inbox.</b> We've sent a link to " + esc(em) + " to confirm your email. Tap it and you'll be signed straight in.</p>" +
+            '<p class="small muted">Can\'t see it? Check your junk folder, or <button type="button" class="link" id="resend-up">resend it</button>.</p><p class="err ok" id="resend-msg"></p>' +
+            '<p class="small muted">Already confirmed? <button type="button" class="link" data-auth="in">Sign in</button></p>';
+          $("#resend-up").addEventListener("click", async function (ev) {
+            var bt = ev.target, out = $("#resend-msg"); bt.disabled = true;
+            try { q(await sb.auth.resend({ type: "signup", email: em, options: { emailRedirectTo: redirect } })); out.className = "err ok"; out.textContent = "Sent again. It can take a minute, and check junk too."; }
+            catch (x) { out.className = "err"; out.textContent = friendly(x); }
+            setTimeout(function () { bt.disabled = false; }, 30000);
+          });
+          return;
+        }
       } else q(await sb.auth.signInWithPassword({ email: el.email.value.trim(), password: el.password.value }));
       await boot();
     } catch (x) { err.textContent = friendly(x); b.disabled = false; }
@@ -256,17 +285,20 @@ function signupUS() {
   try { if (localStorage.getItem("holdsy-country") === "US") return true; } catch (e) { /* storage off */ }
   try { return /^America\/(New_York|Chicago|Denver|Los_Angeles|Phoenix|Anchorage|Detroit|Boise|Indiana|Kentucky|North_Dakota|Menominee|Juneau|Sitka|Nome|Yakutat|Metlakatla|Adak)/.test(Intl.DateTimeFormat().resolvedOptions().timeZone) || /^Pacific\/Honolulu$/.test(Intl.DateTimeFormat().resolvedOptions().timeZone); } catch (e) { return false; }
 }
+// "Free for 14 days, then £49/mo": free first, so the setup screen doesn't read like a checkout.
+function trialPrice(k, c) { return '<span class="tp-free">Free for 14 days</span><span class="tp-then">then ' + esc(priceOf(k, c)) + "/mo</span>"; }
 function onboardView() {
   if (S.inviteMsg) { setTimeout(function () { toast(S.inviteMsg, S.inviteBad); S.inviteMsg = ""; S.inviteBad = false; }, 50); }
   var nm = (S.user.user_metadata && S.user.user_metadata.name) || "";
-  app.innerHTML = '<div class="auth"><div class="box"><div class="brand"><i></i>holdsy</div><h2 class="d up" style="font-size:22px;margin-bottom:6px">Set up your company</h2><p class="muted" style="margin-top:0">This is the name crew see when Holdsy asks them if they\'re free.</p>' +
-    '<form id="of"><label>Company name<input name="name" required maxlength="120" placeholder="e.g. Northern Lights Productions"></label><label>Your name<input name="me" required value="' + esc(nm) + '"></label>' +
+  app.innerHTML = '<div class="auth"><div class="box"><div class="brand"><i></i>holdsy</div><h2 class="d up" style="font-size:22px;margin-bottom:6px">Start your free 14-day trial</h2><p class="muted" style="margin-top:0">No card needed. You won\'t be charged unless you pick a plan.</p>' +
+    '<form id="of"><label>Company name<input name="name" required maxlength="120" placeholder="e.g. Northern Lights Productions" aria-describedby="co-help"></label><p class="small muted" id="co-help" style="margin:-6px 0 12px">This is the name crew see when Holdsy asks if they\'re free.</p><label>Your name<input name="me" required value="' + esc(nm) + '"></label>' +
     '<div class="f"><label>Country<select name="country"><option value="GB">United Kingdom</option><option value="US"' + (signupUS() ? " selected" : "") + '>United States</option><option value="GB">Somewhere else</option></select></label>' +
     '<label>Currency<select name="cur"><option value="GBP">£ GBP</option><option value="EUR">€ EUR</option><option value="USD"' + (signupUS() ? " selected" : "") + '>$ USD</option></select></label></div>' +
-    '<div style="font-weight:700;font-size:13px;margin:4px 0 6px">Which plan do you want to try?</div><div class="plans-pick">' + ["solo", "production"].map(function (k) { return '<label class="plan-opt"><input type="radio" name="plan" value="' + k + '"' + (wantedPlan() === k ? " checked" : "") + '><span><b>' + esc(PLANS[k].name) + (k === "production" ? ' <em>Most teams</em>' : "") + '</b><span class="small muted">' + esc(PLANS[k].blurb) + ' ' + (k === "solo" ? "Just you." : "Up to 5 people.") + '</span></span><span class="pp" data-plan="' + k + '">' + priceOf(k, signupUS() ? "USD" : "GBP") + '/mo</span></label>'; }).join("") + "</div>" +
-    '<p class="small muted" style="margin:6px 0 0">14 days free, no card needed. Pick a plan any time before your trial ends. Bigger team? <a class="link" href="mailto:hello@holdsy.app?subject=Holdsy%20Studio">Talk to us about Studio</a>.</p><p class="err"></p><button class="btn" style="width:100%">Continue</button></form>' +
+    '<div style="font-weight:700;font-size:13px;margin:4px 0 6px">Which plan do you want to try? <span class="muted" style="font-weight:400">You can switch any time.</span></div><div class="plans-pick">' + ["solo", "production"].map(function (k) { return '<label class="plan-opt"><input type="radio" name="plan" value="' + k + '"' + (wantedPlan() === k ? " checked" : "") + '><span><b>' + esc(PLANS[k].name) + (k === "production" ? ' <em>Popular</em>' : "") + '</b><span class="small muted">' + esc(PLANS[k].blurb) + ' ' + (k === "solo" ? "Just you." : "Up to 5 people.") + '</span></span><span class="pp" data-plan="' + k + '">' + trialPrice(k, signupUS() ? "USD" : "GBP") + '</span></label>'; }).join("") + "</div>" +
+    '<p class="small muted" style="margin:6px 0 0">First 20 companies: your price is locked for life. Bigger team? <a class="link" href="mailto:hello@holdsy.app?subject=Holdsy%20Studio">Talk to us about Studio</a>.</p><p class="err"></p><button class="btn" style="width:100%">Start free trial</button>' +
+    '<a class="btn btn-line" style="width:100%;margin-top:8px;text-align:center" href="' + DEMO_URL + '" data-demo="setup">Book a 15-min demo</a></form>' +
     '<p class="small muted" style="text-align:center;margin-top:14px">Been invited to a team? Use the link in your invite email.<br><button class="link" data-act="signout">Sign out</button></p></div></div>';
-  $("#of [name=cur]").addEventListener("change", function (e) { document.querySelectorAll("#of .pp").forEach(function (x) { x.textContent = priceOf(x.dataset.plan, e.target.value) + "/mo"; }); });
+  $("#of [name=cur]").addEventListener("change", function (e) { document.querySelectorAll("#of .pp").forEach(function (x) { x.innerHTML = trialPrice(x.dataset.plan, e.target.value); }); });
   $("#of [name=country]").addEventListener("change", function (e) { var cs = $("#of [name=cur]"); var v = e.target.value === "US" ? "USD" : "GBP"; if (cs.value !== v) { cs.value = v; cs.dispatchEvent(new Event("change")); } });
   $("#of").addEventListener("submit", async function (e) {
     e.preventDefault(); var el = e.target.elements, b = e.target.querySelector(".btn"); b.disabled = true;
@@ -326,6 +358,7 @@ function render() {
   var views = { admin: S.admin ? viewAdmin : viewToday, invoices: viewInvoices, today: viewToday, jobs: viewJobs, job: viewJob, crew: viewCrew, clients: viewClients, team: viewTeam, settings: viewSettings };
   (views[V.view] || viewToday)(page, title, acts);
   var bb = billingBanner(); if (bb) page.insertAdjacentHTML("afterbegin", bb);
+  var eb = emailBanner(); if (eb) page.insertAdjacentHTML("afterbegin", eb);
   if (S.inviteMsg) { toast(S.inviteMsg, S.inviteBad); S.inviteMsg = ""; S.inviteBad = false; }
 }
 function go(h) { location.hash = h; }
@@ -1448,6 +1481,12 @@ function trafficList(title, rows, name, total) {
     (rows.length ? rows.map(function (r) { var pc = total ? Math.round(r.v / total * 100) : 0; return '<div style="margin:0 0 10px"><div class="small" style="display:flex;justify-content:space-between;gap:10px"><b style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(name ? name(r.k) : r.k) + "</b><span>" + r.v + (total ? " · " + pc + "%" : "") + '</span></div><div class="bar"><i style="width:' + pc + '%"></i></div></div>'; }).join("")
       : '<p class="small muted" style="margin:0">Nothing yet.</p>') + "</div></section>";
 }
+// Where people drop out of sign-up: page opened → email entered → company set up → first crew added.
+function funnelStats(f) {
+  if (!f) return "";
+  var steps = [["signup_started", "Opened sign-up"], ["email_entered", "Entered email"], ["company_created", "Set up company"], ["first_crew_added", "Added first crew"]];
+  return '<div class="stat" style="grid-column:span 2"><span>Sign-up steps</span><div class="small" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' + steps.map(function (x, i) { return (i ? '<span class="muted">→</span>' : "") + "<span><b>" + (+f[x[0]] || 0) + "</b> " + esc(x[1]) + "</span>"; }).join("") + "</div></div>";
+}
 function trafficHtml() {
   var t = TRAFFIC.data, sel = '<div class="toolbar" style="margin:0">' + [7, 30, 90].map(function (d) { return '<button class="btn btn-sm ' + (TRAFFIC.days === d ? "" : "btn-line") + '" data-act="traffic-days" data-days="' + d + '">' + d + " days</button>"; }).join("") + "</div>";
   var head = '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px"><h2 style="margin:0;font-size:20px">Website</h2>' + sel + "</div>";
@@ -1458,11 +1497,15 @@ function trafficHtml() {
     '<div class="stat"><b>' + t.views + '</b><span>Page views</span><div class="small muted">' + esc(trendTxt(t.views, t.prev_views)) + '</div></div>' +
     '<div class="stat"><b>' + t.trials + '</b><span>Trials started</span><div class="small muted">' + t.signups + " account" + (t.signups === 1 ? "" : "s") + " created</div></div>" +
     '<div class="stat"><b>' + (t.visitors ? conv.toFixed(conv < 10 ? 1 : 0) + "%" : "–") + '</b><span>Visitors → trial</span><div class="small muted">' + t.paying + " paying · " + t.updates + " joined updates</div></div></div>" +
+    (t.uk_visitors != null ? '<div class="stats"><div class="stat hl"><b>' + t.likely_human + '</b><span>Visitors, likely bots left out</span><div class="small muted">Leaves out one-page visits with no referrer or UTM from outside the UK</div></div>' +
+      '<div class="stat"><b>' + t.uk_visitors + '</b><span>UK visitors</span><div class="small muted">' + t.uk_app_visitors + " reached the sign-up / log-in page</div></div>" + funnelStats(t.funnel) + "</div>" : "") +
     '<section class="card"><div class="card-h"><h2>Visitors per day</h2><span class="small muted">' + t.today_visitors + " today · hover a day for details</span></div><div class=\"card-b\">" + trafficChart(t.series) +
     (t.views ? "" : '<p class="small muted" style="margin:8px 0 0">Counting started on 4 December. Visits will appear here as people land on holdsy.app.</p>') + "</div></section>" +
     '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:0 16px">' +
     trafficList("Where they came from", t.referrers, null, t.visitors) +
     trafficList("Top pages", t.pages, function (k) { return PAGE_NAME[k] || k; }, t.visitors) +
+    (t.sources ? trafficList("Visits by utm_source", t.sources, null, t.visitors) : "") +
+    (t.funnel_sources && t.funnel_sources.length ? '<section class="card"><div class="card-h"><h2>Sign-ups by utm_source</h2></div><div class="card-b">' + t.funnel_sources.map(function (r) { return '<div class="small" style="display:flex;justify-content:space-between;gap:10px;margin:0 0 8px"><b>' + esc(r.src) + "</b><span>" + r.started + " started · " + r.companies + " compan" + (r.companies === 1 ? "y" : "ies") + "</span></div>"; }).join("") + "</div></section>" : "") +
     trafficList("Campaigns (UTM links)", t.campaigns, null, t.visitors) +
     trafficList("Countries", t.countries, function (k) { return COUNTRY[k] || k; }, t.visitors) +
     trafficList("Devices", t.devices, null, t.visitors) + "</div>" +
@@ -2201,6 +2244,13 @@ document.addEventListener("click", async function (e) {
     if (a === "sf-view") { formView(byId(S.crew, id)); return; }
     if (a === "sf-send") { await run(async function () { q(await sb.rpc("send_start_form", { p_crew: id })); await refresh(); toast("Start form sent"); }, b).catch(function () { }); return; }
     if (a === "sf-copy") { var sc = byId(S.crew, id); try { await navigator.clipboard.writeText(formLink(sc)); toast("Link copied"); } catch (x) { prompt("Copy this link", formLink(sc)); } return; }
+    if ((a === "sf-send-job" || a === "avail-all-go") && S.emailOk === false) { flashEmailBanner(); toast("Confirm your email first so crew replies reach you.", true); return; }
+    if (a === "verify-resend") {
+      b.disabled = true;
+      try { var rr = q(await sb.rpc("resend_email_check")); if (rr === "confirmed") { S.emailOk = true; render(); toast("Your email is already confirmed"); return; } toast("Sent to " + rr + ". Check your junk folder too."); }
+      catch (x) { toast(friendly(x), true); }
+      setTimeout(function () { b.disabled = false; }, 60000); return;
+    }
     if (a === "sf-send-job") {
       var jj = byId(S.jobs, id), need = bookedOn(jj).filter(function (k) { var f = formOf(k.crew_id); return !f || !f.submitted_at; }), sent = 0, skip = 0;
       b.disabled = true;
@@ -2396,12 +2446,34 @@ function helpDraw() {
 var busy = false;
 async function refresh(full) {
   if (busy) return; busy = true;
-  try { if (full) await loadCompanies(); await loadAll(); render(); }
+  try { if (full) await loadCompanies(); if (S.emailOk === false) await loadEmailOk(); await loadAll(); render(); }
   catch (e) { if (/JWT|session/i.test(String(e && e.message))) location.reload(); else console.warn(e); }
   finally { busy = false; }
 }
+// The link in Holdsy's own "Confirm your Holdsy email" message: app.html#verify=<token>. Works signed in or out.
+async function checkVerifyLink(signedIn) {
+  var m = ARRIVED.match(/^#verify=([0-9a-f-]{36})$/i); if (!m) return false;
+  ARRIVED = ""; try { history.replaceState(null, "", "/app.html"); } catch (e) { /* old browser */ }
+  var res = ""; try { res = q(await sb.rpc("confirm_email_check", { p_token: m[1] })); } catch (e) { res = "error"; }
+  var ok = res === "ok", msg = ok ? "Email confirmed. Thanks!" : "That link didn't work. Sign in and use Resend email on the banner.";
+  if (signedIn) { S.inviteMsg = msg; S.inviteBad = !ok; S.emailOk = ok || S.emailOk; return false; }
+  authView("in", ok ? "Email confirmed. Sign in to carry on." : msg, ok); return true;
+}
+async function loadEmailOk() {
+  try { var r = await sb.rpc("my_email_ok"); S.emailOk = r.error ? true : r.data !== false; } catch (e) { S.emailOk = true; } // not set up yet = don't block anyone
+}
+function emailBanner() {
+  if (S.emailOk !== false || !S.user || viewAs()) return "";
+  return '<div class="paywall verify" id="verify-bar"><b>Confirm your email so crew replies reach you.</b> <span class="small">We sent a link to ' + esc(S.user.email) + '. Can\'t see it? Check your junk folder.</span><button class="btn btn-sm" data-act="verify-resend">Resend email</button></div>';
+}
+function flashEmailBanner() {
+  var bar = $("#verify-bar"); if (!bar) { var pg = $("#page"); if (pg) { pg.insertAdjacentHTML("afterbegin", emailBanner()); bar = $("#verify-bar"); } }
+  if (!bar) return; closeDrawer(); window.scrollTo({ top: 0, behavior: "smooth" });
+  bar.classList.remove("flash"); void bar.offsetWidth; bar.classList.add("flash");
+}
 async function boot() {
   var s = (await sb.auth.getSession()).data.session;
+  if (await checkVerifyLink(!!s)) return;
   if (location.hash === "#reset" && s) { resetView(); return; }
   var su = /^#signup/.test(location.hash); if (su) wantedPlan();
   if (!s) {
@@ -2416,6 +2488,7 @@ async function boot() {
   await handleInvite();
   await loadCompanies();
   await recordSignupConsent();
+  await loadEmailOk();
   if (!S.cid) { onboardView(); return; }
   try { S.mkt = !!q(await sb.rpc("my_marketing")); } catch (x) { S.mkt = false; }
   try { S.foundLeft = +q(await sb.rpc("founding_left")) || 0; } catch (x) { S.foundLeft = 0; }

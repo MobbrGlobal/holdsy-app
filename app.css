@@ -102,11 +102,11 @@ table.tbl{width:100%;border-collapse:collapse;font-size:14px}.tbl th{text-align:
 .dh{display:flex;align-items:center;gap:10px;padding:18px 20px;border-bottom:1px solid var(--line)}.dh h2{flex:1;font-size:19px}
 .db{padding:18px 20px;overflow:auto;flex:1}.df{padding:14px 20px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
 .x{background:none;border:0;font-size:26px;cursor:pointer;line-height:1}
-#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(120px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;z-index:60;transition:transform .2s;max-width:90vw}
+/* Toasts sit at the top so they never cover a button (13 Dec 2026: "Email confirmed" was hiding Continue on phones). */
+#toast{position:fixed;top:calc(14px + env(safe-area-inset-top));left:50%;transform:translateX(-50%) translateY(calc(-100% - 40px));background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;z-index:60;transition:transform .2s;max-width:90vw;box-shadow:0 6px 20px rgba(0,0,0,.18);pointer-events:none}
 #toast.on{transform:translateX(-50%)}#toast.bad{background:var(--warn)}
-@media(max-width:900px){#toast{bottom:90px}}
 /* auth */
-.auth{background:var(--bg);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.auth{background:var(--bg);min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:20px 20px calc(28px + env(safe-area-inset-bottom))}
 .auth .box{background:#fff;border:1px solid var(--line);border-radius:20px;padding:30px;width:min(420px,100%)}
 .auth .brand{color:var(--ink);padding:0 0 18px;padding:0 0 18px}
 .tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin-bottom:16px;overflow-x:auto}
@@ -122,6 +122,9 @@ table.tbl{width:100%;border-collapse:collapse;font-size:14px}.tbl th{text-align:
 .plan-opt>span:nth-child(2){flex:1;display:flex;flex-direction:column;gap:2px;font-size:14px}
 .plan-opt em{font-style:normal;font-size:11px;background:var(--lil);color:var(--ink);border-radius:999px;padding:1px 7px;margin-left:4px;vertical-align:1px}
 .plan-opt .pp{font-weight:700;white-space:nowrap}
+.plan-opt .pp .tp-free,.plan-opt .pp .tp-then{display:block;text-align:right}.plan-opt .pp .tp-then{font-size:12px;font-weight:400;color:var(--mut)}
+.paywall.verify{background:var(--lil3);border-color:var(--lil2)}.paywall.verify .small{flex-basis:100%;order:3;color:var(--mut)}
+.paywall.flash{animation:vflash 1.2s ease 2}@keyframes vflash{0%,100%{box-shadow:0 0 0 0 rgba(43,255,158,0)}50%{box-shadow:0 0 0 4px rgba(43,255,158,.6)}}
 
 .drop{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:2px dashed var(--line);border-radius:14px;padding:26px 14px;text-align:center;cursor:pointer;background:#fff;margin:0!important;transition:border-color .15s,background .15s}
 .drop:hover,.drop.on{border-color:var(--grn);background:var(--lil3)}

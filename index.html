@@ -248,6 +248,8 @@ details p{padding:0 0 22px;color:var(--mut);max-width:620px}
 .vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (max-width:760px){.keep{grid-template-columns:1fr}.keep-f{flex-direction:column}}
 .cta-box p{color:#C4C4C4;margin-top:14px;max-width:560px;font-size:17px}
+.cta-btns{display:flex;flex-direction:column;align-items:center;gap:12px;position:relative}
+.cta-demo{color:#C4C4C4;font-size:15px;text-decoration:underline}.cta-demo:hover{color:#fff}
 .cta-mark{position:absolute;right:-70px;bottom:-90px;width:320px;height:320px;color:var(--m);opacity:.08;pointer-events:none}
 
 /* footer */
@@ -445,6 +447,7 @@ footer a{color:var(--k)}
 <p class="lead">Your own crew list, holds, bookings, start forms and crew invoices in one place. And when it's last minute, an urgent call-out to everyone at once.</p>
 <div class="ctas">
 <a href="/app.html#signup" class="btn">Start your free trial</a>
+<a href="mailto:hello@holdsy.app?subject=Book%20a%2015-min%20Holdsy%20demo&amp;body=Hi%2C%20I%27d%20like%20a%2015-minute%20demo%20of%20Holdsy.%20Times%20that%20suit%20me%3A%20" class="btn btn-line">Book a 15-min demo</a>
 <button type="button" class="btn btn-line tour-open"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg> Watch the 2-minute tour</button>
 </div>
 <ul class="checks">
@@ -873,7 +876,8 @@ footer a{color:var(--k)}
 <h2>Your crew list. Your next job. Ten minutes.</h2>
 <p>Sign up, drop in your crew list and send your first ask. 14 days free, no card needed. Or <a href="#setup" style="color:inherit;text-decoration:underline">let us set it up for you</a>. If it doesn't save you time, walk away, no hard feelings.</p>
 </div>
-<a href="/app.html#signup" class="btn btn-mint">Start free trial</a>
+<div class="cta-btns"><a href="/app.html#signup" class="btn btn-mint">Start free trial</a>
+<a href="mailto:hello@holdsy.app?subject=Book%20a%2015-min%20Holdsy%20demo&amp;body=Hi%2C%20I%27d%20like%20a%2015-minute%20demo%20of%20Holdsy.%20Times%20that%20suit%20me%3A%20" class="cta-demo">or book a 15-min demo</a></div>
 </div>
 <form class="keep" id="keep" novalidate>
 <div><h3>Not ready yet?</h3><p>Leave your email and we'll send the occasional Holdsy update. No spam, unsubscribe any time. <a href="/privacy.html">Privacy policy</a>.</p></div>
@@ -1090,6 +1094,11 @@ d.addEventListener('click',function(e){if(e.target===d)close();});
 d.addEventListener('close',function(){try{v.pause();}catch(e){}});
 if(location.hash==='#tour')setTimeout(open,300);
 })();
+</script>
+<script>
+/* Carry utm_source/utm_campaign onto the sign-up links so the app can credit the campaign. Nothing is stored. */
+(function(){try{var q=new URLSearchParams(location.search),s=q.get('utm_source'),c=q.get('utm_campaign');if(!s)return;var x='utm_source='+encodeURIComponent(s)+(c?'&utm_campaign='+encodeURIComponent(c):'');
+document.querySelectorAll('a[href^="/app.html"]').forEach(function(a){var h=a.getAttribute('href'),i=h.indexOf('#');a.setAttribute('href',(i<0?h:h.slice(0,i))+'?'+x+(i<0?'':h.slice(i)));});}catch(e){}})();
 </script>
 </body>
 </html>

@@ -660,5 +660,10 @@ var kf=document.getElementById("keep");if(kf)kf.addEventListener("submit",functi
 fetch("https://hiudnsbslwwesqlpmqhy.supabase.co/rest/v1/rpc/marketing_signup",{method:"POST",headers:{apikey:"sb_publishable_ig8TZf7qr4oxSKlYFk45Gg_n5CSWGXo","Content-Type":"application/json"},body:JSON.stringify({p_email:em})}).then(function(r){if(!r.ok)throw 0;m.className="keep-msg ok";m.textContent="Thanks, you're on the list.";kf.elements.email.value="";}).catch(function(){m.className="keep-msg bad";m.textContent="That didn't go through. Please try again, or email hello@holdsy.app.";b.disabled=false;});});
 })();
 </script>
+<script>
+/* Carry utm_source/utm_campaign onto the sign-up links so the app can credit the campaign. Nothing is stored. */
+(function(){try{var q=new URLSearchParams(location.search),s=q.get('utm_source'),c=q.get('utm_campaign');if(!s)return;var x='utm_source='+encodeURIComponent(s)+(c?'&utm_campaign='+encodeURIComponent(c):'');
+document.querySelectorAll('a[href^="/app.html"]').forEach(function(a){var h=a.getAttribute('href'),i=h.indexOf('#');a.setAttribute('href',(i<0?h:h.slice(0,i))+'?'+x+(i<0?'':h.slice(i)));});}catch(e){}})();
+</script>
 </body>
 </html>
