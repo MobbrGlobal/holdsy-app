@@ -9,11 +9,22 @@ function head(a) {
   return (a.company_logo ? '<img src="' + esc(a.company_logo) + '" alt="" style="max-height:44px;max-width:160px;margin-bottom:10px">' : "") +
     '<div class="small muted" style="font-weight:800">' + esc(a.company_name) + "</div>";
 }
+var KIND = { get_in: "Get-in", fit_up: "Fit-up", focus: "Focus", rehearsal: "Rehearsal", tech: "Tech", dress: "Dress", preview: "Preview", press: "Press night", show: "Show", matinee: "Matinee", get_out: "Get-out", travel: "Travel", other: "Call" };
+function callName(c) { return c.label || KIND[c.kind] || "Call"; }
+function callDay(d) { return new Date(d + "T12:00:00").toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short" }); }
+function callTime(c) { return c.start ? c.start + (c.end ? "–" + c.end : "") : ""; }
+// Theatre jobs book crew for calls (get-in, tech, shows...). TV and film jobs have none, so nothing changes for them.
+function callsList(a) {
+  var cs = a.calls || []; if (!cs.length) return "";
+  return '<ul class="rows" style="margin-top:8px">' + cs.map(function (c) { return '<li style="padding:6px 0"><span class="small" style="min-width:96px;font-weight:600">' + esc(callDay(c.day)) + '</span><span class="grow small"><b>' + esc(callName(c)) + "</b>" + (callTime(c) ? " · " + esc(callTime(c)) : "") + (c.venue ? " · " + esc(c.venue) : "") + "</span></li>"; }).join("") + "</ul>";
+}
 function details(a) {
-  var rate = a.day_rate != null ? money(a.day_rate, a.currency) + " a day" : "";
+  var perCall = (a.calls || []).length > 0;
+  var rate = a.day_rate != null ? money(a.day_rate, a.currency) + (perCall ? " a call" : " a day") : "";
   return '<div class="card" style="margin:14px 0"><div class="card-b"><div class="d up" style="font-size:20px">' + esc(a.role_title) + "</div>" +
     '<div style="font-weight:800">' + esc(a.job_title) + "</div>" +
     '<div class="small muted">' + esc([dates(a.start_date, a.end_date), a.location, rate].filter(Boolean).join(" · ")) + "</div>" +
+    ((a.calls || []).length ? '<div class="small" style="margin-top:8px;font-weight:700">' + a.calls.length + " call" + (a.calls.length === 1 ? "" : "s") + "</div>" + callsList(a) : "") +
     (a.job_notes ? '<div class="note" style="white-space:pre-wrap;margin-top:8px">' + esc(a.job_notes) + "</div>" : "") + "</div></div>";
 }
 function done(title, msg) {
@@ -63,9 +74,36 @@ async function boot() {
   A = r.data;
   if (!A) { done.apply(null, END.not_found); return; }
   if (A.job_status === "cancelled" || A.job_status === "done") { done.apply(null, END.closed); return; }
+  if (A.status === "confirmed" && (A.calls || []).length) { booked(); return; }
   if (["confirmed", "declined", "maybe", "released"].indexOf(A.status) > -1) { done.apply(null, A.status === "confirmed" ? ["You're booked", "You've already said yes. See you there."] : A.status === "released" ? END.filled : END.already); return; }
   if (A.role_status === "filled") { done.apply(null, END.filled); return; }
   if (A.status === "cancelled") { done.apply(null, END.closed); return; }
   form();
 }
 boot().catch(function (e) { box.innerHTML = '<div class="brand"><i></i>holdsy</div><p>Something went wrong loading this. ' + esc(friendly(e)) + ' <button class="link" onclick="location.reload()">Try again</button></p>'; });
+
+// Booked on a job with calls: see the calls, and ask for a dep if you can't make one.
+var DEP_MSG = { ok: "Sent. They'll approve it and you'll both get an email.", already: "There's already a dep asked for on that call.", need_name: "Add your dep's name.", bad_email: "That email doesn't look right.", past: "That call has already happened.", no_call: "That call isn't on your booking.", not_booked: "This booking isn't active any more." };
+function booked() {
+  var a = A, today = new Date().toISOString().slice(0, 10), deps = a.deps || [];
+  var depOf = function (c) { return deps.find(function (d) { return d.call_id === c.id && d.status !== "declined"; }); };
+  var open = (a.calls || []).filter(function (c) { return c.day >= today && !depOf(c); });
+  box.innerHTML = '<div class="brand"><i></i>holdsy</div>' + head(a) + '<h1 class="d up" style="font-size:24px;margin:10px 0 0">You\'re booked</h1>' + details(a) +
+    (deps.filter(function (d) { return d.status !== "declined"; }).length ? '<div class="card" style="margin:0 0 14px"><div class="card-b"><b>Deps</b><ul class="rows">' + deps.filter(function (d) { return d.status !== "declined"; }).map(function (d) { var c = (a.calls || []).find(function (x) { return x.id === d.call_id; }) || {}; return '<li style="padding:6px 0"><span class="grow small">' + esc(d.name || "Dep") + " covering " + esc(callName(c)) + ", " + esc(c.day ? callDay(c.day) : "") + '</span><span class="pill s-' + (d.status === "approved" ? "confirmed" : "asked") + '">' + (d.status === "approved" ? "Approved" : "Waiting") + "</span></li>"; }).join("") + "</ul></div></div>" : "") +
+    (open.length ? '<details class="card" style="margin:0 0 14px"><summary class="card-b" style="cursor:pointer;font-weight:700">Can\'t make a call? Ask for a dep</summary><div class="card-b" style="padding-top:0"><form id="df"><label>Which call?<select name="call">' + open.map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(callName(c) + ", " + callDay(c.day) + (callTime(c) ? " " + callTime(c) : "")) + "</option>"; }).join("") + '</select></label><label>Who\'ll cover it?<input name="name" maxlength="120" required placeholder="Their name"></label><label>Their email <span class="muted" style="font-weight:400">(so they get the call details)</span><input name="email" type="email" maxlength="200"></label><label>Message <span class="muted" style="font-weight:400">(optional)</span><textarea name="note" maxlength="1000" placeholder="e.g. They\'ve done the show before"></textarea></label><p class="err"></p><button class="btn" style="width:100%">Ask ' + esc(a.company_name) + "</button></form></div></details>" : "") +
+    '<p class="small muted">Sent by Holdsy for ' + esc(a.company_name) + '. <a class="link" href="/privacy.html">Privacy</a></p>';
+  var f = document.getElementById("df"); if (!f) return;
+  f.addEventListener("submit", async function (e) {
+    e.preventDefault(); var el = f.elements, err = f.querySelector(".err"), btn = f.querySelector(".btn"); err.textContent = "";
+    if (!el.name.value.trim()) { err.textContent = DEP_MSG.need_name; return; }
+    btn.disabled = true;
+    try {
+      var r = await sb.rpc("request_dep_public", { p_token: token, p_call: el.call.value, p_name: el.name.value.trim(), p_email: el.email.value.trim() || null, p_note: el.note.value.trim() || null });
+      if (r.error) throw r.error;
+      var k = (r.data && r.data.result) || "not_booked";
+      if (k !== "ok") { err.textContent = DEP_MSG[k] || DEP_MSG.not_booked; btn.disabled = false; return; }
+      var g = await sb.rpc("get_ask_public", { p_token: token }); if (!g.error && g.data) A = g.data;
+      booked(); var p = document.createElement("p"); p.className = "note"; p.textContent = DEP_MSG.ok; box.insertBefore(p, box.querySelector("h1").nextSibling);
+    } catch (x) { err.textContent = friendly(x); btn.disabled = false; }
+  });
+}

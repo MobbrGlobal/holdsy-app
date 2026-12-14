@@ -384,3 +384,18 @@ label.big-chk input{width:20px;height:20px}
 @media (max-width:820px){#mascot{left:8px;right:8px;max-width:none;bottom:calc(76px + env(safe-area-inset-bottom))}#mascot .mz-pic{width:86px;height:86px}#mascot .mz-t{flex:1}}
 @media (prefers-reduced-motion:reduce){#mascot,#mascot.on,#mascot.off{transition:opacity .15s;transform:none}#mascot .mz-pic{animation:none!important}#mascot .mz-conf{display:none}}
 @media print{#mascot{display:none}}
+/* dashboards and theatre tools (14 Dec 2026) */
+.dashsw{display:flex;gap:4px;flex-wrap:wrap;background:#F1EFEC;border-radius:12px;padding:4px;margin:0 0 16px;width:max-content;max-width:100%}
+.dashsw button{border:0;background:none;padding:8px 14px;border-radius:9px;font-weight:600;font-size:13.5px;color:var(--mut);cursor:pointer;white-space:nowrap}
+.dashsw button[aria-selected=true]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.rows.calls li.cday{padding:14px 0 4px;border-bottom:0;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
+.rows.calls li{padding:8px 0;flex-wrap:wrap}
+.ctime{min-width:88px;font-variant-numeric:tabular-nums;font-size:13px;font-weight:600}
+.rows.cpick{max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:0 10px}
+.rows.cpick li{padding:6px 0}
+.rows.cpick label{display:flex;align-items:center;gap:8px}
+.lbl{font-weight:700;font-size:13px;margin:8px 0 6px}
+.wk{display:flex;flex-wrap:wrap;gap:4px 14px;margin-bottom:8px}.wk label{margin:0}
+.certadd{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}.certadd .mini-sel{margin:0}
+@media (max-width:640px){.dashsw{width:100%}.dashsw button{flex:1;padding:8px 6px}.ctime{min-width:64px}}
+@media (max-width:640px){.dsw-x{display:none}}

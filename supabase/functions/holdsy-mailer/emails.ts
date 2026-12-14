@@ -73,7 +73,26 @@ function button(href: string, label: string): string {
 <p style="margin:8px 0 0;font-size:12px;color:#6B6B65">Or copy this link: <a href="${esc(href)}" style="color:#6B6B65;word-break:break-all">${esc(href)}</a></p>`;
 }
 
+// Theatre jobs book crew for calls (get-in, tech, shows...). TV and film asks have no calls, so they read as before.
+const CALL_KIND: Record<string, string> = { get_in: "Get-in", fit_up: "Fit-up", focus: "Focus", rehearsal: "Rehearsal", tech: "Tech", dress: "Dress", preview: "Preview", press: "Press night", show: "Show", matinee: "Matinee", get_out: "Get-out", travel: "Travel", other: "Call" };
+function callDay(d: string): string {
+  return new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+}
+function callLine(c: Record<string, any>): string {
+  return `${callDay(c.day)}: ${c.label || CALL_KIND[c.kind] || "Call"}${c.start ? " " + c.start + (c.end ? "–" + c.end : "") : ""}${c.venue ? ", " + c.venue : ""}`;
+}
+function callsOf(d: Record<string, any>): Record<string, any>[] { return Array.isArray(d.calls) ? d.calls : []; }
+function callsText(d: Record<string, any>): string {
+  const cs = callsOf(d); if (!cs.length) return "";
+  return `Calls:\n${cs.slice(0, 40).map((c) => "  " + callLine(c)).join("\n")}${cs.length > 40 ? `\n  and ${cs.length - 40} more` : ""}`;
+}
+function callsHtml(d: Record<string, any>): string {
+  const cs = callsOf(d); if (!cs.length) return "";
+  return `<div style="margin:0 0 12px;font-size:14px"><div style="font-weight:700;margin-bottom:4px">${cs.length} call${cs.length === 1 ? "" : "s"}</div>${cs.slice(0, 40).map((c) => `<div style="padding:3px 0;border-top:1px solid #EFEFEA">${esc(callLine(c))}</div>`).join("")}${cs.length > 40 ? `<div style="padding:3px 0;color:#6B6B65">and ${cs.length - 40} more</div>` : ""}</div>`;
+}
+
 function details(d: Record<string, any>): string {
+  const perCall = callsOf(d).length > 0;
   const rows: [string, string][] = [
     ["Job", d.job_title],
     ["Role", d.role_title],
@@ -81,15 +100,15 @@ function details(d: Record<string, any>): string {
     ["Where", d.location || "To be confirmed"],
   ];
   const rate = money(d.day_rate, d.currency);
-  if (rate) rows.push(["Day rate", rate]);
+  if (rate) rows.push([perCall ? "Rate per call" : "Day rate", rate]);
   return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:16px 0;border-collapse:collapse;width:100%">${rows
     .map(([k, v]) => `<tr><td style="padding:7px 0;color:#6B6B65;width:90px;font-size:14px;border-top:1px solid #EFEFEA">${esc(k)}</td><td style="padding:7px 0;font-weight:600;font-size:14px;border-top:1px solid #EFEFEA">${esc(v)}</td></tr>`)
-    .join("")}</table>${d.job_notes ? `<p style="margin:0 0 8px;color:#4A4A45;font-size:14px">${esc(d.job_notes)}</p>` : ""}`;
+    .join("")}</table>${callsHtml(d)}${d.job_notes ? `<p style="margin:0 0 8px;color:#4A4A45;font-size:14px">${esc(d.job_notes)}</p>` : ""}`;
 }
 
 function detailsText(d: Record<string, any>): string {
-  const rate = money(d.day_rate, d.currency);
-  return [`Job: ${d.job_title}`, `Role: ${d.role_title}`, `Dates: ${dates(d.start_date, d.end_date)}`, `Where: ${d.location || "To be confirmed"}`, rate ? `Day rate: ${rate}` : "", d.job_notes ? `\n${d.job_notes}` : ""].filter(Boolean).join("\n");
+  const rate = money(d.day_rate, d.currency), perCall = callsOf(d).length > 0;
+  return [`Job: ${d.job_title}`, `Role: ${d.role_title}`, `Dates: ${dates(d.start_date, d.end_date)}`, `Where: ${d.location || "To be confirmed"}`, rate ? `${perCall ? "Rate per call" : "Day rate"}: ${rate}` : "", callsText(d) ? `\n${callsText(d)}` : "", d.job_notes ? `\n${d.job_notes}` : ""].filter(Boolean).join("\n");
 }
 
 function first(name: unknown): string {
@@ -137,9 +156,9 @@ ${button(replyLink, "Reply now")}`,
       const subject = `You're booked: ${d.role_title} on ${d.job_title}`;
       return { ...mk(subject, `${when}${d.location ? ", " + d.location : ""}. Keep this email for your booking details.`, crewWhy,
         `<p style="margin:0">Brilliant, ${esc(first(d.crew_name))}. You're booked.</p>${details(d)}
-<p>${esc(company)} will send the call sheet before the shoot. Keep this link to see your booking any time.</p>
+<p>${callsOf(d).length ? `Keep this link to see your calls any time. If you can't make one, you can ask for a dep from there.` : `${esc(company)} will send the call sheet before the shoot. Keep this link to see your booking any time.`}</p>
 ${button(replyLink, "See your booking")}${formHtml}${availHtml}`,
-        `Brilliant, ${first(d.crew_name)}. You're booked.\n\n${detailsText(d)}\n\n${company} will send the call sheet before the shoot. Your booking:\n${replyLink}${formText}${availText}`), ...base };
+        `Brilliant, ${first(d.crew_name)}. You're booked.\n\n${detailsText(d)}\n\n${callsOf(d).length ? "Your calls, and where to ask for a dep if you can't make one:" : company + " will send the call sheet before the shoot. Your booking:"}\n${replyLink}${formText}${availText}`), ...base };
     }
     case "released": {
       const subject = `${d.job_title}: the ${d.role_title} role is now filled`;
@@ -166,6 +185,33 @@ ${counter ? `<p>They've asked for <strong>${esc(counter)}</strong> a day (you of
 ${d.reply_note ? `<p style="background:#F6F6F3;border-radius:10px;padding:12px 14px">"${esc(d.reply_note)}"</p>` : ""}
 ${button(jobLink, "Approve or pass")}`,
         `${d.crew_name} replied maybe for ${d.role_title} on ${d.job_title}.${counter ? `\nThey've asked for ${counter} a day.` : ""}${d.reply_note ? `\n\n"${d.reply_note}"` : ""}\n\nApprove or pass:\n${jobLink}`, "Holdsy"), fromName: "Holdsy" };
+    }
+    case "dep_request": {
+      const call = `${(CALL_KIND[d.call_kind] || "call").toLowerCase()} on ${d.call_day ? callDay(d.call_day) : ""}${d.call_start ? " at " + d.call_start : ""}`;
+      const subject = `${d.crew_name} wants ${d.dep_name} to dep their ${call}`;
+      return { ...mk(subject, `Approve or turn it down from the job page.`, teamWhy,
+        `<p style="margin:0">${esc(d.crew_name)} (${esc(d.role_title)}) can't make the <strong>${esc(call)}</strong> on ${esc(d.job_title)} and has asked for <strong>${esc(d.dep_name)}</strong> to cover it.</p>
+${d.note ? `<p style="background:#F6F6F3;border-radius:10px;padding:12px 14px">"${esc(d.note)}"</p>` : ""}
+${button(jobLink, "Approve or turn down")}`,
+        `${d.crew_name} (${d.role_title}) can't make the ${call} on ${d.job_title} and has asked for ${d.dep_name} to cover it.${d.note ? `\n\n"${d.note}"` : ""}\n\nApprove or turn it down:\n${jobLink}`, "Holdsy"), fromName: "Holdsy" };
+    }
+    case "dep_decided": {
+      const call = `${(CALL_KIND[d.call_kind] || "call").toLowerCase()} on ${d.call_day ? callDay(d.call_day) : ""}`;
+      const subject = d.ok ? `${d.dep_name} is covering your ${call}` : `Your dep for the ${call} wasn't approved`;
+      return { ...mk(subject, `${d.job_title}, ${d.role_title}.`, crewWhy,
+        `<p style="margin:0">Hi ${esc(first(d.crew_name))},</p>
+<p>${d.ok ? `${esc(company)} has approved <strong>${esc(d.dep_name)}</strong> to cover your <strong>${esc(call)}</strong> on ${esc(d.job_title)}. You're not needed for that call. Everything else on your booking stays the same.` : `${esc(company)} couldn't approve ${esc(d.dep_name)} for your <strong>${esc(call)}</strong> on ${esc(d.job_title)}, so you're still on that call. Reply to this email to talk it through.`}</p>`,
+        `Hi ${first(d.crew_name)},\n\n${d.ok ? `${company} has approved ${d.dep_name} to cover your ${call} on ${d.job_title}. You're not needed for that call. Everything else on your booking stays the same.` : `${company} couldn't approve ${d.dep_name} for your ${call} on ${d.job_title}, so you're still on that call. Reply to this email to talk it through.`}`), ...base };
+    }
+    case "dep_booked": {
+      const call = `${CALL_KIND[d.call_kind] || "call"}, ${d.call_day ? callDay(d.call_day) : ""}${d.call_start ? " " + d.call_start + (d.call_end ? "–" + d.call_end : "") : ""}`;
+      const subject = `You're booked as a dep: ${d.role_title} on ${d.job_title}`;
+      return { ...mk(subject, `${call}${d.location ? ", " + d.location : ""}.`, `You got this because ${company} booked you through Holdsy to cover for ${d.crew_name}.${d.reply_to ? " Reply to this email to reach them directly." : ""}`,
+        `<p style="margin:0">Hi ${esc(first(d.dep_name))},</p>
+<p>${esc(company)} has booked you to cover for ${esc(d.crew_name)} as ${esc(d.role_title)} on <strong>${esc(d.job_title)}</strong>.</p>
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:16px 0;border-collapse:collapse;width:100%"><tr><td style="padding:7px 0;color:#6B6B65;width:90px;font-size:14px;border-top:1px solid #EFEFEA">Call</td><td style="padding:7px 0;font-weight:600;font-size:14px;border-top:1px solid #EFEFEA">${esc(call)}</td></tr><tr><td style="padding:7px 0;color:#6B6B65;font-size:14px;border-top:1px solid #EFEFEA">Where</td><td style="padding:7px 0;font-weight:600;font-size:14px;border-top:1px solid #EFEFEA">${esc(d.location || "To be confirmed")}</td></tr></table>
+<p>Reply to this email if you have any questions.</p>`,
+        `Hi ${first(d.dep_name)},\n\n${company} has booked you to cover for ${d.crew_name} as ${d.role_title} on ${d.job_title}.\n\nCall: ${call}\nWhere: ${d.location || "To be confirmed"}\n\nReply to this email if you have any questions.`), ...base };
     }
     case "list_empty": {
       const subject = `Your ${d.role_title} list has run out on ${d.job_title}`;
