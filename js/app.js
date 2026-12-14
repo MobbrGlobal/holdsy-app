@@ -105,14 +105,15 @@ async function loadAll() {
     sb.from("job_calls").select("*").eq("company_id", S.cid).order("day").order("start_time"),
     sb.from("tour_stops").select("*").eq("company_id", S.cid).order("start_date"),
     sb.from("deps").select("*").eq("company_id", S.cid).order("created_at"),
-    sb.from("crew_certs").select("*").eq("company_id", S.cid).order("kind")
+    sb.from("crew_certs").select("*").eq("company_id", S.cid).order("kind"),
+    sb.from("rtw_checks").select("*").eq("company_id", S.cid).order("checked_on", { ascending: false }).order("created_at", { ascending: false })
   ]);
   S.company = q(res[0]); setCountry(S.company && S.company.country); S.crew = q(res[1]); S.jobs = q(res[2]); S.roles = q(res[3]); S.asks = q(res[4]); S.activity = q(res[5]); S.members = q(res[6]);
   S.clients = res[7].error ? [] : res[7].data; S.enquiries = res[8].error ? [] : res[8].data; S.quotes = res[9].error ? [] : res[9].data; S.posts = res[10].error ? [] : res[10].data; S.apps = res[11].error ? [] : res[11].data; S.off = res[12] && !res[12].error ? res[12].data || [] : [];
   var opt = function (i) { return res[i] && !res[i].error ? res[i].data || [] : []; };
   S.files = opt(13); S.forms = opt(14);
   // Bank, NI and UTR are encrypted in the database; only this company's signed-in team can get them back.
-  if (S.forms.length) { try { var sec = await sb.rpc("start_form_secrets", { p_company: S.cid }); (sec.data || []).forEach(function (x) { var f = S.forms.find(function (y) { return y.crew_id === x.crew_id; }); if (f) { var cp = Object.assign({}, x); delete cp.crew_id; f.data = Object.assign({}, f.data || {}, cp); } }); } catch (e) { /* older database: details are already in data */ } } S.templates = opt(15); S.sheets = opt(16); S.recips = opt(17); S.memos = opt(18); S.invoices = opt(19); S.cinv = opt(20); S.shots = opt(21); S.versions = opt(22); S.calls = opt(23); S.stops = opt(24); S.deps = opt(25); S.certs = opt(26);
+  if (S.forms.length) { try { var sec = await sb.rpc("start_form_secrets", { p_company: S.cid }); (sec.data || []).forEach(function (x) { var f = S.forms.find(function (y) { return y.crew_id === x.crew_id; }); if (f) { var cp = Object.assign({}, x); delete cp.crew_id; f.data = Object.assign({}, f.data || {}, cp); } }); } catch (e) { /* older database: details are already in data */ } } S.templates = opt(15); S.sheets = opt(16); S.recips = opt(17); S.memos = opt(18); S.invoices = opt(19); S.cinv = opt(20); S.shots = opt(21); S.versions = opt(22); S.calls = opt(23); S.stops = opt(24); S.deps = opt(25); S.certs = opt(26); S.rtw = opt(27);
   S.member = S.members.find(function (m) { return m.user_id === S.user.id; }) || null;
   S.invites = isOwner() ? q(await sb.from("invites").select("*").eq("company_id", S.cid).is("accepted_at", null).order("created_at", { ascending: false })) : [];
 }
@@ -203,10 +204,24 @@ function paperIssues() {
   (S.memos || []).filter(function (m) { return m.status === "declined"; }).forEach(function (m) { var c = byId(S.crew, m.crew_id) || {}; out.push({ t: (c.name || "Someone") + " has a question about " + m.title, s: m.decline_note || "They didn't sign it", b: "Open", btn: 'data-act="memo-open" data-id="' + esc(m.id) + '"' }); });
   S.asks.filter(function (a) { var j = byId(S.jobs, a.job_id); return a.status === "confirmed" && j && j.status !== "done" && j.status !== "cancelled" && (!j.start_date || (j.end_date || j.start_date) >= today); }).forEach(function (a) {
     if (seen[a.crew_id]) return; var f = formOf(a.crew_id); if (!f) return; var j = byId(S.jobs, a.job_id), c = byId(S.crew, a.crew_id) || {};
-    var bad = [["insurance", f.insurance_expiry]].concat(isUS() ? [] : [["right to work", f.rtw_expiry]]).filter(function (x) { return x[1] && x[1] < (j.end_date || j.start_date || today); });
+    var bad = [["insurance", f.insurance_expiry]].filter(function (x) { return x[1] && x[1] < (j.end_date || j.start_date || today); });
     if (bad.length) { seen[a.crew_id] = 1; out.push({ t: c.name + "'s " + bad.map(function (x) { return x[0]; }).join(" and ") + (bad[0][1] < today ? " has expired" : " runs out before the job"), s: j.title + " · " + dates(j.start_date, j.end_date), b: "Ask to update", btn: 'data-act="sf-send" data-id="' + esc(c.id) + '"' }); }
   });
-  return out.concat(certIssues());
+  return out.concat(rtwIssues(), certIssues());
+}
+// UK: crew booked on upcoming jobs without a right to work check that covers the job.
+function rtwIssues() {
+  if (isUS() || !S.company || S.company.rtw_warnings === false) return [];
+  var out = [], today = todayStr(), seen = {};
+  S.asks.filter(function (a) { var j = byId(S.jobs, a.job_id); return a.status === "confirmed" && j && j.status !== "done" && j.status !== "cancelled" && (!j.start_date || (j.end_date || j.start_date) >= today); })
+    .sort(function (x, y) { return String((byId(S.jobs, x.job_id) || {}).start_date || "9").localeCompare(String((byId(S.jobs, y.job_id) || {}).start_date || "9")); })
+    .forEach(function (a) {
+      if (seen[a.crew_id]) return; var j = byId(S.jobs, a.job_id), c = byId(S.crew, a.crew_id); if (!c) return;
+      if (rtwOkFor(c.id, j.end_date || j.start_date)) return;
+      seen[c.id] = 1; var st = rtwStatus(c.id);
+      out.push({ t: c.name + (st.s === "no" ? " has no right to work" : st.s === "expired" ? "'s permission to work has ended" : st.k ? "'s permission to work ends before the job" : " hasn't had a right to work check"), s: j.title + " · " + dates(j.start_date, j.end_date), b: "Check", btn: 'data-act="rtw-open" data-id="' + esc(c.id) + '"' });
+    });
+  return out;
 }
 function jobClashCount(j) {
   return S.asks.filter(function (a) { return a.job_id === j.id && a.status === "confirmed"; })
@@ -777,12 +792,18 @@ function viewCrew(page, title, acts) {
   var v = V.crewQ.toLowerCase(), kinds = [], showCerts = IND().tools.calls || (S.certs || []).length > 0;
   (S.certs || []).forEach(function (x) { if (kinds.indexOf(x.kind) < 0) kinds.push(x.kind); }); kinds.sort();
   if (V.certF && kinds.indexOf(V.certF) < 0) V.certF = "";
-  var cs = S.crew.filter(function (c) { return (!v || [c.name, c.role, c.town, c.email].join(" ").toLowerCase().indexOf(v) > -1) && (!V.certF || crewCerts(c.id).some(function (x) { return x.kind === V.certF && certValid(x); })); });
-  page.innerHTML = '<div class="toolbar"><input id="cq" class="search" placeholder="Search name, role, town" value="' + esc(V.crewQ) + '">' + (kinds.length ? '<select id="certf" class="mini-sel" aria-label="Filter by certificate" style="min-height:40px"><option value="">Any certificate</option>' + kinds.map(function (k) { return '<option' + (V.certF === k ? " selected" : "") + ">" + esc(k) + "</option>"; }).join("") + "</select>" : "") + '<span class="sp"></span><span class="small muted">' + S.crew.length + " on your list</span></div>" +
+  var rtwOn = !isUS(), rtwN = { ok: 0, need: 0, booked: 0 }, rtwBad = {};
+  if (rtwOn) { rtwIssues().forEach(function (x) { var m = /data-id="([^"]+)"/.exec(x.btn); if (m) rtwBad[m[1]] = 1; }); S.crew.forEach(function (c) { var st = rtwStatus(c.id).s; if (st === "ok") rtwN.ok++; else rtwN.need++; }); rtwN.booked = Object.keys(rtwBad).length; }
+  var rtwPass = function (c) { if (!rtwOn || !V.rtwF) return true; var st = rtwStatus(c.id).s; return V.rtwF === "booked" ? !!rtwBad[c.id] : V.rtwF === "ok" ? st === "ok" : st !== "ok"; };
+  var cs = S.crew.filter(function (c) { return (!v || [c.name, c.role, c.town, c.email].join(" ").toLowerCase().indexOf(v) > -1) && (!V.certF || crewCerts(c.id).some(function (x) { return x.kind === V.certF && certValid(x); })) && rtwPass(c); });
+  page.innerHTML = '<div class="toolbar"><input id="cq" class="search" placeholder="Search name, role, town" value="' + esc(V.crewQ) + '">' + (kinds.length ? '<select id="certf" class="mini-sel" aria-label="Filter by certificate" style="min-height:40px"><option value="">Any certificate</option>' + kinds.map(function (k) { return '<option' + (V.certF === k ? " selected" : "") + ">" + esc(k) + "</option>"; }).join("") + "</select>" : "") +
+    (rtwOn && S.crew.length ? '<select id="rtwflt" class="mini-sel" aria-label="Filter by right to work" style="min-height:40px"><option value="">Right to work: everyone</option><option value="booked"' + (V.rtwF === "booked" ? " selected" : "") + ">Booked soon, not covered (" + rtwN.booked + ')</option><option value="need"' + (V.rtwF === "need" ? " selected" : "") + ">Needs a check (" + rtwN.need + ')</option><option value="ok"' + (V.rtwF === "ok" ? " selected" : "") + ">Checked (" + rtwN.ok + ")</option></select>" : "") +
+    '<span class="sp"></span><span class="small muted">' + S.crew.length + " on your list</span></div>" +
     (S.crew.length ? '<section class="card"><div class="card-b" style="padding-top:6px"><table class="tbl"><thead><tr><th>Name</th><th>Role</th><th class="hide-m">Town</th><th class="hide-m">Day rate</th><th class="hide-m">Booked</th><th class="hide-m">Availability</th><th class="hide-m">Paperwork</th>' + (showCerts ? '<th class="hide-m">Certificates</th>' : "") + '</tr></thead><tbody>' +
       cs.map(function (c) { var n = S.asks.filter(function (a) { return a.crew_id === c.id && a.status === "confirmed"; }).length; return '<tr data-act="edit-crew" data-id="' + esc(c.id) + '"><td><b>' + esc(c.name) + '</b><div class="small muted">' + esc(c.email) + "</div></td><td>" + esc(c.role) + '</td><td class="hide-m">' + esc(c.town) + '</td><td class="hide-m">' + esc(money(c.day_rate, cur())) + '</td><td class="hide-m">' + (n ? n + " job" + (n === 1 ? "" : "s") : "") + '</td><td class="hide-m small">' + availSummary(c) + '</td><td class="hide-m"><div class="pw">' + paperChips(c.id) + "</div></td>" + (showCerts ? '<td class="hide-m"><div class="pw">' + certChips(c.id, 3) + "</div></td>" : "") + "</tr>"; }).join("") + "</tbody></table>" + (cs.length ? "" : '<div class="empty">No matches.</div>') + "</div></section>"
       : '<div class="card empty"><div class="big">👥</div><p>Your crew list is empty. Add the people you book, or import a spreadsheet.</p><div class="toolbar" style="justify-content:center"><button class="btn" data-act="add-crew">+ Add crew</button><button class="btn btn-line" data-act="import">Import a list</button></div></div>');
   var cf = $("#certf"); if (cf) cf.addEventListener("change", function () { V.certF = cf.value; render(); });
+  var rf = $("#rtwflt"); if (rf) rf.addEventListener("change", function () { V.rtwF = rf.value; render(); });
   var cq = $("#cq"); if (cq) cq.addEventListener("input", function () { V.crewQ = cq.value; var p = cq.selectionStart; render(); var n = $("#cq"); n.focus(); n.setSelectionRange(p, p); });
 }
 function availSummary(c) {
@@ -1444,6 +1465,7 @@ function viewSettings(page, title, acts) {
   page.innerHTML = '<div class="cols"><section class="card"><div class="card-h"><h2>Company</h2></div><div class="card-b"><form id="sf" novalidate><label>Company name<input name="name" required maxlength="120" value="' + esc(c.name) + '"' + (own ? "" : " disabled") + '></label><label>Replies go to<input name="reply" type="email" value="' + esc(c.reply_to_email) + '"' + (own ? "" : " disabled") + '></label><p class="small muted" style="margin-top:-6px">When crew reply to a Holdsy email, it goes here.</p>' +
     '<div class="f"><label>Currency<select name="cur"' + (own ? "" : " disabled") + ">" + ["GBP", "EUR", "USD"].map(function (x) { return "<option" + (c.currency === x ? " selected" : "") + ">" + x + "</option>"; }).join("") + "</select></label>" + tzField(c, own) + "</div>" +
     ("country" in c ? '<label>Country<select name="country"' + (own ? "" : " disabled") + '><option value="GB"' + (c.country !== "US" ? " selected" : "") + '>United Kingdom (or elsewhere)</option><option value="US"' + (c.country === "US" ? " selected" : "") + '>United States</option></select></label><p class="small muted" style="margin-top:-6px">Sets date format, wording and which paperwork crew are asked for.</p>' : "") +
+    (isUS() || !("rtw_warnings" in c) ? "" : '<label class="inline"><input type="checkbox" name="rtww"' + (c.rtw_warnings !== false ? " checked" : "") + (own ? "" : " disabled") + '> Warn me about crew booked without a right to work check</label><p class="small muted" style="margin-top:-6px">Shows on Today and on their profile. Since Oct 2026 UK checks cover freelancers too.</p>') +
     '<label>Payment details for client invoices <span class="muted" style="font-weight:400">(' + w("bank name, account, sort code or a payment link", "bank name, routing and account number, or a payment link") + ')</span><textarea name="pay" maxlength="1000" placeholder="' + w("e.g. Mobbr Ltd · Starling · Sort code 00-00-00 · Account 12345678", "e.g. Your Company LLC · Chase · Routing 000000000 · Account 000000000") + '"' + (own ? "" : " disabled") + ">" + esc(c.payment_details || "") + "</textarea></label>" + "<p class=\"err\"></p>" + (own ? '<button class="btn">Save</button>' : '<p class="small muted">Only the owner can change these.</p>') + "</form>" + logoBlock() + "</div></section>" +
     '<section class="card"><div class="card-h"><h2>Your plan</h2></div><div class="card-b">' + planCard() + '</div><div class="card-h"><h2>You</h2></div><div class="card-b small">' + esc(S.user.email) + '<p class="mkt-line">Holdsy updates by email: <b>' + (S.mkt ? "on" : "off") + '</b> <button class="link" data-act="mkt">' + (S.mkt ? "Turn off" : "Turn on") + '</button></p><p class="mkt-line">Celebrations on this device: <b>' + (mascotOn() ? "on" : "off") + '</b> <button class="link" data-act="mascot-toggle">' + (mascotOn() ? "Turn off" : "Turn on") + '</button>' + (mascotOn() ? ' · <button class="link" data-act="mascot-demo">Preview celebrations</button>' : "") + '</p><p><button class="btn btn-line btn-sm" data-act="signout">Sign out</button>' + (checklistHidden() && checklistSteps().some(function (x) { return !x.done; }) ? ' <button class="btn btn-ghost btn-sm" data-act="show-checklist">Show the getting-started list</button>' : "") + '</p></div></section></div>' +
     '<section class="card"><div class="card-h"><h2>Dashboard</h2></div><div class="card-b"><p class="small muted" style="margin-top:0">Pick what you mostly crew. It changes the role list, the wording and the tools on each ' + esc(WD().job) + ': Theatre adds the schedule of calls, tours, dep cover and certificates. ' + (isOwner() ? "This sets it for your whole team." : "Only your owner can change it for the team, so this changes your own view on this device.") + "</p>" + dashSwitch() + "</div></section>" +
@@ -1453,6 +1475,7 @@ function viewSettings(page, title, acts) {
   if (own) $("#sf").addEventListener("submit", async function (e) {
     e.preventDefault(); var el = e.target.elements;
     var upd = { name: el.name.value.trim(), reply_to_email: el.reply.value.trim() || null, currency: el.cur.value, timezone: el.tz.value.trim() || "Europe/London", payment_details: el.pay.value.trim() || null };
+    if (el.rtww) upd.rtw_warnings = el.rtww.checked;
     if (el.country && el.country.value !== (c.country === "US" ? "US" : "GB")) {
       upd.country = el.country.value; // only sent when it changes
       if (upd.country === "US" && !US_ZONES.some(function (z) { return z[0] === upd.timezone; })) upd.timezone = usZone(); // moving to the US: a US time zone, not London
@@ -1693,9 +1716,9 @@ function expChip(label, d) {
 // Short paperwork status for a crew member: start form + expiry warnings.
 function paperChips(crewId) {
   var f = formOf(crewId);
-  if (!f || !f.submitted_at) return '<span class="chip warn">No start form</span>';
+  if (!f || !f.submitted_at) return '<span class="chip warn">No start form</span>' + (!isUS() && rtwLive(crewId) ? rtwChip(crewId) : "");
   if (isUS()) return '<span class="chip ok">Start form ✓</span>' + expChip("Insurance", f.insurance_expiry) + (hasW9(crewId) ? '<span class="chip ok">W-9 ✓</span>' : '<span class="chip warn">No W-9</span>');
-  return '<span class="chip ok">Start form ✓</span>' + expChip("Insurance", f.insurance_expiry) + expChip("Right to work", f.rtw_expiry);
+  return '<span class="chip ok">Start form ✓</span>' + expChip("Insurance", f.insurance_expiry) + rtwChip(crewId);
 }
 async function openFile(f) {
   var r = await sb.storage.from(f.bucket || "docs").createSignedUrl(f.path, 600);
@@ -1723,6 +1746,7 @@ function paperBlock(c) {
   return '<div class="card" style="margin:0 0 16px"><div class="card-b" style="padding:14px 16px">' +
     '<div style="display:flex;align-items:center;gap:8px"><b class="grow">Start form</b>' + (f && f.submitted_at ? '<button type="button" class="btn btn-sm btn-line" data-act="sf-view" data-id="' + esc(c.id) + '">View</button>' : "") + "</div>" + form +
     '<div class="toolbar" style="margin:10px 0 0"><button type="button" class="btn btn-sm" data-act="sf-send" data-id="' + esc(c.id) + '">' + (f && f.submitted_at ? "Ask them to update it" : "Email them the form") + '</button><button type="button" class="btn btn-sm btn-ghost" data-act="sf-copy" data-id="' + esc(c.id) + '">Copy link</button></div></div>' +
+    (isUS() ? "" : rtwSection(c)) +
     '<div class="card-b" style="padding:14px 16px;border-top:1px solid var(--line)"><div style="display:flex;align-items:center;gap:8px"><b class="grow">CV and files</b><select class="mini-sel" id="upkind" aria-label="File type"><option value="cv">CV</option><option value="portfolio">Portfolio</option><option value="certificate">Certificate</option><option value="contract">Contract</option>' + (isUS() ? '<option value="w9">W-9</option><option value="deal_memo">Signed deal memo</option>' : "") + '<option value="other">Other</option></select><label class="btn btn-sm btn-line" style="margin:0">Upload<input type="file" data-up="' + esc(c.id) + '" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.heic" hidden></label></div>' +
     (fl.length ? '<ul class="flist">' + fl.map(function (x) { return '<li><span class="chip">' + esc(FILE_KIND[x.label || x.kind] || "File") + '</span><button type="button" class="link grow" style="text-align:left" data-act="file-open" data-id="' + esc(x.id) + '">' + esc(x.name) + '</button><span class="small muted">' + esc(ago(x.created_at)) + '</span><button type="button" class="btn btn-ghost btn-sm" data-act="file-del" data-id="' + esc(x.id) + '" aria-label="Delete ' + esc(x.name) + '">✕</button></li>'; }).join("") + "</ul>" : '<p class="small muted" style="margin:6px 0 0">No files yet. Upload their CV, showreel notes, certificates or anything else.</p>') + "</div>" +
     '<div class="card-b" style="padding:14px 16px;border-top:1px solid var(--line)"><div style="display:flex;align-items:center;gap:8px"><b class="grow">Deal memos and contracts</b>' + (isUS() ? '<label class="btn btn-sm btn-ghost" style="margin:0">Upload signed<input type="file" data-upmemo="' + esc(c.id) + '" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.heic" hidden></label>' : "") + '<button type="button" class="btn btn-sm btn-line" data-act="memo-new" data-id="' + esc(c.id) + '">+ New</button></div>' +
@@ -1764,9 +1788,104 @@ function formView(c) {
     row("Dietary", d.dietary) + row("Access", d.access) + row("Notes", d.notes) + "</dl>" +
     '<div class="pw" style="margin:12px 0">' + paperChips(c.id) + "</div>" +
     '<div class="toolbar">' + (ins ? '<button class="btn btn-sm btn-line" data-act="file-open" data-id="' + esc(ins.id) + '">Insurance certificate</button>' : "") + (rtw ? '<button class="btn btn-sm btn-line" data-act="file-open" data-id="' + esc(rtw.id) + '">Right to work document</button>' : "") + "</div>" +
-    '<div class="note">' + (f.rtw_checked_at ? "Right to work checked by " + esc(f.rtw_checked_by || "your team") + " " + esc(ago(f.rtw_checked_at)) + '. <button class="link" data-act="rtw-check" data-id="' + esc(c.id) + '" data-v="0">Undo</button>' : 'Right to work not checked yet. Check the original document, then <button class="link" data-act="rtw-check" data-id="' + esc(c.id) + '" data-v="1">mark it as checked</button>.') + "</div>",
+    '<div class="note">' + esc(rtwLine(c.id)) + ' <button class="link" data-act="rtw-open" data-id="' + esc(c.id) + '">Open right to work</button></div>',
     '<button class="btn btn-line" data-act="edit-crew" data-id="' + esc(c.id) + '">Back</button>');
   $("#dbody").addEventListener("click", function (e) { var s = e.target.closest("[data-reveal]"); if (s) s.classList.toggle("on"); });
+}
+
+/* --- right to work checks (UK). Holdsy keeps the record; the check itself is the Home Office online
+   check, a registered digital ID provider, or seeing the original document. 14 Dec 2026 --- */
+var RTW_METHOD = { online: "Home Office online check (share code)", manual: "Saw the original document", idsp: "Digital ID check (registered provider)" };
+var RTW_RESULT = { unlimited: "Right to work, no time limit", time_limited: "Right to work, time-limited", no_right: "No right to work" };
+var RTW_GOV = "https://www.gov.uk/view-right-to-work", RTW_GUIDE = "https://www.gov.uk/government/publications/right-to-work-checks-employers-guide";
+function rtwChecks(id) { return (S.rtw || []).filter(function (k) { return k.crew_id === id; }); }
+function rtwLive(id) { return rtwChecks(id).filter(function (k) { return !k.void_at; })[0] || null; }
+function rtwStatus(id) {
+  var k = rtwLive(id), f = formOf(id);
+  if (!k) return f && f.rtw_checked_at ? { s: "legacy", t: "marked checked, no record", cls: "warn" } : { s: "none", t: "not checked", cls: "warn" };
+  if (k.result === "no_right") return { s: "no", t: "no right to work", cls: "bad", k: k };
+  if (k.result === "time_limited") {
+    var n = daysTo(k.permission_expiry);
+    if (n < 0) return { s: "expired", t: "permission ended " + dates(k.permission_expiry), cls: "bad", k: k };
+    if (n <= 30) return { s: "soon", t: "recheck by " + dates(k.permission_expiry), cls: "warn", k: k };
+    return { s: "ok", t: "checked, until " + dates(k.permission_expiry), cls: "ok", k: k };
+  }
+  return { s: "ok", t: "checked", cls: "ok", k: k };
+}
+// Fine for a job that ends on `end` (yyyy-mm-dd)?
+function rtwOkFor(id, end) { var st = rtwStatus(id); if (st.s !== "ok" && st.s !== "soon") return false; return st.k.result === "unlimited" || !end || st.k.permission_expiry >= end; }
+function rtwChip(id) { var st = rtwStatus(id); return '<span class="chip ' + st.cls + '">' + (st.s === "ok" ? "Right to work ✓" : "Right to work: " + esc(st.t)) + "</span>"; }
+function rtwLine(id) {
+  var st = rtwStatus(id);
+  if (!st.k) return st.s === "legacy" ? "Right to work was marked as checked before Holdsy kept check records. Record the check properly so you have the evidence." : "Right to work not checked yet.";
+  return RTW_RESULT[st.k.result] + ". Checked " + dates(st.k.checked_on) + " by " + (st.k.checked_by || "your team") + " (" + RTW_METHOD[st.k.method].toLowerCase() + ").";
+}
+function rtwSection(c) {
+  return '<div class="card-b" style="padding:14px 16px;border-top:1px solid var(--line)"><div style="display:flex;align-items:center;gap:8px"><b class="grow">Right to work</b><button type="button" class="btn btn-sm btn-line" data-act="rtw-open" data-id="' + esc(c.id) + '">' + (rtwLive(c.id) ? "Open" : "Check now") + "</button></div>" +
+    '<div class="pw" style="margin:6px 0 4px">' + rtwChip(c.id) + '</div><p class="small muted" style="margin:0">' + esc(rtwLine(c.id)) + "</p></div>";
+}
+function rtwHow(type, nm) {
+  if (type === "share_code") return "Open the Home Office check, enter " + nm + "'s share code and date of birth, and make sure the photo is them. Save or print the result page as a PDF and add it below as your evidence.";
+  if (type === "passport_uk_irish") return "See " + nm + "'s original passport, in person or on a video call with the passport in their hand, and check the photo is them. Keep a clear copy of the photo page and add it below. A registered digital ID provider can do this check remotely for you.";
+  if (type === "visa_permit" || type === "other") return "Most people with a visa now have an eVisa, so ask " + nm + " for a share code if they can get one. Otherwise see the original document, check it's on the Home Office list, and keep a copy.";
+  return nm + " hasn't said what they can show yet. Send them their start form, or do the check with them in person.";
+}
+function rtwView(c, code) {
+  if (!c) return;
+  var f = formOf(c.id) || {}, d = f.data || {}, st = rtwStatus(c.id), nm = first(c.name) || c.name, hist = rtwChecks(c.id);
+  var crewDoc = f.rtw_file ? (S.files || []).find(function (x) { return x.id === f.rtw_file; }) : null;
+  var newDoc = crewDoc && st.k && crewDoc.created_at > st.k.created_at;
+  var evs = crewFiles(c.id).filter(function (x) { return x.bucket === "docs"; }).sort(function (a, b) { return (b.kind === "rtw") - (a.kind === "rtw"); });
+  var codeRow = f.rtw_type === "share_code" || code ? "<dt>Share code</dt><dd>" + (code ? (code.share_code ? '<b style="letter-spacing:1px">' + esc(code.share_code.replace(/(...)(...)(...)/, "$1 $2 $3")) + '</b> <button type="button" class="link" data-act="copy" data-text="' + esc(code.share_code) + '">Copy</button>' + (code.given_at ? '<div class="small muted">Given ' + esc(ago(code.given_at)) + (daysTo(String(code.given_at).slice(0, 10)) < -90 ? ". Over 90 days old, so it's probably expired: ask for a new one." : ". Codes last 90 days.") + "</div>" : "") : '<span class="muted">None saved yet. Ask them to add it to their start form.</span>') : '<button type="button" class="link" data-act="rtw-code" data-id="' + esc(c.id) + '">Show share code</button>') + "</dd>" : "";
+  openDrawer("Right to work: " + c.name,
+    '<div class="pw" style="margin:0 0 6px">' + rtwChip(c.id) + "</div>" +
+    '<p class="small" style="margin:0 0 4px">' + esc(rtwLine(c.id)) + "</p>" +
+    (st.s === "no" ? '<div class="note" style="border-color:#E8A797;background:#FDE7E2"><b>Don\'t let ' + esc(nm) + " start work.</b> The last check found no right to work. If you think it's wrong, record a new check once it's sorted.</div>" : "") +
+    (newDoc ? '<div class="note">' + esc(nm) + " uploaded a new document after your last check. Check whether you need to do it again.</div>" : "") +
+    '<h3 style="margin:18px 0 6px;font-size:15px">1. What ' + esc(nm) + " gave you</h3>" +
+    '<dl class="kv"><dt>Can show</dt><dd>' + esc(RTW_LABEL[f.rtw_type] || "Not said yet") + "</dd>" + codeRow +
+    "<dt>Date of birth</dt><dd>" + (d.dob ? esc(dates(d.dob)) : (code && code.dob ? esc(dates(code.dob)) : '<span class="muted">Not given</span>')) + "</dd>" +
+    (f.rtw_expiry && !st.k ? "<dt>They say it ends</dt><dd>" + esc(dates(f.rtw_expiry)) + "</dd>" : "") +
+    (crewDoc ? '<dt>Their upload</dt><dd><button type="button" class="link" data-act="file-open" data-id="' + esc(crewDoc.id) + '">' + esc(crewDoc.name) + "</button></dd>" : "") + "</dl>" +
+    '<p class="small" style="margin:10px 0 6px">' + esc(rtwHow(f.rtw_type, nm)) + "</p>" +
+    '<div class="toolbar" style="margin:0 0 4px">' + (f.rtw_type === "share_code" ? '<a class="btn btn-sm" href="' + RTW_GOV + '" target="_blank" rel="noopener">Open the Home Office check</a>' : "") + '<a class="btn btn-sm btn-ghost" href="' + RTW_GUIDE + '" target="_blank" rel="noopener">Home Office employer guide</a>' + (f.submitted_at ? "" : '<button type="button" class="btn btn-sm btn-line" data-act="sf-send" data-id="' + esc(c.id) + '">Email them the start form</button>') + "</div>" +
+    '<h3 style="margin:20px 0 6px;font-size:15px">2. Record the check</h3>' +
+    '<form id="rtwf" novalidate><div class="f">' +
+    '<label>How you checked<select name="method"><option value="online"' + (f.rtw_type === "share_code" ? " selected" : "") + ">" + RTW_METHOD.online + '</option><option value="manual"' + (f.rtw_type !== "share_code" ? " selected" : "") + ">" + RTW_METHOD.manual + '</option><option value="idsp">' + RTW_METHOD.idsp + "</option></select></label>" +
+    '<label>Date you checked<input name="on" type="date" max="' + todayStr() + '" value="' + todayStr() + '"></label>' +
+    '<label>Result<select name="result"><option value="unlimited">' + RTW_RESULT.unlimited + '</option><option value="time_limited">' + RTW_RESULT.time_limited + '</option><option value="no_right">' + RTW_RESULT.no_right + "</option></select></label>" +
+    '<label class="rtw-x" hidden>Their permission ends<input name="exp" type="date"></label></div>' +
+    '<div class="rtw-ev"><label>Evidence<select name="ev"><option value="">Upload a new file…</option>' + evs.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc((FILE_KIND[x.label || x.kind] || "File") + ": " + x.name) + "</option>"; }).join("") + "</select></label>" +
+    '<label class="rtw-up">The online check result (PDF) or a copy of the document you saw<input name="file" type="file" accept=".pdf,.jpg,.jpeg,.png,.heic"></label></div>' +
+    '<label>Notes (optional)<textarea name="notes" maxlength="1000" style="min-height:60px" placeholder="e.g. Checked on a video call, passport held to camera"></textarea></label>' +
+    '<label class="inline"><input type="checkbox" name="ok"> I did this check before ' + esc(nm) + " started work, following the Home Office guide, and the person matches the document or photo.</label>" +
+    '<p class="err"></p></form>' +
+    (hist.length ? '<h3 style="margin:20px 0 6px;font-size:15px">History</h3><ul class="flist">' + hist.map(function (k) {
+      var ev = k.evidence_file ? (S.files || []).find(function (x) { return x.id === k.evidence_file; }) : null;
+      return '<li style="align-items:flex-start"><div class="grow"' + (k.void_at ? ' style="opacity:.55"' : "") + "><b>" + esc(RTW_RESULT[k.result]) + "</b>" + (k.permission_expiry ? " until " + esc(dates(k.permission_expiry)) : "") +
+        '<div class="small muted">' + esc(dates(k.checked_on)) + " · " + esc(RTW_METHOD[k.method]) + " · " + esc(k.checked_by || "your team") + "</div>" + (k.notes ? '<div class="small">' + esc(k.notes) + "</div>" : "") +
+        (k.void_at ? '<div class="small">Marked as a mistake by ' + esc(k.void_by || "your team") + " " + esc(ago(k.void_at)) + "</div>" : "") + "</div>" +
+        (ev ? '<button type="button" class="btn btn-sm btn-line" data-act="file-open" data-id="' + esc(ev.id) + '">Evidence</button>' : "") +
+        (k.void_at ? "" : '<button type="button" class="btn btn-sm btn-ghost" data-act="rtw-void" data-id="' + esc(k.id) + '" title="Recorded by mistake">Mistake</button>') + "</li>";
+    }).join("") + "</ul>" : "") +
+    '<p class="small muted" style="margin-top:16px">Only your team can see this. Holdsy deletes right to work documents and check records 2 years after ' + esc(nm) + "'s last job with you, as the Home Office allows. Holdsy keeps the record; it doesn't check documents itself.</p>",
+    '<button class="btn btn-line" data-act="edit-crew" data-id="' + esc(c.id) + '">Back</button><button class="btn" type="submit" form="rtwf">Save check</button>');
+  var fm = $("#rtwf"), el = fm.elements;
+  function shape() { $(".rtw-x").hidden = el.result.value !== "time_limited"; $(".rtw-ev").hidden = el.result.value === "no_right"; $(".rtw-up").hidden = !!el.ev.value; }
+  el.result.addEventListener("change", shape); el.ev.addEventListener("change", shape); shape();
+  fm.addEventListener("submit", async function (e) {
+    e.preventDefault(); var err = fm.querySelector(".err"); err.textContent = "";
+    if (el.result.value === "time_limited" && !el.exp.value) { err.textContent = "Add the date their permission ends. Holdsy will remind you to check again before then."; return; }
+    if (el.result.value !== "no_right" && !el.ev.value && !(el.file.files && el.file.files[0])) { err.textContent = "Add your evidence: the online check result, or a copy of the document you saw. It's what protects you if the Home Office asks."; return; }
+    if (!el.ok.checked) { err.textContent = "Tick the box to confirm how you checked."; return; }
+    if (el.result.value === "no_right" && !confirm("Record that " + nm + " has no right to work? Holdsy will flag them on every booking until a new check is recorded.")) return;
+    await run(async function () {
+      var fid = el.result.value === "no_right" ? null : el.ev.value || null;
+      if (!fid && el.result.value !== "no_right") fid = (await uploadFile(el.file.files[0], c.id, "rtw")).id;
+      q(await sb.rpc("rtw_record_check", { p_crew: c.id, p_method: el.method.value, p_checked_on: el.on.value || todayStr(), p_result: el.result.value, p_expiry: el.exp.value || null, p_file: fid, p_notes: el.notes.value, p_confirm: true }));
+      await refresh(); rtwView(byId(S.crew, c.id)); toast("Check saved");
+    }, document.querySelector('[form="rtwf"]')).catch(function () { });
+  });
 }
 
 /* --- deal memos --- */
@@ -2283,6 +2402,9 @@ document.addEventListener("click", async function (e) {
       await run(async function () { q(await sb.from("shots").update({ pos: pb }).eq("id", sm.id)); q(await sb.from("shots").update({ pos: pa }).eq("id", so.id)); }, b).catch(function () { refresh(); }); return; }
     if (a === "shot-del") { if (!confirm("Delete this shot?")) return; await run(async function () { q(await sb.from("shots").delete().eq("id", id)); closeDrawer(); await refresh(); }, b); return; }
     if (a === "sf-view") { formView(byId(S.crew, id)); return; }
+    if (a === "rtw-open") { rtwView(byId(S.crew, id)); return; }
+    if (a === "rtw-code") { await run(async function () { rtwView(byId(S.crew, id), q(await sb.rpc("rtw_share_code", { p_crew: id }))); }, b).catch(function () { }); return; }
+    if (a === "rtw-void") { var rk = byId(S.rtw || [], id); if (!rk || !confirm("Mark this check as recorded by mistake? It stays in the history, crossed out.")) return; await run(async function () { q(await sb.rpc("rtw_void_check", { p_id: id })); await refresh(); rtwView(byId(S.crew, rk.crew_id)); toast("Marked as a mistake"); }, b).catch(function () { }); return; }
     if (a === "sf-send") { await run(async function () { q(await sb.rpc("send_start_form", { p_crew: id })); await refresh(); toast("Start form sent"); }, b).catch(function () { }); return; }
     if (a === "sf-copy") { var sc = byId(S.crew, id); try { await navigator.clipboard.writeText(formLink(sc)); toast("Link copied"); } catch (x) { prompt("Copy this link", formLink(sc)); } return; }
     if ((a === "sf-send-job" || a === "avail-all-go") && S.emailOk === false) { flashEmailBanner(); toast("Confirm your email first so crew replies reach you.", true); return; }

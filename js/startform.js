@@ -3,7 +3,7 @@ import { sb, esc, dates, first, friendly, setCountry, isUS } from "/js/sb.js";
 
 var box = document.getElementById("r");
 var token = new URLSearchParams(location.search).get("t") || "";
-var D = null, uploads = { insurance: "", rtw: "", w9: "" };
+var D = null, R = {}, uploads = { insurance: "", rtw: "", w9: "" };
 var OK_EXT = /\.(pdf|docx?|jpe?g|png|heic|heif)$/i;
 
 function msg(title, text) {
@@ -51,15 +51,27 @@ function form() {
     '<label>Expiry date<input name="ins_expiry" type="date" value="' + esc(D.insurance_expiry || "") + '"></label>' +
     '<label class="drop drop-sm sf-up" data-k="insurance"><input type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.heic"><b>' + (D.has_insurance_file ? "Certificate saved ✓ · upload a new one" : "Upload your certificate") + '</b><span class="small muted">PDF or photo, up to 10MB</span></label>' +
     (isUS() ? "" :
-    sec("Right to work in the UK") +
-    sel("rtw_type", "I can show", [["passport_uk_irish", "UK or Irish passport"], ["share_code", "A share code (eVisa)"], ["visa_permit", "A visa or residence permit"], ["other", "Something else"]], D.rtw_type) +
-    '<label>Expiry date (if it has one)<input name="rtw_expiry" type="date" value="' + esc(D.rtw_expiry || "") + '"></label>' +
-    '<label class="drop drop-sm sf-up full" data-k="rtw"><input type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.heic"><b>' + (D.has_rtw_file ? "Document saved ✓ · upload a new one" : "Upload a copy or your share code letter") + '</b><span class="small muted">' + esc(D.company) + " may still need to check the original.</span></label>") +
+    sec("Right to work in the UK", "The law asks " + esc(D.company) + " to check this before you start work, including for freelancers. Pick what you have.") +
+    sel("rtw_type", "I can show", [["passport_uk_irish", "UK or Irish passport"], ["share_code", "A share code (eVisa)"], ["visa_permit", "Another visa or permit document"], ["other", "Something else"]], D.rtw_type) +
+    '<label class="rtw-exp">Permission ends (if it has an end date)<input name="rtw_expiry" type="date" value="' + esc(D.rtw_expiry || "") + '"></label>' +
+    '<div class="full rtw-sc"><label>Share code<input name="rtw_code" autocomplete="off" autocapitalize="characters" maxlength="14" placeholder="' + (R.has_code ? "Saved, ends " + esc(R.code_last3) + ". Leave blank to keep" : "e.g. W12 3AB 45C") + '"></label>' +
+    '<p class="small muted" style="margin:4px 0 0">Get one at <a class="link" href="https://www.gov.uk/prove-right-to-work" target="_blank" rel="noopener">gov.uk/prove-right-to-work</a> and choose to share it with an employer. Codes last 90 days. Add your date of birth above too: they need both to check it.</p></div>' +
+    '<label class="drop drop-sm sf-up full" data-k="rtw"><input type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.heic"><b>' + (D.has_rtw_file ? "Document saved ✓ · upload a new one" : "Upload a photo of your passport or document") + '</b><span class="small muted rtw-up-note">' + esc(D.company) + " still has to see the original (or check your share code) before you start.</span></label>") +
     sec("Anything else") +
     inp("dietary", "Dietary needs") + inp("access", "Access needs") + '<label class="full">Anything they should know<textarea name="notes">' + v("notes") + "</textarea></label>" +
     '</div><label class="inline" style="margin-top:14px"><input type="checkbox" name="declared"' + (done ? " checked" : "") + "> The details above are correct and I'm happy for " + esc(D.company) + " to keep them to work with me.</label>" +
     '<p class="err" id="perr"></p><button class="btn" style="width:100%;margin-top:8px">' + (done ? "Save changes" : "Send my start form") + "</button></form>" +
     '<p class="small muted" style="margin-top:16px">Sent securely to ' + esc(D.company) + '. Holdsy doesn\'t share it with anyone else. <a class="link" href="/privacy.html">Privacy</a></p>';
+
+  var rt = box.querySelector("[name=rtw_type]");
+  function rtwShow() {
+    if (!rt) return; var t = rt.value;
+    box.querySelector(".rtw-sc").hidden = t !== "share_code";
+    box.querySelector(".rtw-exp").hidden = t === "passport_uk_irish" || t === "";
+    var up = box.querySelector('.sf-up[data-k="rtw"] b');
+    if (up && !D.has_rtw_file && !uploads.rtw) up.textContent = t === "share_code" ? "Optional: upload your share code letter or eVisa screenshot" : "Upload a photo of your passport or document";
+  }
+  if (rt) { rt.addEventListener("change", rtwShow); rtwShow(); }
 
   box.querySelectorAll(".sf-up").forEach(function (lab) {
     var fi = lab.querySelector("input");
@@ -85,8 +97,13 @@ function form() {
     if (!el.declared.checked) { err.textContent = "Please tick the box at the bottom to confirm."; return; }
     var keys = ["legal_name", "phone", "email", "address", "postcode", "dob", "employment", "utr", "company_name", "company_number", "vat_number", "ni_number", "bank_name", "account_name", "sort_code", "account_number", "emergency_name", "emergency_relation", "emergency_phone", "dietary", "access", "notes"];
     var data = {}; keys.forEach(function (k) { if (el[k]) data[k] = el[k].value; });
+    var code = el.rtw_code && el.rtw_type.value === "share_code" ? el.rtw_code.value.replace(/[^A-Za-z0-9]/g, "").toUpperCase() : "";
+    if (code && !/^[A-Z0-9]{9}$/.test(code)) { err.textContent = "A share code is 9 letters and numbers, like W12 3AB 45C."; el.rtw_code.focus(); return; }
+    if (el.rtw_type && el.rtw_type.value === "share_code" && !code && !R.has_code) { err.textContent = "Please add your share code, or choose another option under Right to work."; el.rtw_code.focus(); return; }
+    if (el.rtw_type && el.rtw_type.value === "share_code" && !el.dob.value) { err.textContent = "Please add your date of birth: it's needed to check your share code."; el.dob.focus(); return; }
     btn.disabled = true; btn.textContent = "Saving…";
     try {
+      if (code) { var rc = await sb.rpc("startform_rtw_code", { p_token: token, p_code: code }); if (rc.error) throw rc.error; }
       var r = await sb.rpc("startform_save", { p_token: token, p_data: data,
         p_ins: Object.assign({ provider: el.ins_provider.value, policy: el.ins_policy.value, expiry: el.ins_expiry.value, file: uploads.insurance }, isUS() ? { w9_file: uploads.w9 } : {}),
         p_rtw: isUS() ? {} : { type: el.rtw_type.value, expiry: el.rtw_expiry.value, file: uploads.rtw }, p_declared: true });
@@ -105,6 +122,7 @@ function form() {
     if (r.error) throw r.error;
     if (!r.data || !r.data.ok) return msg("Link not recognised", "This link doesn't work any more. Ask whoever sent it for a new one.");
     D = r.data; D.data = D.data || {}; setCountry(D.country);
+    if (!isUS()) { var rr = await sb.rpc("startform_rtw_get", { p_token: token }); R = (rr.data && rr.data.ok) ? rr.data : {}; }
     if (!D.data.legal_name && D.name) D.data.legal_name = D.name;
     if (!D.data.email && D.email) D.data.email = D.email;
     if (!D.data.phone && D.phone) D.data.phone = D.phone;
