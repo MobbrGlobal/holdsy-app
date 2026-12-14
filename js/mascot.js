@@ -23,7 +23,7 @@ function clear() { queue = []; clearTimeout(timer); showing = false; var d = doc
 // n = { pose, title, msg, btn, act, id, go, ctab, big }
 export function mascot(n) {
   if (!n || !mascotOn() || POSES.indexOf(n.pose) < 0) return;
-  if (queue.length >= 4) return; // never pile up; the activity feed has the rest
+  if (queue.length >= 4 && !n.demo) return; // never pile up; the activity feed has the rest
   queue.push(n); if (!showing) next();
 }
 function next() {
@@ -105,4 +105,23 @@ export function mascotWatch(S, x) {
     }
   }
   save(S.cid, now);
+}
+
+// Settings → "Preview celebrations": plays every card with example details, so people can see what to expect.
+export function mascotDemo() {
+  clear();
+  [
+    { pose: "psst", title: "Psst… new enquiry", msg: "Northlight Films wants to talk. Get a quote out while it's warm." },
+    { pose: "done", title: "Quote's out", msg: "£4,250 to Northlight Films. We'll let you know when they reply." },
+    { pose: "star-eyes", title: "They said yes!", msg: "Northlight Films approved quote #12 (Summer Campaign). Let's get it in the diary.", big: true },
+    { pose: "hmm", title: "Not this time", msg: "Bluewater Media passed on Product launch. It happens. Worth asking what swung it." },
+    { pose: "brew", title: "Brew and a nudge?", msg: "Bluewater Media has gone quiet on Brand film for 6 days. A friendly chase usually does it." },
+    { pose: "done", title: "Crew booked", msg: "Jess Hartley is confirmed as DoP. One less thing on the list." },
+    { pose: "feet-up", title: "Fully crewed", msg: "Every role on Summer Campaign is filled. Feet up (for five minutes).", big: true },
+    { pose: "sorted", title: "Signed and sealed", msg: "Mo Ahmed has signed the 1st AC deal memo." },
+    { pose: "off-we-go", title: "That's a wrap", msg: "Summer Campaign is done. Ready to invoice Northlight Films?" },
+    { pose: "sorted", title: "Invoice sent", msg: "£4,250 to Northlight Films, due 13 Jan. Now we wait, professionally." },
+    { pose: "grumpy", title: "Ahem, Bluewater Media…", msg: "Invoice #8 is 9 days late. Want to send a polite reminder?" },
+    { pose: "big-win", title: "Paid!", msg: "£4,250 from Northlight Films just landed. That's what we like to see.", big: true }
+  ].forEach(function (n) { n.demo = true; n.title += " (example)"; mascot(n); });
 }
