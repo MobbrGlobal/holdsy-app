@@ -5,6 +5,7 @@ import { ARTICLES, HELP_CATS, searchHelp, helpMd } from "/js/help.js";
 import { cvToText, parseCv, cvNote } from "/js/cvread.js";
 import { industry } from "/js/industry.js";
 import { pwaInit, install as pwaInstall, appCardHtml, fillPushBox, pushOn, pushOff, pushTest } from "/js/pwa.js";
+import { mascot, mascotWatch, mascotOn, mascotSet } from "/js/mascot.js";
 
 var S = { user: null, member: null, companies: [], cid: "", company: null, crew: [], jobs: [], roles: [], asks: [], activity: [], members: [], invites: [], clients: [], enquiries: [], quotes: [], posts: [], apps: [] };
 var V = { view: "today", id: "", crewQ: "", jobsF: "active", period: "3m", ctab: "pipeline" };
@@ -1338,7 +1339,7 @@ function quoteForm(x, preset) {
       var row = x.id ? q(await sb.from("quotes").update(data).eq("id", x.id).select().single()) : q(await sb.from("quotes").insert(Object.assign({ company_id: S.cid, enquiry_id: preset.enquiry_id || null }, data)).select().single());
       if (send && preset.enquiry_id) await sb.from("enquiries").update({ status: "quoted" }).eq("id", preset.enquiry_id).in("status", ["new", "contacted"]);
       await refresh();
-      if (send) shareQuote(byId(S.quotes, row.id) || row); else { closeDrawer(); toast("Draft saved"); }
+      if (send) { var sq = byId(S.quotes, row.id) || row; shareQuote(sq); if (!x.status || x.status === "draft") mascot({ pose: "done", title: "Quote's out", msg: money(sq.total, cur()) + " to " + ((byId(S.clients, sq.client_id) || {}).name || "your client") + ". We'll let you know when they reply." }); } else { closeDrawer(); toast("Draft saved"); }
     }, e.target.querySelector("button") || document.querySelector('[form="qf"]')).catch(function () { });
   });
 }
@@ -1413,7 +1414,7 @@ function viewSettings(page, title, acts) {
     '<div class="f"><label>Currency<select name="cur"' + (own ? "" : " disabled") + ">" + ["GBP", "EUR", "USD"].map(function (x) { return "<option" + (c.currency === x ? " selected" : "") + ">" + x + "</option>"; }).join("") + "</select></label>" + tzField(c, own) + "</div>" +
     ("country" in c ? '<label>Country<select name="country"' + (own ? "" : " disabled") + '><option value="GB"' + (c.country !== "US" ? " selected" : "") + '>United Kingdom (or elsewhere)</option><option value="US"' + (c.country === "US" ? " selected" : "") + '>United States</option></select></label><p class="small muted" style="margin-top:-6px">Sets date format, wording and which paperwork crew are asked for.</p>' : "") +
     '<label>Payment details for client invoices <span class="muted" style="font-weight:400">(' + w("bank name, account, sort code or a payment link", "bank name, routing and account number, or a payment link") + ')</span><textarea name="pay" maxlength="1000" placeholder="' + w("e.g. Mobbr Ltd · Starling · Sort code 00-00-00 · Account 12345678", "e.g. Your Company LLC · Chase · Routing 000000000 · Account 000000000") + '"' + (own ? "" : " disabled") + ">" + esc(c.payment_details || "") + "</textarea></label>" + "<p class=\"err\"></p>" + (own ? '<button class="btn">Save</button>' : '<p class="small muted">Only the owner can change these.</p>') + "</form>" + logoBlock() + "</div></section>" +
-    '<section class="card"><div class="card-h"><h2>Your plan</h2></div><div class="card-b">' + planCard() + '</div><div class="card-h"><h2>You</h2></div><div class="card-b small">' + esc(S.user.email) + '<p class="mkt-line">Holdsy updates by email: <b>' + (S.mkt ? "on" : "off") + '</b> <button class="link" data-act="mkt">' + (S.mkt ? "Turn off" : "Turn on") + '</button></p><p><button class="btn btn-line btn-sm" data-act="signout">Sign out</button>' + (checklistHidden() && checklistSteps().some(function (x) { return !x.done; }) ? ' <button class="btn btn-ghost btn-sm" data-act="show-checklist">Show the getting-started list</button>' : "") + '</p></div></section></div>' +
+    '<section class="card"><div class="card-h"><h2>Your plan</h2></div><div class="card-b">' + planCard() + '</div><div class="card-h"><h2>You</h2></div><div class="card-b small">' + esc(S.user.email) + '<p class="mkt-line">Holdsy updates by email: <b>' + (S.mkt ? "on" : "off") + '</b> <button class="link" data-act="mkt">' + (S.mkt ? "Turn off" : "Turn on") + '</button></p><p class="mkt-line">Celebrations on this device: <b>' + (mascotOn() ? "on" : "off") + '</b> <button class="link" data-act="mascot-toggle">' + (mascotOn() ? "Turn off" : "Turn on") + '</button></p><p><button class="btn btn-line btn-sm" data-act="signout">Sign out</button>' + (checklistHidden() && checklistSteps().some(function (x) { return !x.done; }) ? ' <button class="btn btn-ghost btn-sm" data-act="show-checklist">Show the getting-started list</button>' : "") + '</p></div></section></div>' +
     '<div class="cols">' + appCardHtml() + templatesCard() + "</div>" + '<div class="cols">' + calendarCard() + payCard() + "</div>" + '<div class="cols">' + dataCard() + "</div>";
   fillPushBox().catch(function () { });
   wireLogo();
@@ -2292,6 +2293,7 @@ document.addEventListener("click", async function (e) {
       closeDrawer(); toast(ok + " link" + (ok === 1 ? "" : "s") + " sent" + (fail ? ", " + fail + " skipped" : "")); return;
     }
     if (a === "pwa-install") { if (await pwaInstall()) toast("Holdsy is on your home screen"); return; }
+    if (a === "mascot-toggle") { var mo = !mascotOn(); mascotSet(mo); render(); if (mo) mascot({ pose: "big-win", title: "Celebrations on", msg: "I'll pop up when you win work, get paid or get fully crewed." }); else toast("Celebrations off on this device"); return; }
     if (a === "push-on") { await run(async function () { await pushOn(); await fillPushBox(); toast("Notifications on"); }, b).catch(function () { }); return; }
     if (a === "push-off") { await run(async function () { await pushOff(); await fillPushBox(); toast("Notifications off on this device"); }, b).catch(function () { }); return; }
     if (a === "push-test") { await run(async function () { var r1 = await pushTest(); toast(r1 === "wait" ? "Hang on a few seconds and try again" : "Test sent. It should pop up in a moment"); }, b).catch(function () { }); return; }
@@ -2443,10 +2445,12 @@ function helpDraw() {
 }
 
 /* ---------- boot + live refresh ---------- */
+// The mascot pops up for wins (new enquiry, quote accepted, paid, fully crewed...). It must never break the app.
+function watch() { try { mascotWatch(S, { jobStage: jobStage, cur: cur, daysSince: daysSince }); } catch (e) { console.warn(e); } }
 var busy = false;
 async function refresh(full) {
   if (busy) return; busy = true;
-  try { if (full) await loadCompanies(); if (S.emailOk === false) await loadEmailOk(); await loadAll(); render(); }
+  try { if (full) await loadCompanies(); if (S.emailOk === false) await loadEmailOk(); await loadAll(); render(); watch(); }
   catch (e) { if (/JWT|session/i.test(String(e && e.message))) location.reload(); else console.warn(e); }
   finally { busy = false; }
 }
@@ -2495,6 +2499,7 @@ async function boot() {
   await loadAll();
   route();
   helpMount();
+  watch();
 }
 window.addEventListener("hashchange", route);
 pwaInit(function () { if (V.view === "settings" && S.company) render(); });
@@ -2680,7 +2685,7 @@ function cinvForm(x, preset) {
       var row = x.id ? q(await sb.from("client_invoices").update(data).eq("id", x.id).select().single()) : q(await sb.from("client_invoices").insert(Object.assign({ company_id: S.cid }, data)).select().single());
       if (data.job_id && !(byId(S.jobs, data.job_id) || {}).client_id) await sb.from("jobs").update({ client_id: data.client_id }).eq("id", data.job_id);
       await refresh();
-      if (send) shareInvoice(byId(S.cinv, row.id) || row); else { closeDrawer(); toast(x.id ? "Saved" : "Draft saved"); }
+      if (send) { var si2 = byId(S.cinv, row.id) || row; shareInvoice(si2); if (!x.status || x.status === "draft") mascot({ pose: "sorted", title: "Invoice sent", msg: money(si2.total, cur()) + " to " + ((byId(S.clients, si2.client_id) || {}).name || "your client") + (si2.due_date ? ", due " + dates(si2.due_date) : "") + ". Now we wait, professionally." }); } else { closeDrawer(); toast(x.id ? "Saved" : "Draft saved"); }
     }, e.target.querySelector("button") || document.querySelector('[form="cif"]')).catch(function () { });
   });
 }
