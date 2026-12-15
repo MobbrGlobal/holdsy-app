@@ -1104,7 +1104,8 @@ v.addEventListener('error',function(){d.querySelector('.tour-fail').hidden=false
 d.querySelector('.tour-x').addEventListener('click',close);
 d.addEventListener('click',function(e){if(e.target===d)close();});
 d.addEventListener('close',function(){try{v.pause();}catch(e){}});
-if(location.hash==='#tour')setTimeout(open,300);
+// #tour opens the player. #top does too when someone arrives from outside: the 15 Dec founding-offer emails linked "Watch the 2-minute tour" to #top.
+if(location.hash==='#tour'||(location.hash==='#top'&&!/holdsy\.app/.test(document.referrer)))setTimeout(open,300);
 })();
 </script>
 <script>
@@ -1114,7 +1115,7 @@ document.querySelectorAll('a[href^="/app.html"]').forEach(function(a){var h=a.ge
 </script>
 <script>
 /* A one-off hello from the mascot. Remembered in this browser only; skipped if storage is off or the tour link was opened. */
-(function(){var K='holdsy-hi';try{if(localStorage.getItem(K)||location.hash==='#tour')return;}catch(e){return;}
+(function(){var K='holdsy-hi';try{if(localStorage.getItem(K)||location.hash==='#tour'||location.hash==='#top')return;}catch(e){return;}
 var d=document.createElement('div');d.id='hi';d.setAttribute('role','status');
 d.innerHTML='<img src="/media/mascot/psst.webp" alt="" width="104" height="64"><div class="hi-b"><b>Hi there! 👋</b>I\'m the one who cheers when your quotes get accepted, invoices get paid and the crew\'s all booked.<br><button class="hi-go" type="button">Watch the 2-minute tour</button><button class="hi-x" type="button" aria-label="Close">×</button></div>';
 var t;function bye(){clearTimeout(t);d.classList.remove('on');try{localStorage.setItem(K,'1');}catch(e){}setTimeout(function(){d.remove();},400);}
