@@ -25,7 +25,7 @@ var PLANS = {
   studio: { name: "Studio", price: { GBP: 349, USD: 449, EUR: 399 }, seats: null, blurb: "For bigger teams and broadcasters." }
 };
 var SYM = { GBP: "£", USD: "$", EUR: "€" };
-var FOUND = { GBP: 99, USD: 119, EUR: 115 }; // founding price, first 20 Production companies, for life
+var FOUND = { GBP: 99, USD: 119, EUR: 115 }; // founding price, first 25 Production companies, for life
 function priceOf(p, c) { return SYM[c || "GBP"] + PLANS[p].price[c || "GBP"]; }
 function viewAs() { if (!S.admin) return ""; try { var v = localStorage.getItem("holdsy-view-as") || ""; return PLANS[v] ? v : ""; } catch (e) { return ""; } }
 function planKey() { return viewAs() || (S.company && PLANS[S.company.plan] ? S.company.plan : "production"); }
@@ -323,7 +323,7 @@ function onboardView() {
     '<div class="f"><label>Country<select name="country"><option value="GB">United Kingdom</option><option value="US"' + (signupUS() ? " selected" : "") + '>United States</option><option value="GB">Somewhere else</option></select></label>' +
     '<label>Currency<select name="cur"><option value="GBP">£ GBP</option><option value="EUR">€ EUR</option><option value="USD"' + (signupUS() ? " selected" : "") + '>$ USD</option></select></label></div>' +
     '<div style="font-weight:700;font-size:13px;margin:4px 0 6px">Which plan do you want to try? <span class="muted" style="font-weight:400">You can switch any time.</span></div><div class="plans-pick">' + ["solo", "production"].map(function (k) { return '<label class="plan-opt"><input type="radio" name="plan" value="' + k + '"' + (wantedPlan() === k ? " checked" : "") + '><span><b>' + esc(PLANS[k].name) + (k === "production" ? ' <em>Popular</em>' : "") + '</b><span class="small muted">' + esc(PLANS[k].blurb) + ' ' + (k === "solo" ? "Just you." : "Up to 5 people.") + '</span></span><span class="pp" data-plan="' + k + '">' + trialPrice(k, signupUS() ? "USD" : "GBP") + '</span></label>'; }).join("") + "</div>" +
-    '<p class="small muted" style="margin:6px 0 0">First 20 companies: your price is locked for life. Bigger team? <a class="link" href="mailto:hello@holdsy.app?subject=Holdsy%20Studio">Talk to us about Studio</a>.</p><p class="err"></p><button class="btn" style="width:100%">Start free trial</button>' +
+    '<p class="small muted" style="margin:6px 0 0">First 25 companies: your price is locked for life. Bigger team? <a class="link" href="mailto:hello@holdsy.app?subject=Holdsy%20Studio">Talk to us about Studio</a>.</p><p class="err"></p><button class="btn" style="width:100%">Start free trial</button>' +
     '<a class="btn btn-line" style="width:100%;margin-top:8px;text-align:center" href="' + DEMO_URL + '" data-demo="setup">Book a 15-min demo</a></form>' +
     '<p class="small muted" style="text-align:center;margin-top:14px">Been invited to a team? Use the link in your invite email.<br><button class="link" data-act="signout">Sign out</button></p></div></div>';
   $("#of [name=cur]").addEventListener("change", function (e) { document.querySelectorAll("#of .pp").forEach(function (x) { x.innerHTML = trialPrice(x.dataset.plan, e.target.value); }); });

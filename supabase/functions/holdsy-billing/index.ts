@@ -78,7 +78,7 @@ Deno.serve(async (req) => {
         const s = await portal(co);
         return json(req, { url: s.url, portal: true });
       }
-      // Founding price: £99/month for life while places are left (first 20 Production companies).
+      // Founding price: £99/month for life while places are left (first 25 Production companies).
       let founding = false;
       if (plan === "production" && interval === "month") founding = (await db("rpc/founding_left", { method: "POST", body: "{}" })) > 0;
       let prices = founding ? await stripe("GET", "prices", { lookup_keys: ["holdsy_production_founding_monthly"], active: true }) : { data: [] };

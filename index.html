@@ -826,7 +826,7 @@ footer a{color:var(--k)}
 <p class="trial-lead">14 days free, then</p>
 <p class="amt"><span class="ub-price" data-gbp="£129" data-usd="$159" data-eur="€149">£129</span><small> / month</small></p>
 <a href="/app.html#signup-production" class="btn">Try free for 14 days</a>
-<p class="found" id="found" hidden><b>Founding offer:</b> the first 20 production companies pay <b><span class="ub-price" data-gbp="£99" data-usd="$119" data-eur="€115">£99</span> a month for life</b>. <span id="foundn"></span></p>
+<p class="found" id="found" hidden><b>Founding offer:</b> the first 25 production companies pay <b><span class="ub-price" data-gbp="£99" data-usd="$119" data-eur="€115">£99</span> a month for life</b>. <span id="foundn"></span></p>
 <ul>
 <li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Up to 5 users</li>
 <li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Everything in Solo PM</li>
@@ -914,7 +914,7 @@ footer a{color:var(--k)}
 var kf=document.getElementById("keep");if(kf)kf.addEventListener("submit",function(e){e.preventDefault();var m=kf.querySelector(".keep-msg"),b=kf.querySelector("button"),em=kf.elements.email.value.trim();m.className="keep-msg";if(kf.elements.website.value)return;if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){m.className="keep-msg bad";m.textContent="Please enter a valid email address.";return;}b.disabled=true;
 fetch("https://hiudnsbslwwesqlpmqhy.supabase.co/rest/v1/rpc/marketing_signup",{method:"POST",headers:{apikey:"sb_publishable_ig8TZf7qr4oxSKlYFk45Gg_n5CSWGXo","Content-Type":"application/json"},body:JSON.stringify({p_email:em})}).then(function(r){if(!r.ok)throw 0;m.className="keep-msg ok";m.textContent="Thanks, you're on the list.";kf.elements.email.value="";}).catch(function(){m.className="keep-msg bad";m.textContent="That didn't go through. Please try again, or email hello@holdsy.app.";b.disabled=false;});});
 fetch("https://hiudnsbslwwesqlpmqhy.supabase.co/rest/v1/rpc/founding_left",{method:"POST",headers:{apikey:"sb_publishable_ig8TZf7qr4oxSKlYFk45Gg_n5CSWGXo","Content-Type":"application/json"},body:"{}"})
-.then(function(r){return r.ok?r.json():0;}).then(function(n){n=+n||0;if(n>0){document.getElementById("foundn").textContent=n+" of 20 places left.";document.getElementById("found").hidden=false;}}).catch(function(){});
+.then(function(r){return r.ok?r.json():0;}).then(function(n){n=+n||0;if(n>0){document.getElementById("foundn").textContent=n+" of 25 places left.";document.getElementById("found").hidden=false;}}).catch(function(){});
 })();
 </script>
 <script>
