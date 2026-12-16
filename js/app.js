@@ -27,14 +27,14 @@ var PLANS = {
 var SYM = { GBP: "£", USD: "$", EUR: "€" };
 var FOUND = { GBP: 99, USD: 119, EUR: 115 }; // founding price, first 25 Production companies, for life
 function priceOf(p, c) { return SYM[c || "GBP"] + PLANS[p].price[c || "GBP"]; }
-/* Christmas offer (16 Dec 2026): pay by the end of 5 Jan 2027 (UK; extended from 25 Dec) for 50% off Solo or Production for 12 months, code XMAS50.
+/* Christmas offer (16 Dec 2026): pay by the end of 8 Jan 2027 (UK; extended from 25 Dec) for 50% off Solo or Production for 12 months, code XMAS50.
    Checkout (holdsy-billing) applies the code itself and charges straight away. Everything here hides itself once it ends. */
-var XMAS_END = Date.parse("2027-01-06T00:00:00Z");
+var XMAS_END = Date.parse("2027-01-09T00:00:00Z");
 function xmasOn() { return Date.now() < XMAS_END; }
 function halfOf(p, c) { var v = PLANS[p].price[c || "GBP"] / 2; return SYM[c || "GBP"] + (v % 1 ? v.toFixed(2) : v); }
 function xmasStrip(btn) {
   if (!xmasOn()) return "";
-  return '<div class="xmas"><img src="/media/mascot/xmas.webp" alt="" width="58" height="76"><div><b>Christmas offer: 50% off for 12 months</b><span>Pick a plan and pay by 5 January. Code <b>XMAS50</b> goes on automatically.</span></div>' + (btn || "") + "</div>";
+  return '<div class="xmas"><img src="/media/mascot/xmas.webp" alt="" width="58" height="76"><div><b>Christmas offer: 50% off for 12 months</b><span>Pick a plan and pay by 8 January. Code <b>XMAS50</b> goes on automatically.</span></div>' + (btn || "") + "</div>";
 }
 function viewAs() { if (!S.admin) return ""; try { var v = localStorage.getItem("holdsy-view-as") || ""; return PLANS[v] ? v : ""; } catch (e) { return ""; } }
 function planKey() { return viewAs() || (S.company && PLANS[S.company.plan] ? S.company.plan : "production"); }
