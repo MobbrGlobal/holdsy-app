@@ -27,6 +27,15 @@ var PLANS = {
 var SYM = { GBP: "£", USD: "$", EUR: "€" };
 var FOUND = { GBP: 99, USD: 119, EUR: 115 }; // founding price, first 25 Production companies, for life
 function priceOf(p, c) { return SYM[c || "GBP"] + PLANS[p].price[c || "GBP"]; }
+/* Christmas offer (16 Dec 2026): pay by the end of 25 Dec (UK) for 50% off Solo or Production for 12 months, code XMAS50.
+   Checkout (holdsy-billing) applies the code itself and charges straight away. Everything here hides itself once it ends. */
+var XMAS_END = Date.parse("2026-12-26T00:00:00Z");
+function xmasOn() { return Date.now() < XMAS_END; }
+function halfOf(p, c) { var v = PLANS[p].price[c || "GBP"] / 2; return SYM[c || "GBP"] + (v % 1 ? v.toFixed(2) : v); }
+function xmasStrip(btn) {
+  if (!xmasOn()) return "";
+  return '<div class="xmas"><img src="/media/mascot/xmas.webp" alt="" width="58" height="76"><div><b>Christmas offer: 50% off for 12 months</b><span>Pick a plan and pay by 25 December. Code <b>XMAS50</b> goes on automatically.</span></div>' + (btn || "") + "</div>";
+}
 function viewAs() { if (!S.admin) return ""; try { var v = localStorage.getItem("holdsy-view-as") || ""; return PLANS[v] ? v : ""; } catch (e) { return ""; } }
 function planKey() { return viewAs() || (S.company && PLANS[S.company.plan] ? S.company.plan : "production"); }
 function seatsUsed() { return S.members.length + S.invites.filter(function (i) { return new Date(i.created_at).getTime() + 14 * 864e5 > Date.now(); }).length; }
@@ -37,9 +46,8 @@ function wantedPlan() {
 }
 // What the page was opened with (Supabase clears its own tokens from the address bar).
 var ARRIVED = location.hash;
-/* ---------- signup funnel + demo link (13 Dec 2026) ----------
+/* ---------- signup funnel (13 Dec 2026; demo link removed 16 Dec) ----------
    No cookies or storage: the funnel id lives only in this open page; UTMs come in on the app link. */
-var DEMO_URL = "mailto:hello@holdsy.app?subject=Book%20a%2015-min%20Holdsy%20demo&body=Hi%2C%20I%27d%20like%20a%2015-minute%20demo%20of%20Holdsy.%20Times%20that%20suit%20me%3A%20";
 var UTM = (function () { try { var p = new URLSearchParams(location.search); return { s: (p.get("utm_source") || "").slice(0, 60), c: (p.get("utm_campaign") || "").slice(0, 80) }; } catch (e) { return { s: "", c: "" }; } })();
 var FUNNEL = { sid: "", sent: {} };
 function funnel(step) {
@@ -323,8 +331,7 @@ function onboardView() {
     '<div class="f"><label>Country<select name="country"><option value="GB">United Kingdom</option><option value="US"' + (signupUS() ? " selected" : "") + '>United States</option><option value="GB">Somewhere else</option></select></label>' +
     '<label>Currency<select name="cur"><option value="GBP">£ GBP</option><option value="EUR">€ EUR</option><option value="USD"' + (signupUS() ? " selected" : "") + '>$ USD</option></select></label></div>' +
     '<div style="font-weight:700;font-size:13px;margin:4px 0 6px">Which plan do you want to try? <span class="muted" style="font-weight:400">You can switch any time.</span></div><div class="plans-pick">' + ["solo", "production"].map(function (k) { return '<label class="plan-opt"><input type="radio" name="plan" value="' + k + '"' + (wantedPlan() === k ? " checked" : "") + '><span><b>' + esc(PLANS[k].name) + (k === "production" ? ' <em>Popular</em>' : "") + '</b><span class="small muted">' + esc(PLANS[k].blurb) + ' ' + (k === "solo" ? "Just you." : "Up to 5 people.") + '</span></span><span class="pp" data-plan="' + k + '">' + trialPrice(k, signupUS() ? "USD" : "GBP") + '</span></label>'; }).join("") + "</div>" +
-    '<p class="small muted" style="margin:6px 0 0">First 25 companies: your price is locked for life. Bigger team? <a class="link" href="mailto:hello@holdsy.app?subject=Holdsy%20Studio">Talk to us about Studio</a>.</p><p class="err"></p><button class="btn" style="width:100%">Start free trial</button>' +
-    '<a class="btn btn-line" style="width:100%;margin-top:8px;text-align:center" href="' + DEMO_URL + '" data-demo="setup">Book a 15-min demo</a></form>' +
+    '<p class="small muted" style="margin:6px 0 0">Bigger team? <a class="link" href="mailto:hello@holdsy.app?subject=Holdsy%20Studio">Talk to us about Studio</a>.</p><p class="err"></p><button class="btn" style="width:100%">Start free trial</button></form>' + (xmasOn() ? '<div style="margin-top:14px">' + xmasStrip() + '<p class="small muted" style="margin:6px 0 0">Start your trial, then go to Settings → Your plan and pay any time before Christmas Day to lock in half price.</p></div>' : "") +
     '<p class="small muted" style="text-align:center;margin-top:14px">Been invited to a team? Use the link in your invite email.<br><button class="link" data-act="signout">Sign out</button></p></div></div>';
   $("#of [name=cur]").addEventListener("change", function (e) { document.querySelectorAll("#of .pp").forEach(function (x) { x.innerHTML = trialPrice(x.dataset.plan, e.target.value); }); });
   $("#of [name=country]").addEventListener("change", function (e) { var cs = $("#of [name=cur]"); var v = e.target.value === "US" ? "USD" : "GBP"; if (cs.value !== v) { cs.value = v; cs.dispatchEvent(new Event("change")); } });
@@ -1594,7 +1601,7 @@ function adminRender(page) {
     }).join("") + "</ul>" : '<div class="empty">No companies yet.</div>') + "</div></section>";
 }
 /* ---------- sign-up step 2: add a card to start the free trial ---------- */
-function foundOn(p) { return p === "production" && S.foundLeft > 0; }
+function foundOn() { return false; } // founding offer closed 16 Dec 2026
 function cardPrice(p, cur) { return foundOn(p) ? SYM[cur] + FOUND[cur] : priceOf(p, cur); }
 // Sign-up choice about Holdsy updates, saved once with a timestamp as proof of consent.
 async function recordSignupConsent() {
@@ -1649,15 +1656,18 @@ function billingBlock(c, cur) {
     out += '<div class="toolbar" style="margin:0"><button class="btn btn-sm" data-act="billing-portal">Manage billing</button></div><p class="small muted" style="margin:6px 0 0">Change plan, update your card, download invoices or cancel.</p>';
   } else {
     var live = coActive(c), trial = c.subscription_status === "trialing" && live;
-    out += '<p class="small" style="margin:10px 0 6px"><b>' + (live ? "Choose your plan" : "Choose a plan to keep going") + "</b>" + (trial ? " · you won't be charged until your trial ends" : "") + "</p>";
-    out += '<div class="toolbar" style="margin:0">' + ["solo", "production"].map(function (p) { return '<button class="btn btn-sm' + (p === planKey() ? "" : " btn-line") + '" data-act="billing-checkout" data-plan="' + p + '">' + esc(PLANS[p].name) + " · " + priceOf(p, cur) + "/mo</button>"; }).join("") + '<a class="btn btn-sm btn-ghost" href="mailto:hello@holdsy.app?subject=Holdsy%20Studio">Studio: talk to us</a></div>';
-    out += '<p class="small muted" style="margin:6px 0 0">Secure checkout by Stripe. Cancel any time.</p>';
+    out += '<p class="small" style="margin:10px 0 6px"><b>' + (live ? "Choose your plan" : "Choose a plan to keep going") + "</b>" + (trial && !xmasOn() ? " · you won't be charged until your trial ends" : "") + "</p>";
+    var xm = xmasOn();
+    if (xm) out += xmasStrip();
+    out += '<div class="toolbar" style="margin:0">' + ["solo", "production"].map(function (p) { return '<button class="btn btn-sm' + (p === planKey() ? "" : " btn-line") + '" data-act="billing-checkout" data-plan="' + p + '">' + esc(PLANS[p].name) + " · " + (xm ? "<s>" + priceOf(p, cur) + "</s> " + halfOf(p, cur) : priceOf(p, cur)) + "/mo</button>"; }).join("") + '<a class="btn btn-sm btn-ghost" href="mailto:hello@holdsy.app?subject=Holdsy%20Studio">Studio: talk to us</a></div>';
+    out += '<p class="small muted" style="margin:6px 0 0">' + (xm ? "Half price for your first 12 months, then the full monthly price. Paid today, so the offer is yours even if your trial has days left. " : "") + "Secure checkout by Stripe. Cancel any time.</p>";
   }
   return out + "</div>";
 }
 function billingBanner() {
   var c = S.company; if (!c || viewAs()) return "";
   if (!coActive(c)) return '<div class="paywall"><b>' + (c.subscription_status === "cancelled" ? "Your Holdsy plan has ended." : c.subscription_status === "past_due" ? "Holdsy is paused because a payment didn't go through." : "Your free trial has ended.") + "</b> Everything you've added is safe, but Holdsy can't ask, chase or book crew until " + (isOwner() ? 'you choose a plan. <button class="btn btn-sm" data-go="settings">Choose a plan</button>' : "your account owner chooses a plan.") + "</div>";
+  if (xmasOn() && isOwner() && !hasSub(c) && c.subscription_status !== "comped") return xmasStrip('<button class="btn btn-sm" data-go="settings">Get 50% off</button>');
   if (c.subscription_status === "past_due" && isOwner()) return '<div class="paywall warn"><b>Your last payment didn\'t go through.</b> Update your card so Holdsy keeps running. <button class="btn btn-sm" data-act="billing-portal">Update card</button></div>';
   return "";
 }

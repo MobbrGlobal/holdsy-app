@@ -430,9 +430,23 @@ footer a{color:var(--k)}
 @keyframes hipeek{0%{transform:translateY(40px)}60%{transform:translateY(-8px)}100%{transform:none}}
 @media (max-width:600px){#hi img{width:80px}#hi{left:8px;bottom:calc(10px + env(safe-area-inset-bottom))}}
 @media (prefers-reduced-motion:reduce){#hi,#hi.on{transition:opacity .15s;transform:none}#hi.on img{animation:none}}
+/* Christmas offer bar (16 Dec 2026): removed by script after 25 Dec */
+.xbar{background:#EAFFF4;color:#111;font-size:15px;line-height:1.35;border-bottom:1px solid #9DF5C8}
+.xbar .wrap{display:flex;align-items:center;gap:14px;padding-top:8px;padding-bottom:8px}
+.xbar img{flex:none;width:62px;height:auto;margin:-4px 0 -8px}
+.xbar p{margin:0;flex:1;min-width:0}.xbar p>b:first-child{color:#C8102E}.xbar span{color:#333}.xbar span b{color:#111}.xbar .xs{display:none}
+.xbar .btn{flex:none;white-space:nowrap}
+@media (max-width:640px){.xbar{font-size:14px}.xbar .wrap{gap:10px}.xbar img{width:44px}.xbar .xl{display:none}.xbar .xs{display:block}.xbar .btn{padding:9px 12px;font-size:14px}}
 </style>
 </head>
 <body>
+<div class="xbar" data-xmas>
+<div class="wrap">
+<img src="/media/mascot/xmas.webp" alt="The Holdsy mascot in a Christmas hat" width="62" height="81">
+<p><b>50% off until 25 December.</b> <span class="xl">Pay for Solo or Production by Christmas Day and get half price for your first 12 months. Code <b>XMAS50</b> goes on automatically.</span><span class="xs">Half price for 12 months. Code <b>XMAS50</b>.</span></p>
+<a href="/app.html#signup" class="btn">Claim 50% off</a>
+</div>
+</div>
 
 <header class="top">
 <div class="wrap">
@@ -459,7 +473,6 @@ footer a{color:var(--k)}
 <p class="lead">Your own crew list, holds, bookings, start forms and crew invoices in one place. And when it's last minute, an urgent call-out to everyone at once.</p>
 <div class="ctas">
 <a href="/app.html#signup" class="btn">Start your free trial</a>
-<a href="mailto:hello@holdsy.app?subject=Book%20a%2015-min%20Holdsy%20demo&amp;body=Hi%2C%20I%27d%20like%20a%2015-minute%20demo%20of%20Holdsy.%20Times%20that%20suit%20me%3A%20" class="btn btn-line">Book a 15-min demo</a>
 <button type="button" class="btn btn-line tour-open"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg> Watch the 2-minute tour</button>
 </div>
 <ul class="checks">
@@ -826,7 +839,6 @@ footer a{color:var(--k)}
 <p class="trial-lead">14 days free, then</p>
 <p class="amt"><span class="ub-price" data-gbp="£129" data-usd="$159" data-eur="€149">£129</span><small> / month</small></p>
 <a href="/app.html#signup-production" class="btn">Try free for 14 days</a>
-<p class="found" id="found" hidden><b>Founding offer:</b> the first 25 production companies pay <b><span class="ub-price" data-gbp="£99" data-usd="$119" data-eur="€115">£99</span> a month for life</b>. <span id="foundn"></span></p>
 <ul>
 <li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Up to 5 users</li>
 <li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Everything in Solo PM</li>
@@ -857,7 +869,7 @@ footer a{color:var(--k)}
 <div class="notes">
 <p><strong>Try it free:</strong> 14 days with every tool switched on. No card needed. Pick a plan when you&rsquo;re ready, and if it&rsquo;s not for you, there&rsquo;s nothing to cancel.</p>
 <p><strong>Set-up is free:</strong> drop in your crew and client spreadsheets and Holdsy adds everyone in minutes. Or <a href="#setup">send us your crew list</a> and we&rsquo;ll set it all up for you, free, trial included.</p>
-<p><strong>Founding hirers:</strong> the first 25 companies keep their price for life.</p>
+<p data-xmas><strong>Christmas offer:</strong> pay by 25 December and get 50% off Solo or Production for your first 12 months (code XMAS50, applied at checkout).</p>
 <p><strong>Pay yearly, get two months free.</strong> Monthly plans, cancel any time. Prices exclude VAT where it applies.</p>
 </div>
 <p class="intl"><strong>Outside the UK?</strong> The core of Holdsy works anywhere: your crew list, holds and availability checks, urgent call-outs, deal memos, call sheets and crew invoices. Anything marked <span class="uk">UK</span> is built for UK productions for now, including right-to-work checks and bank-file payment runs.</p>
@@ -888,8 +900,7 @@ footer a{color:var(--k)}
 <h2>Your crew list. Your next job. Ten minutes.</h2>
 <p>Sign up, drop in your crew list and send your first ask. 14 days free, no card needed. Or <a href="#setup" style="color:inherit;text-decoration:underline">let us set it up for you</a>. If it doesn't save you time, walk away, no hard feelings.</p>
 </div>
-<div class="cta-btns"><a href="/app.html#signup" class="btn btn-mint">Start free trial</a>
-<a href="mailto:hello@holdsy.app?subject=Book%20a%2015-min%20Holdsy%20demo&amp;body=Hi%2C%20I%27d%20like%20a%2015-minute%20demo%20of%20Holdsy.%20Times%20that%20suit%20me%3A%20" class="cta-demo">or book a 15-min demo</a></div>
+<div class="cta-btns"><a href="/app.html#signup" class="btn btn-mint">Start free trial</a></div>
 </div>
 <form class="keep" id="keep" novalidate>
 <div><h3>Not ready yet?</h3><p>Leave your email and we'll send the occasional Holdsy update. No spam, unsubscribe any time. <a href="/privacy.html">Privacy policy</a>.</p></div>
@@ -908,13 +919,12 @@ footer a{color:var(--k)}
 <span><a href="mailto:hello@holdsy.app">hello@holdsy.app</a> · <a href="https://mobbr.co">mobbr.co</a> · <a href="/app.html">Log in</a> · <a href="/help.html">Help</a> · <a href="/security.html">Security</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></span>
 </div>
 </footer>
+<script>if(Date.now()>=Date.parse("2026-12-26T00:00:00Z"))document.querySelectorAll("[data-xmas]").forEach(function(e){e.remove();});</script>
 
 <script>
 (function(){
 var kf=document.getElementById("keep");if(kf)kf.addEventListener("submit",function(e){e.preventDefault();var m=kf.querySelector(".keep-msg"),b=kf.querySelector("button"),em=kf.elements.email.value.trim();m.className="keep-msg";if(kf.elements.website.value)return;if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){m.className="keep-msg bad";m.textContent="Please enter a valid email address.";return;}b.disabled=true;
 fetch("https://hiudnsbslwwesqlpmqhy.supabase.co/rest/v1/rpc/marketing_signup",{method:"POST",headers:{apikey:"sb_publishable_ig8TZf7qr4oxSKlYFk45Gg_n5CSWGXo","Content-Type":"application/json"},body:JSON.stringify({p_email:em})}).then(function(r){if(!r.ok)throw 0;m.className="keep-msg ok";m.textContent="Thanks, you're on the list.";kf.elements.email.value="";}).catch(function(){m.className="keep-msg bad";m.textContent="That didn't go through. Please try again, or email hello@holdsy.app.";b.disabled=false;});});
-fetch("https://hiudnsbslwwesqlpmqhy.supabase.co/rest/v1/rpc/founding_left",{method:"POST",headers:{apikey:"sb_publishable_ig8TZf7qr4oxSKlYFk45Gg_n5CSWGXo","Content-Type":"application/json"},body:"{}"})
-.then(function(r){return r.ok?r.json():0;}).then(function(n){n=+n||0;if(n>0){document.getElementById("foundn").textContent=n+" of 25 places left.";document.getElementById("found").hidden=false;}}).catch(function(){});
 })();
 </script>
 <script>

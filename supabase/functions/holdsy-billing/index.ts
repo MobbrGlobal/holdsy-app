@@ -40,6 +40,24 @@ async function portal(co: any) {
   }
   return stripe("POST", "billing_portal/sessions", { customer: co.stripe_customer_id, return_url: `${APP_URL}/app.html#settings`, ...(configuration ? { configuration } : {}) });
 }
+// Christmas offer (16 Dec 2026): pay by the end of 25 Dec (UK) and get 50% off Solo or Production for 12 months.
+// Code XMAS50. The coupon and code are made in Stripe the first time they're needed, so they live in this account.
+const XMAS_END = Date.parse("2026-12-26T00:00:00Z"); // midnight at the end of 25 Dec, UK time
+const XMAS_CODE = "XMAS50", XMAS_COUPON = "holdsy_xmas50";
+async function xmasPromo(): Promise<string | null> {
+  if (Date.now() >= XMAS_END) return null;
+  const found = await stripe("GET", "promotion_codes", { code: XMAS_CODE, active: true, limit: 1 });
+  if (found.data?.length) return found.data[0].id;
+  let coupon: any = null;
+  try { coupon = await stripe("GET", `coupons/${XMAS_COUPON}`); } catch { /* not made yet */ }
+  if (!coupon) {
+    const pr = await stripe("GET", "prices", { lookup_keys: ["holdsy_solo_monthly", "holdsy_production_monthly"], active: true });
+    const products = [...new Set((pr.data ?? []).map((x: any) => x.product))];
+    coupon = await stripe("POST", "coupons", { id: XMAS_COUPON, name: "Christmas: 50% off for 12 months", percent_off: 50, duration: "repeating", duration_in_months: 12, redeem_by: Math.floor(XMAS_END / 1000), ...(products.length ? { applies_to: { products } } : {}) });
+  }
+  const pc = await stripe("POST", "promotion_codes", { coupon: coupon.id, code: XMAS_CODE, expires_at: Math.floor(XMAS_END / 1000), metadata: { offer: "xmas2026" } });
+  return pc.id;
+}
 async function db(path: string, init: RequestInit = {}) {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { ...init, headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, "Content-Type": "application/json", ...(init.headers ?? {}) } });
   if (!res.ok) throw new Error(`db ${res.status}: ${await res.text()}`);
@@ -78,9 +96,8 @@ Deno.serve(async (req) => {
         const s = await portal(co);
         return json(req, { url: s.url, portal: true });
       }
-      // Founding price: £99/month for life while places are left (first 25 Production companies).
-      let founding = false;
-      if (plan === "production" && interval === "month") founding = (await db("rpc/founding_left", { method: "POST", body: "{}" })) > 0;
+      // Founding price switched off 16 Dec 2026 (replaced by the Christmas offer). Existing founding subscriptions are untouched.
+      const founding = false;
       let prices = founding ? await stripe("GET", "prices", { lookup_keys: ["holdsy_production_founding_monthly"], active: true }) : { data: [] };
       if (!prices.data?.length) prices = await stripe("GET", "prices", { lookup_keys: [`holdsy_${plan}_${interval}ly`], active: true });
       if (!prices.data?.length) return json(req, { error: "That plan isn't available right now." }, 400);
@@ -93,7 +110,10 @@ Deno.serve(async (req) => {
       }
       // Keep any trial days they have left (Stripe needs at least 48 hours).
       const trialEnd = co.trial_ends_at ? Math.floor(new Date(co.trial_ends_at).getTime() / 1000) : 0;
-      const keepTrial = co.subscription_status === "trialing" && trialEnd > Date.now() / 1000 + 48 * 3600;
+      // Christmas offer: half price for 12 months, paid now (the offer is for paying before it ends, so no trial days are kept).
+      let promo: string | null = null;
+      if (interval === "month") { try { promo = await xmasPromo(); } catch (e) { console.error("xmas promo", e); } }
+      const keepTrial = !promo && co.subscription_status === "trialing" && trialEnd > Date.now() / 1000 + 48 * 3600;
       const s = await stripe("POST", "checkout/sessions", {
         mode: "subscription", customer, client_reference_id: co.id,
         managed_payments: { enabled: false }, // Mobbr Ltd sells directly (not Stripe as merchant of record)
@@ -101,7 +121,7 @@ Deno.serve(async (req) => {
         line_items: [{ price: prices.data[0].id, quantity: 1 }],
         subscription_data: { metadata: { company_id: co.id, plan }, ...(keepTrial ? { trial_end: trialEnd } : {}) },
         metadata: { company_id: co.id, plan },
-        allow_promotion_codes: true, billing_address_collection: "required", tax_id_collection: { enabled: true },
+        ...(promo ? { discounts: [{ promotion_code: promo }] } : { allow_promotion_codes: true }), billing_address_collection: "required", tax_id_collection: { enabled: true },
         customer_update: { name: "auto", address: "auto" },
         success_url: body.from === "signup" ? `${APP_URL}/app.html#welcome` : `${APP_URL}/app.html#settings/billing-done`,
         cancel_url: body.from === "signup" ? `${APP_URL}/app.html#card` : `${APP_URL}/app.html#settings/billing-cancelled`,

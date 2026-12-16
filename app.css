@@ -399,3 +399,9 @@ label.big-chk input{width:20px;height:20px}
 .certadd{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}.certadd .mini-sel{margin:0}
 @media (max-width:640px){.dashsw{width:100%}.dashsw button{flex:1;padding:8px 6px}.ctime{min-width:64px}}
 @media (max-width:640px){.dsw-x{display:none}}
+/* Christmas offer strip (16 Dec 2026, hides itself after 25 Dec) */
+.xmas{display:flex;align-items:center;gap:12px;background:#EAFFF4;border:1px solid #2BFF9E;border-radius:12px;padding:8px 14px 8px 8px;margin:0 0 14px;font-size:14px;line-height:1.35;text-align:left}
+.xmas img{flex:none;width:58px;height:auto;margin:-14px 0 -4px}
+.xmas b{color:#111}.xmas>div{flex:1;min-width:0}.xmas>div>b:first-child{display:block;color:#C8102E}
+.xmas span{color:#333}.xmas .btn{flex:none;margin-left:auto}
+@media (max-width:520px){.xmas{flex-wrap:wrap}.xmas .btn{width:100%}}
