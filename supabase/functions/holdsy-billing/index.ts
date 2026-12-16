@@ -40,9 +40,9 @@ async function portal(co: any) {
   }
   return stripe("POST", "billing_portal/sessions", { customer: co.stripe_customer_id, return_url: `${APP_URL}/app.html#settings`, ...(configuration ? { configuration } : {}) });
 }
-// Christmas offer (16 Dec 2026): pay by the end of 25 Dec (UK) and get 50% off Solo or Production for 12 months.
+// Christmas offer (16 Dec 2026): pay by the end of 5 Jan 2027 (UK; extended from 25 Dec on 16 Dec) and get 50% off Solo or Production for 12 months.
 // Code XMAS50. The coupon and code are made in Stripe the first time they're needed, so they live in this account.
-const XMAS_END = Date.parse("2026-12-26T00:00:00Z"); // midnight at the end of 25 Dec, UK time
+const XMAS_END = Date.parse("2027-01-06T00:00:00Z"); // midnight at the end of 5 Jan, UK time
 const XMAS_CODE = "XMAS50", XMAS_COUPON = "holdsy_xmas50";
 async function xmasPromo(): Promise<string | null> {
   if (Date.now() >= XMAS_END) return null;
