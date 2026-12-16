@@ -437,6 +437,13 @@ footer a{color:var(--k)}
 .xbar p{margin:0;flex:1;min-width:0}.xbar p>b:first-child{color:#C8102E}.xbar span{color:#333}.xbar span b{color:#111}.xbar .xs{display:none}
 .xbar .btn{flex:none;white-space:nowrap}
 @media (max-width:640px){.xbar{font-size:14px}.xbar .wrap{gap:10px}.xbar img{width:44px}.xbar .xl{display:none}.xbar .xs{display:block}.xbar .btn{padding:9px 12px;font-size:14px}}
+/* Christmas offer in pricing (16 Dec 2026): removed by script after 8 Jan */
+.xprice{display:flex;align-items:center;gap:16px;margin:0 0 22px;padding:16px 20px;border:2px solid #D7261E;border-radius:16px;background:#FFF4F2}
+.xprice img{flex:none;width:56px;height:auto}
+.xprice .big{font-size:40px;line-height:1;font-weight:900;color:#D7261E;letter-spacing:-.5px;white-space:nowrap}
+.xprice p{margin:0;font-size:16px;line-height:1.45;color:#222}.xprice p b{color:#111}
+.xdeal{margin:8px 0 16px;font-size:14px;line-height:1.4;color:#333}.xdeal s{color:#888}.xdeal b{color:#D7261E;font-size:17px}
+@media (max-width:640px){.xprice{flex-wrap:wrap;gap:10px}.xprice .big{font-size:32px}.xprice img{width:44px}}
 </style>
 </head>
 <body>
@@ -817,11 +824,13 @@ footer a{color:var(--k)}
 <button type="button" data-cur="eur" aria-pressed="false">€ EUR</button>
 </div>
 </div>
+<div class="xprice" data-xmas><img src="/media/mascot/xmas.webp" alt="" width="56" height="74"><span class="big">50% OFF</span><p><b>Christmas offer: half price for your first 12 months</b> on Solo PM or Production company. Start your 14 days free, pick a monthly plan by <b>8 January</b> and code <b>XMAS50</b> goes on automatically.</p></div>
 <div class="plans">
 <div class="plan">
 <h3>Solo PM</h3><p class="for">For one production manager or coordinator.</p>
 <p class="trial-lead">14 days free, then</p>
 <p class="amt"><span class="ub-price" data-gbp="£49" data-usd="$59" data-eur="€55">£49</span><small> / month</small></p>
+<p class="xdeal" data-xmas>Christmas: <s><span class="ub-price" data-gbp="£49" data-usd="$59" data-eur="€55">£49</span></s> <b><span class="ub-price" data-gbp="£24.50" data-usd="$29.50" data-eur="€27.50">£24.50</span></b> / month for 12 months</p>
 <a href="/app.html#signup-solo" class="btn btn-line">Try free for 14 days</a>
 <ul>
 <li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>1 user</li>
@@ -838,6 +847,7 @@ footer a{color:var(--k)}
 <h3>Production company</h3><p class="for">For a small team running several jobs at once.</p>
 <p class="trial-lead">14 days free, then</p>
 <p class="amt"><span class="ub-price" data-gbp="£129" data-usd="$159" data-eur="€149">£129</span><small> / month</small></p>
+<p class="xdeal" data-xmas>Christmas: <s><span class="ub-price" data-gbp="£129" data-usd="$159" data-eur="€149">£129</span></s> <b><span class="ub-price" data-gbp="£64.50" data-usd="$79.50" data-eur="€74.50">£64.50</span></b> / month for 12 months</p>
 <a href="/app.html#signup-production" class="btn">Try free for 14 days</a>
 <ul>
 <li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Up to 5 users</li>
