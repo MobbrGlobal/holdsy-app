@@ -463,9 +463,9 @@ h1,h2,h3{font-family:Manrope,Inter,sans-serif;font-weight:800;letter-spacing:-.0
 .crew-yours li{display:flex;gap:14px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px}
 .crew-yours li b{display:block;font-size:16px;margin-bottom:2px}.crew-yours li span{color:var(--mut);font-size:15px}
 .crew-yours .ck{flex:none;width:28px;height:28px;border-radius:50%;background:var(--mt);color:var(--g);display:grid;place-items:center;font-weight:800}
-.crew-yours figure{margin:0;background:var(--mt);border-radius:24px;min-height:320px;display:grid;place-items:center;position:relative;overflow:hidden}
-.crew-yours figure img{width:44%;max-width:200px;height:auto;position:relative}
-.crew-yours figcaption{position:absolute;left:20px;right:20px;bottom:18px;font-family:Manrope,Inter,sans-serif;font-weight:800;font-size:20px;color:var(--g);text-align:center}
+.crew-yours figure{margin:0;background:var(--mt);border-radius:24px;min-height:360px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:28px 20px;position:relative;overflow:hidden}
+.crew-yours figure img{width:52%;max-width:230px;height:auto;position:relative}
+.crew-yours figcaption{font-family:Manrope,Inter,sans-serif;font-weight:800;font-size:20px;color:var(--g);text-align:center}
 .cta-box .eyebrow{color:var(--m)}
 @media (max-width:860px){.crew-yours{grid-template-columns:1fr;gap:24px}.crew-yours figure{min-height:220px}.hero-peek{width:88px;top:-46px}}
 /* ===== Board-style homepage (17 Dec 2026, second pass): light hero, product on a tablet, mascot peeking, pill buttons ===== */
@@ -491,10 +491,10 @@ h1,h2,h3{font-family:Manrope,Inter,sans-serif;font-weight:800;letter-spacing:-.0
 .checks2 li{display:flex;align-items:center;gap:8px}
 .checks2 li::before{content:"";width:18px;height:18px;border-radius:50%;flex:none;background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='2.5,6.5 5,9 9.5,3.5'/%3E%3C/svg%3E") center/11px no-repeat}
 .checks2 a{color:inherit}
-.h2v{position:relative;padding:70px 0 20px 30px}
+.h2v{position:relative;padding:120px 0 20px 30px}
 .h2bg{position:absolute;inset:0 -40vw 0 0;border-radius:48px 0 0 48px;background:linear-gradient(120deg,rgba(21,60,53,.08),rgba(120,201,155,.22)),url("https://images.unsplash.com/photo-1612544409025-e1f6a56c1152?fm=jpg&q=60&w=1400&auto=format&fit=crop") center/cover no-repeat,#DCE6DF;filter:grayscale(.65) brightness(1.08) contrast(.9);opacity:.75}
 .hx-tab{position:relative;background:#14332D;border-radius:26px;padding:12px;box-shadow:0 40px 80px -30px rgba(21,60,53,.6),0 0 0 1px rgba(255,255,255,.06) inset}
-.hx-peek{position:absolute;top:-88px;right:9%;width:min(190px,32%);height:auto;z-index:2;filter:drop-shadow(0 12px 14px rgba(0,0,0,.28))}
+.hx-peek{position:absolute;top:-132px;right:7%;width:min(270px,44%);height:auto;z-index:2;filter:drop-shadow(0 12px 14px rgba(0,0,0,.28))}
 .hx-tab-in{display:grid;grid-template-columns:118px minmax(0,1fr);background:#fff;border-radius:16px;overflow:hidden;min-height:330px}
 .hx-tab-side{background:var(--g);color:#BFD4CB;display:flex;flex-direction:column;gap:4px;padding:16px 10px;font-size:12px}
 .hx-tab-side b{color:#fff;font-family:"Inter Tight",Inter,sans-serif;font-weight:900;font-size:18px;letter-spacing:-.04em;margin:0 6px 10px}
@@ -547,10 +547,6 @@ h1,h2,h3{font-family:Manrope,Inter,sans-serif;font-weight:800;letter-spacing:-.0
 }
 @media (max-width:480px){.hx-tab-stats b{font-size:22px}.hx-tab-stats{gap:6px}.hx-tab-stats>div{padding:9px}.hero2 .ctas .btn{width:100%}}
 
-/* New Holdsy wordmark (brand board) */
-.logo{font-family:Manrope,Inter,sans-serif!important;font-weight:800!important;letter-spacing:-.045em;text-transform:capitalize!important;gap:0!important;color:var(--g)!important;font-size:27px!important}
-.logo .badge-mark{display:none}
-.logo::after{content:"";flex:none;width:.6em;height:.6em;margin:-.34em 0 0 .01em;align-self:flex-start;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2341B373' stroke-width='3.6' stroke-linecap='round'%3E%3Cpath d='M4 13 1 16'/%3E%3Cpath d='M10 9V3'/%3E%3Cpath d='M15 13l6-5'/%3E%3C/svg%3E") center/contain no-repeat}
 </style>
 </head>
 <body>
@@ -564,7 +560,7 @@ h1,h2,h3{font-family:Manrope,Inter,sans-serif;font-weight:800;letter-spacing:-.0
 
 <header class="top">
 <div class="wrap">
-<a href="#top" class="logo" aria-label="Holdsy home"><svg class="badge-mark" viewBox="0 0 400 400" aria-hidden="true" focusable="false"><circle cx="200" cy="200" r="196" fill="#153C35"/><g transform="translate(100 100)" fill="none" stroke="#78C99B" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><line x1="45" y1="30" x2="45" y2="170"/><line x1="155" y1="30" x2="155" y2="170"/><polyline points="70,108 98,136 150,80"/></g></svg>Holdsy</a>
+<a href="#top" class="logo" aria-label="Holdsy home"><svg class="badge-mark" viewBox="0 0 400 400" aria-hidden="true" focusable="false"><circle cx="200" cy="200" r="196" fill="#1C3019"/><g transform="translate(100 100)" fill="none" stroke="#2BFF9E" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><line x1="45" y1="30" x2="45" y2="170"/><line x1="155" y1="30" x2="155" y2="170"/><polyline points="70,108 98,136 150,80"/></g></svg>Holdsy</a>
 <nav class="links" aria-label="Main">
 <a href="#see-it">See it</a>
 <a href="#how">How it works</a>
@@ -598,9 +594,9 @@ h1,h2,h3{font-family:Manrope,Inter,sans-serif;font-weight:800;letter-spacing:-.0
 <div class="h2v">
 <div class="h2bg" aria-hidden="true"></div>
 <div class="hx-tab" role="img" aria-label="Example of Holdsy's Today page: upcoming jobs with their booking status, crew awaiting a reply, paperwork and invoices to check">
-<img class="hx-peek" src="/media/mascot/psst.webp" alt="" width="240" height="147">
+<img class="hx-peek" src="/media/mascot/psst.webp" alt="" width="356" height="224">
 <div class="hx-tab-in" aria-hidden="true">
-<div class="hx-tab-side"><b>Holdsy</b><span class="on">Today</span><span>Jobs</span><span>Crew</span><span>Invoices</span><span>Clients</span><span>Settings</span></div>
+<div class="hx-tab-side"><b>holdsy</b><span class="on">Today</span><span>Jobs</span><span>Crew</span><span>Invoices</span><span>Clients</span><span>Settings</span></div>
 <div class="hx-tab-main">
 <div class="hx-tab-h"><strong>Upcoming jobs</strong><em>Today</em></div>
 <div class="hx-tab-list">
@@ -677,7 +673,7 @@ h1,h2,h3{font-family:Manrope,Inter,sans-serif;font-weight:800;letter-spacing:-.0
 <li><span class="ck" aria-hidden="true">✓</span><div><b>Your list is private</b><span>Only your team sees your crew, their details and their paperwork.</span></div></li>
 </ul>
 </div>
-<figure aria-hidden="true"><img src="/media/mascot/sorted.webp" alt="" width="203" height="240"><figcaption>Your crew. Your bookings. All sorted.</figcaption></figure>
+<figure aria-hidden="true"><img src="/media/mascot/sorted.webp" alt="" width="300" height="380"><figcaption>Your crew. Your bookings. All sorted.</figcaption></figure>
 </div>
 </section>
 
@@ -1049,7 +1045,7 @@ h1,h2,h3{font-family:Manrope,Inter,sans-serif;font-weight:800;letter-spacing:-.0
 <section class="band" aria-label="Holdsy in short"><div class="wrap"><strong>Production is chaotic enough. <span>Holdsy isn&rsquo;t.</span></strong><ul><li>Your crew stays yours</li><li>No commission</li><li>Crew never pay</li><li>14 days free</li></ul></div></section>
 <footer>
 <div class="wrap">
-<a href="#top" class="logo" aria-label="Back to top"><svg class="badge-mark" viewBox="0 0 400 400" aria-hidden="true" focusable="false"><circle cx="200" cy="200" r="196" fill="#153C35"/><g transform="translate(100 100)" fill="none" stroke="#78C99B" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><line x1="45" y1="30" x2="45" y2="170"/><line x1="155" y1="30" x2="155" y2="170"/><polyline points="70,108 98,136 150,80"/></g></svg>Holdsy</a>
+<a href="#top" class="logo" aria-label="Back to top"><svg class="badge-mark" viewBox="0 0 400 400" aria-hidden="true" focusable="false"><circle cx="200" cy="200" r="196" fill="#1C3019"/><g transform="translate(100 100)" fill="none" stroke="#2BFF9E" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><line x1="45" y1="30" x2="45" y2="170"/><line x1="155" y1="30" x2="155" y2="170"/><polyline points="70,108 98,136 150,80"/></g></svg>Holdsy</a>
 <span>A Mobbr production · Built by freelancers, for the people who hire them</span>
 <span><a href="mailto:hello@holdsy.app">hello@holdsy.app</a> · <a href="https://mobbr.co">mobbr.co</a> · <a href="/app.html">Log in</a> · <a href="/help.html">Help</a> · <a href="/security.html">Security</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></span>
 </div>
