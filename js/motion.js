@@ -1,6 +1,6 @@
 /* Homepage motion (GSAP, 17 Dec 2026).
    Hero builds in, the mascot drops onto the phone and sways, the job rows land one by one,
-   and sections rise into place as you scroll. Transforms and opacity only, so it stays smooth on phones.
+   and the "Sound familiar?" group chat fills up as it comes into view. Everything else stays still on purpose. Transforms and opacity only, so it stays smooth on phones.
    Nothing runs for people who've asked for reduced motion, and if GSAP doesn't load the page is simply static. */
 (function () {
   var root = document.documentElement;
@@ -33,38 +33,15 @@
     } else { off(); }
 
     if (!ST) return;
-    // Sections rise in as they arrive. Once only, so scrolling back up never hides anything.
-    var groups = [".facts .fact", ".sec-head", ".tgrid .tl", ".spot-c", ".plan", ".faq details", "#who .wrap > *:not(.sec-head)", "#setup .wrap > *", "#start .wrap > *"];
-    var seen = [];
-    groups.forEach(function (sel) {
-      var els = g.utils.toArray(sel).filter(function (e) { return (!hero || !hero.contains(e)) && seen.indexOf(e) < 0 && !seen.some(function (p) { return p.contains(e); }); });
-      seen = seen.concat(els);
-      if (!els.length) return;
-      g.set(els, { y: 34, autoAlpha: 0 });
-      ST.batch(els, {
-        start: "top 88%", once: true,
-        onEnter: function (b) { g.to(b, { y: 0, autoAlpha: 1, duration: 0.7, ease: "power3.out", stagger: 0.08, overwrite: true, clearProps: "transform,opacity,visibility" }); }
-      });
-    });
-
-    // Tool icons draw themselves in as the grid arrives.
-    g.utils.toArray(".tgrid .tl svg").forEach(function (svg) {
-      var parts = svg.querySelectorAll("path,circle,rect,polyline");
-      parts.forEach(function (p) {
-        var len = 0; try { len = p.getTotalLength(); } catch (e) { return; }
-        g.set(p, { strokeDasharray: len, strokeDashoffset: len });
-      });
-      ST.create({ trigger: svg, start: "top 88%", once: true, onEnter: function () {
-        g.to(parts, { strokeDashoffset: 0, duration: 1, ease: "power2.inOut", stagger: 0.12, delay: 0.15, clearProps: "strokeDasharray,strokeDashoffset" });
+    // The one scroll moment: the group chat fills up message by message, like it does at 11pm.
+    var thread = document.querySelector(".thread");
+    if (thread) {
+      var msgs = thread.querySelectorAll(".th-body > *");
+      g.set(msgs, { autoAlpha: 0, y: 12 });
+      ST.create({ trigger: thread, start: "top 75%", once: true, onEnter: function () {
+        g.to(msgs, { autoAlpha: 1, y: 0, duration: 0.35, ease: "power2.out", stagger: 0.32, clearProps: "transform,opacity,visibility" });
       } });
-    });
-
-    // Product screens slide in from their side. The CSS tilt sits on the inner frame, so it isn't touched.
-    g.utils.toArray(".spot-v").forEach(function (v) {
-      var rev = v.closest(".spot.rev");
-      g.from(v, { x: rev ? -60 : 60, autoAlpha: 0, duration: 0.9, ease: "power3.out", clearProps: "transform,opacity,visibility",
-        scrollTrigger: { trigger: v, start: "top 85%", once: true } });
-    });
+    }
 
     // Mascots further down the page give a little hop when they come into view.
     g.utils.toArray("main img[src*='/media/mascot/'], section img[src*='/media/mascot/']").forEach(function (m) {
