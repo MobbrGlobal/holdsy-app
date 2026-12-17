@@ -458,6 +458,36 @@ footer a{color:var(--k)}
 .amt-y{display:none}
 #pricing.yr .amt-y{display:block}#pricing.yr .amt-m,#pricing.yr .xdeal{display:none}
 .ynote{margin:-6px 0 10px;font-size:13px;color:var(--mut)}
+/* ===== Tidier homepage (17 Dec 2026): tools grid + spotlights, Studio Ninja style ===== */
+.tc{text-align:center;margin-left:auto;margin-right:auto;max-width:780px}
+.ptag{display:inline-block;vertical-align:2px;font-size:10.5px;font-weight:700;letter-spacing:.02em;background:var(--mt);color:var(--g);border:1px solid #C9F4DD;border-radius:999px;padding:1px 7px;font-family:Inter,sans-serif}
+.tgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:52px 40px;margin-top:56px}
+.tl svg{width:52px;height:52px;fill:none;stroke:var(--k);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;display:block;margin-bottom:18px}
+.tl h3{font-size:20px;letter-spacing:-.02em;margin:0 0 6px;line-height:1.25}
+.tl h3 .ptag{margin-left:4px}
+.tl p{margin:0;color:var(--mut);font-size:16px;line-height:1.55}
+.spots{background:var(--bg2);overflow:hidden}
+.spot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:56px;align-items:center;padding:40px 0}
+.spot+.spot{border-top:1px solid var(--line)}
+.spot.rev .spot-c{order:2}
+.spot h2{font-size:clamp(32px,3.6vw,50px);line-height:1.04;letter-spacing:-.04em;margin:10px 0 18px}
+.spot p{font-size:18px;color:#3d3d38;line-height:1.6;margin:0 0 28px;max-width:520px}
+.spot .eyebrow{font-size:13px;letter-spacing:.08em}
+.spot-note{font-size:13px!important;color:var(--mut)!important;margin:12px 0 0!important}
+.btn-pillm{background:var(--m);border-color:var(--m);color:var(--k);border-radius:999px;min-height:54px;padding:0 30px;font-size:16px}
+.btn-pillm:hover{background:#5CFFB4;border-color:#5CFFB4}
+.spot-v{position:relative;padding:30px 10px}
+.spot-v::before{content:"";position:absolute;inset:6% 4% 2% 10%;background:var(--mt);border-radius:48px;transform:rotate(-8deg);z-index:0}
+.spot.rev .spot-v::before{transform:rotate(8deg)}
+.tilt{position:relative;z-index:1;background:#101010;border-radius:26px;padding:12px;box-shadow:0 40px 70px -30px rgba(0,0,0,.45);transform:perspective(1600px) rotateY(-14deg) rotateX(5deg) rotate(-3deg);transition:transform .5s ease}
+.spot.rev .tilt{transform:perspective(1600px) rotateY(14deg) rotateX(5deg) rotate(3deg)}
+.tilt img{display:block;width:100%;height:auto;border-radius:16px}
+.spot:hover .tilt{transform:perspective(1600px) rotateY(-6deg) rotateX(2deg) rotate(-1deg)}
+.spot.rev:hover .tilt{transform:perspective(1600px) rotateY(6deg) rotateX(2deg) rotate(1deg)}
+.sample{text-align:center;font-size:12.5px;color:var(--mut);margin:18px 0 0}
+@media (prefers-reduced-motion:reduce){.tilt,.spot:hover .tilt{transition:none}}
+@media (max-width:1000px){.tgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:40px 28px}.spot{grid-template-columns:1fr;gap:20px;padding:30px 0}.spot.rev .spot-c{order:0}.tilt,.spot.rev .tilt{transform:none}}
+@media (max-width:560px){.tgrid{grid-template-columns:1fr 1fr;gap:30px 18px}.tl svg{width:40px;height:40px;margin-bottom:12px}.tl h3{font-size:16.5px}.tl p{font-size:14px}.spot p{font-size:16px}}
 </style>
 </head>
 <body>
@@ -473,10 +503,9 @@ footer a{color:var(--k)}
 <div class="wrap">
 <a href="#top" class="logo" aria-label="Holdsy home"><svg class="badge-mark" viewBox="0 0 400 400" aria-hidden="true" focusable="false"><circle cx="200" cy="200" r="196" fill="#1C3019"/><g transform="translate(100 100)" fill="none" stroke="#2BFF9E" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><line x1="45" y1="30" x2="45" y2="170"/><line x1="155" y1="30" x2="155" y2="170"/><polyline points="70,108 98,136 150,80"/></g></svg>Holdsy</a>
 <nav class="links" aria-label="Main">
-<a href="#see-it">See it</a>
-<a href="#how">How it works</a>
 <a href="#tools">Tools</a>
-<a href="#features">Features</a>
+<a href="#how">How it works</a>
+<a href="#see-it">See it</a>
 <a href="#pricing">Pricing</a>
 <a href="/app.html" class="login">Log in</a>
 <a href="/app.html#signup" class="btn">Start free trial</a>
@@ -536,6 +565,91 @@ footer a{color:var(--k)}
 </div>
 </section>
 
+<section class="sec sec-alt">
+<div class="wrap">
+<div class="sec-head">
+<span class="eyebrow">The bit nobody misses</span>
+<h2>Sound familiar?</h2>
+</div>
+<div class="grid3">
+<div class="card"><div class="num">40</div><h3>WhatsApps to find one spark</h3><p>Availability checks scattered across texts, emails and voice notes, and you still don't know who's free on the Tuesday.</p></div>
+<div class="card"><div class="num">11pm</div><h3>Chasing paperwork the night before</h3><p>Start forms, insurance certs and right-to-work checks living in someone's downloads folder.</p></div>
+<div class="card"><div class="num">5</div><h3>Inboxes your crew invoices land in</h3><p>Crew sending invoices wherever they like, and you finding out one's overdue when they ring you.</p></div>
+</div>
+</div>
+</section>
+
+<section class="sec tgrid-sec" id="tools" aria-labelledby="tools-t">
+<div class="wrap">
+<div class="sec-head tc"><span class="eyebrow">The tools</span><h2 id="tools-t">Everything a production office needs.<br>Nothing it doesn&rsquo;t.</h2><p>Simple tools that do the asking, chasing and paperwork for you. Tools marked <span class="ptag">Production</span> come with Production company and Studio.</p></div>
+<div class="tgrid">
+<div class="tl"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="18" cy="16" r="7"/><path d="M5 40c1.5-7.5 6.5-11 13-11s11.5 3.5 13 11"/><path d="M31 10a7 7 0 010 13M35 29.5c4 1.5 6.5 4.8 7.5 10.5"/></svg><h3>Your crew list</h3><p>Everyone you book, by role and town, with rates and notes.</p></div>
+<div class="tl"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 10h28v20H18l-8 7v-7H8z"/><path d="M15 18h14M15 23h9"/><circle cx="38" cy="34" r="7"/><path d="M35 34l2 2 4-4"/></svg><h3>Who&rsquo;s free?</h3><p>One availability check to several crew. The first yes is pencilled.</p></div>
+<div class="tl"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="9" width="36" height="32" rx="4"/><path d="M6 18h36M15 5v8M33 5v8"/><path d="M14 27h6M14 33h6M26 27h8M26 33h8"/></svg><h3>Holds &amp; bookings</h3><p>1st and 2nd holds, one-tap replies and who&rsquo;s confirmed.</p></div>
+<div class="tl"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 20v8h6l12 8V12l-12 8z"/><path d="M33 17c3 3 3 11 0 14M38 12c6 6 6 18 0 24"/></svg><h3>Urgent call-outs <span class="ptag">Production</span></h3><p>Ask everyone at once. The first yes gets it.</p></div>
+<div class="tl"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 5h18l8 8v30H12z"/><path d="M30 5v8h8M18 22h14M18 28h14M18 34h9"/></svg><h3>Call sheets</h3><p>Sent to your crew and confirmed on their phone.</p></div>
+<div class="tl"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 5h20l8 8v30H10z"/><path d="M30 5v8h8"/><path d="M15 34c3-6 5-6 6-2s3 4 5-2 4-4 6 2"/><path d="M15 40h18"/></svg><h3>Deal memos &amp; e-sign <span class="ptag">Production</span></h3><p>Your own contracts, signed on a phone. No printing.</p></div>
+<div class="tl"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="10" y="6" width="28" height="36" rx="3"/><path d="M18 6v4h12V6"/><path d="M16 20h16M16 26h16M16 32h10"/><rect x="28" y="30" width="12" height="12" rx="2"/><path d="M31 30v-3a3 3 0 016 0v3"/></svg><h3>Start forms <span class="ptag">Production</span></h3><p>Sent on confirm, encrypted, filed against the job.</p></div>
+<div class="tl"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5l15 6v11c0 10-6.5 17-15 21-8.5-4-15-11-15-21V11z"/><path d="M17 24l5 5 9-10"/></svg><h3>Insurance &amp; right to work <span class="ptag">Production</span></h3><p>Expiry dates watched and crew nudged in time. UK.</p></div>
+<div class="tl"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M11 5h26v38l-5-3-4 3-4-3-4 3-4-3-5 3z"/><path d="M17 15h14M17 22h14M17 29h8"/></svg><h3>Crew invoices <span class="ptag">Production</span></h3><p>One inbox, each one checked against the booking.</p></div>
+<div class="tl"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="9" width="36" height="32" rx="4"/><path d="M6 18h36M15 5v8M33 5v8"/><circle cx="30" cy="30" r="6"/><path d="M30 27v3l2 2"/></svg><h3>Calendar feeds</h3><p>Every job in Google, Outlook or Apple Calendar.</p></div>
+<div class="tl"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M6 36l9-12 8 7 9-14 10 10"/><path d="M6 42h36"/><circle cx="32" cy="17" r="2.5"/></svg><h3>Clients &amp; quotes <span class="ptag">Production</span></h3><p>Enquiry to paid: pipeline, quotes and client invoices.</p></div>
+<div class="tl"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 5h18l8 8v30H12z"/><path d="M30 5v8h8"/><circle cx="22" cy="24" r="6"/><path d="M26.5 28.5L32 34"/></svg><h3>CV reader &amp; files</h3><p>Drop in a CV and Holdsy fills in the details for you.</p></div>
+</div>
+</div>
+</section>
+
+
+<section class="sec spots" id="how" aria-label="How Holdsy works">
+<div class="wrap">
+<div class="spot">
+<div class="spot-c">
+<span class="eyebrow">No more chasing</span>
+<h2>Ask once. Holdsy does the rest.</h2>
+<p>Pick who you&rsquo;d like for each role, in order. Holdsy asks them, chases the quiet ones, pencils the first yes and moves on when you say. Every reply lands in one place, with 1st and 2nd holds marked for you.</p>
+<a href="/app.html#signup" class="btn btn-pillm">Start your free trial</a>
+</div>
+<div class="spot-v"><div class="tilt"><img src="/media/shots/job.webp" alt="A job in Holdsy: a DoP booked, another released, and a 1st AC who said maybe shown as first hold with Book and Pass buttons" width="1600" height="1000" loading="lazy"></div></div>
+</div>
+<div class="spot rev">
+<div class="spot-c">
+<span class="eyebrow">Paperwork, sorted</span>
+<h2>From booked to paid, without the admin.</h2>
+<p>Start forms go out the moment someone&rsquo;s confirmed. Deal memos are signed on their phone. Crew invoices land in one inbox, each checked against the booking, so you pay the right amount, on time.</p>
+<a href="/app.html#signup" class="btn btn-pillm">Start your free trial</a>
+</div>
+<div class="spot-v"><div class="tilt"><img src="/media/shots/invoices.webp" alt="Crew invoices in Holdsy: one flagged £30 over the agreed rate, one matching the booking" width="1600" height="1000" loading="lazy"></div></div>
+</div>
+<div class="spot">
+<div class="spot-c">
+<span class="eyebrow">Your business, live</span>
+<h2>Know where the money is.</h2>
+<p>Quotes, jobs and client invoices in one place. Today shows what&rsquo;s been paid this month, what you&rsquo;re owed, quotes out and crew days booked, without opening a spreadsheet.</p>
+<a href="/app.html#signup" class="btn btn-pillm">Start your free trial</a>
+<p class="spot-note">On Production company and Studio.</p>
+</div>
+<div class="spot-v"><div class="tilt"><img src="/media/shots/today.webp" alt="Holdsy's Today page: paid this month, owed to you, pipeline and crew days booked, with a six-month chart" width="1600" height="1000" loading="lazy"></div></div>
+</div>
+<p class="sample">Screens show the real Holdsy app with sample crew and jobs.</p>
+</div>
+</section>
+
+
+<section class="sec" id="who">
+<div class="wrap">
+<div class="sec-head">
+<span class="eyebrow">Who it's for</span>
+<h2>Made for TV, film and theatre.</h2>
+<p>Different calendars, same crew headaches. Holdsy works whether it's a one-day commercial, a twelve-week series or a six-month run.</p>
+</div>
+<div class="grid3">
+<div class="card"><div class="num">TV</div><h3>Series, studio and location days</h3><p>Book the same camera and sound teams across a whole series, hold crew for studio and location days, and keep start forms and invoices tidy, episode after episode.</p></div>
+<div class="card"><div class="num">Film</div><h3>Features, shorts and commercials</h3><p>Pencil your heads of department early, confirm the rest as prep firms up, and send deal memos and call sheets without another spreadsheet.</p></div>
+<div class="card"><div class="num">Theatre</div><h3>Rehearsals, tech and the run</h3><p>Book stage management, LX, sound, crew and wardrobe for rehearsals, tech week and the run. Someone off sick? Send an urgent call-out and the first yes gets it.</p></div>
+</div>
+</div>
+</section>
+
 <section class="sec setup-sec" id="setup">
 <div class="wrap">
 <div class="setup">
@@ -558,22 +672,7 @@ footer a{color:var(--k)}
 </div>
 </section>
 
-<section class="sec sec-alt" id="who">
-<div class="wrap">
-<div class="sec-head">
-<span class="eyebrow">Who it's for</span>
-<h2>Made for TV, film and theatre.</h2>
-<p>Different calendars, same crew headaches. Holdsy works whether it's a one-day commercial, a twelve-week series or a six-month run.</p>
-</div>
-<div class="grid3">
-<div class="card"><div class="num">TV</div><h3>Series, studio and location days</h3><p>Book the same camera and sound teams across a whole series, hold crew for studio and location days, and keep start forms and invoices tidy, episode after episode.</p></div>
-<div class="card"><div class="num">Film</div><h3>Features, shorts and commercials</h3><p>Pencil your heads of department early, confirm the rest as prep firms up, and send deal memos and call sheets without another spreadsheet.</p></div>
-<div class="card"><div class="num">Theatre</div><h3>Rehearsals, tech and the run</h3><p>Book stage management, LX, sound, crew and wardrobe for rehearsals, tech week and the run. Someone off sick? Send an urgent call-out and the first yes gets it.</p></div>
-</div>
-</div>
-</section>
-
-<section class="sec see" id="see-it">
+<section class="sec sec-alt see" id="see-it">
 <div class="wrap">
 <div class="sec-head" style="margin-left:auto;margin-right:auto;text-align:center">
 <span class="eyebrow">See it in action</span>
@@ -675,156 +774,7 @@ footer a{color:var(--k)}
 </div>
 </div>
 </section>
-<section class="sec">
-<div class="wrap">
-<div class="sec-head">
-<span class="eyebrow">Every booking, one place</span>
-<h2>See where everyone stands, on every job.</h2>
-<p>From the first pencil to the last invoice. No spreadsheets, no group chats, no "did anyone hear back from sound?"</p>
-</div>
-<ol class="stages">
-<li class="stage"><h3>Pencilled</h3><p>One availability check to everyone you pick. Replies land in one place.</p></li>
-<li class="stage"><h3>Held</h3><p>1st and 2nd holds, with one-tap replies from crew.</p></li>
-<li class="stage"><h3>Confirmed</h3><p>Start forms and paperwork go out automatically.</p></li>
-<li class="stage"><h3>Wrapped</h3><p>Crew invoices land in one inbox, matched to the booking.</p></li>
-</ol>
-</div>
-</section>
 
-<section class="sec sec-alt">
-<div class="wrap">
-<div class="sec-head">
-<span class="eyebrow">The bit nobody misses</span>
-<h2>Sound familiar?</h2>
-</div>
-<div class="grid3">
-<div class="card"><div class="num">40</div><h3>WhatsApps to find one spark</h3><p>Availability checks scattered across texts, emails and voice notes, and you still don't know who's free on the Tuesday.</p></div>
-<div class="card"><div class="num">11pm</div><h3>Chasing paperwork the night before</h3><p>Start forms, insurance certs and right-to-work checks living in someone's downloads folder.</p></div>
-<div class="card"><div class="num">5</div><h3>Inboxes your crew invoices land in</h3><p>Crew sending invoices wherever they like, and you finding out one's overdue when they ring you.</p></div>
-</div>
-</div>
-</section>
-
-<section class="sec" id="how">
-<div class="wrap">
-<div class="sec-head">
-<span class="eyebrow">How it works</span>
-<h2>Three steps. No new habits.</h2>
-</div>
-<div class="grid3">
-<div class="card"><span class="step-n">1</span><h3>Bring your crew list</h3><p>Drop in the spreadsheet you already use. Your people, your rates, your notes. It stays yours.</p></div>
-<div class="card"><span class="step-n">2</span><h3>Pencil, hold, confirm</h3><p>One availability check goes out to everyone you pick. Replies land in one place, and confirmed crew get their start form automatically.</p></div>
-<div class="card"><span class="step-n">3</span><h3>Paperwork sorts itself</h3><p>Start forms, call sheets and deal memos go out from Holdsy. Crew fill them in on their phone and you can see who's done what.</p></div>
-</div>
-</div>
-</section>
-
-<section class="sec sec-alt" id="features">
-<div class="wrap">
-<div class="sec-head">
-<span class="eyebrow">Features</span>
-<h2>Everything that usually lives in your head.</h2>
-</div>
-<div class="grid3">
-<div class="card"><span class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 010 7M18 14.8c2 .7 3.2 2.4 3.6 5.2"/></svg></span><h3>Your crew list</h3><p>Everyone you've worked with, by role and region, with rates, notes and who they work well with.</p></div>
-<div class="card"><span class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M9 15l2 2 4-4"/></svg></span><h3>Holds &amp; bookings</h3><p>Who's pencilled, who's confirmed, who's gone quiet. At a glance, for every job.</p></div>
-<div class="card"><span class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9z"/><path d="M14 3v6h6"/><path d="M9 15l2 2 4-4"/></svg></span><h3>Start forms</h3><p>Sent the moment someone's confirmed, filled in on a phone, filed against the job.</p></div>
-<div class="card"><span class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><h3>Insurance &amp; right to work <span class="uk" title="Built for UK productions">UK</span></h3><p>We watch the expiry dates so you don't have to, and nudge crew before anything runs out.</p></div>
-<div class="card"><span class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16l-3-2-3 2-3-2-3 2-3-2z"/><path d="M8 9h8M8 13h5"/></svg></span><h3>Crew invoices</h3><p>One inbox for every crew invoice, matched to the booking, with mismatches flagged.</p></div>
-<div class="card"><span class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M12 13v5M9.5 15.5h5"/></svg></span><h3>In your calendar</h3><p>Every job, with who&rsquo;s booked and pencilled, in Google, Outlook or Apple Calendar. Crew get their own bookings in their phone calendar too. Updates on its own.</p></div>
-<div class="card"><span class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/><path d="M12 14.5v2.5"/></svg></span><h3>Safe, and kept in London</h3><p>Stored in the UK, encrypted, and private to your team. Bank and NI details get an extra layer of encryption. <a href="/security.html" style="font-weight:600">Security and GDPR</a></p></div>
-<div class="card"><span class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg></span><h3>Set up for you</h3><p>Send us your crew list in any shape and we&rsquo;ll import it, set up your first job and invite your team. Free. <a href="#setup" style="font-weight:600">How it works</a></p></div>
-<div class="card dark"><span class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.8-4.8"/><path d="M10.5 7.5v6M7.5 10.5h6"/></svg></span><h3>Urgent call-outs</h3><p>Need a spark for tomorrow? Ask everyone who's free at once. The first yes gets it and everyone else is told, politely.</p><a href="/app.html#signup">Try it free →</a></div>
-</div>
-</div>
-</section>
-
-<section class="sec vp-sec" id="tools">
-<div class="wrap">
-<div class="sec-head" style="margin-left:auto;margin-right:auto;text-align:center">
-<span class="eyebrow">The tools inside</span>
-<h2>Built in, not bolted on.</h2>
-<p>Three more things Holdsy does for you, in under a minute. Example shoot and names.</p>
-</div>
-<div class="player vp" id="vp-tools" data-vo="https://static.wixstatic.com/mp3/01b407_64d7270fa697441eab7248f5eb0a7240.mp3" data-seg="[[0,14.37],[15.87,6.55],[23.92,5.74]]">
-<div class="tabs" role="tablist" aria-label="Holdsy tools">
-<button class="tab" role="tab" aria-selected="true"><span>1</span> Call-outs</button>
-<button class="tab" role="tab" aria-selected="false"><span>2</span> Deal memos</button>
-<button class="tab" role="tab" aria-selected="false"><span>3</span> Compliance</button>
-<button type="button" class="snd" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13"/></svg><span class="snd-t">Play with voiceover</span></button>
-</div>
-<div class="frame">
-<button type="button" class="unmute" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13"/></svg>Watch with sound</button>
-<div class="chrome" aria-hidden="true"><span></span><span></span><span></span><em>app.holdsy</em></div>
-
-<!-- A: urgent call-out -->
-<div class="screen active" role="tabpanel" data-steps="6" data-cap="&lt;b&gt;Urgent call-outs.&lt;/b&gt; Someone drops out the night before? One tap asks every crew member in that role, and you book the first who's free." aria-label="Animated example: an urgent call-out for a sound recordist goes to nine people and the first one free is booked.">
-<div class="s-top"><span class="s-brand"><svg viewBox="0 0 400 400" aria-hidden="true"><circle cx="200" cy="200" r="196" fill="#1C3019"/><g transform="translate(100 100)" fill="none" stroke="#2BFF9E" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><line x1="45" y1="30" x2="45" y2="170"/><line x1="155" y1="30" x2="155" y2="170"/><polyline points="70,108 98,136 150,80"/></g></svg>HOLDSY</span><span class="s-nav"><span>Today</span><span>Inbox</span><span>Jobs</span><span>Holds</span><span class="cur">Crew</span><span>Money</span></span></div>
-<div class="s-body g-job">
-<div class="s-card">
-<p class="s-eye" style="color:#A5480A">Urgent call-out</p>
-<p class="s-h">Sound recordist</p>
-<p class="s-mut">Tomorrow · Leeds · 7am call</p>
-<div class="s-need"><span>Send to</span><b>All 9 sound recordists in your crew</b></div>
-<span class="s-btn press" data-at="1" data-off="2">Send call-out</span>
-</div>
-<div class="s-card">
-<div class="s-row-h"><b>Replies</b><span class="stk"><span class="a p p-grey" data-at="2" data-off="5">Waiting…</span><span class="a p p-ok" data-at="5">Sorted ✓</span></span></div>
-<div class="s-r c" data-at="3"><span class="s-av">AK</span><span class="s-who"><b>Amira Khan</b><small>"Yes, I'm free"</small></span><span class="stk"><span class="a p p-ok" data-at="3" data-off="5">Free</span><span class="a p p-dark" data-at="5">Booked</span></span></div>
-<div class="s-r c" data-at="4"><span class="s-av">JB</span><span class="s-who"><b>Joe Barnes</b><small>"Can't, sorry"</small></span><span class="a p p-no" data-at="4">Not free</span></div>
-<div class="s-r c" data-at="4"><span class="s-av">RT</span><span class="s-who"><b>Ruth Taylor</b><small>"I'm free too"</small></span><span class="stk"><span class="a p p-ok" data-at="4" data-off="5">Free</span><span class="a p p-grey" data-at="5">Thanked</span></span></div>
-</div>
-<span class="toast a" data-at="2" data-off="4">Call-out sent to 9 sound recordists</span>
-<span class="toast a" data-at="5">Amira's booked · call sheet sent ✓</span>
-</div>
-</div>
-
-<!-- B: deal memos -->
-<div class="screen" role="tabpanel" data-steps="5" data-cap="&lt;b&gt;Deal memos, signed on a phone.&lt;/b&gt; Send your own template, crew sign in a tap, and the signed copy is filed against the job." aria-label="Animated example: a deal memo is sent to a gaffer, signed on her phone and filed.">
-<div class="s-top"><span class="s-brand"><svg viewBox="0 0 400 400" aria-hidden="true"><circle cx="200" cy="200" r="196" fill="#1C3019"/><g transform="translate(100 100)" fill="none" stroke="#2BFF9E" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><line x1="45" y1="30" x2="45" y2="170"/><line x1="155" y1="30" x2="155" y2="170"/><polyline points="70,108 98,136 150,80"/></g></svg>HOLDSY</span><span class="s-nav"><span>Today</span><span>Inbox</span><span class="cur">Jobs</span><span>Holds</span><span>Crew</span><span>Money</span></span></div>
-<div class="s-body g-memo">
-<div class="s-card memo">
-<div class="s-row-h"><b>Deal memo</b><span class="stk"><span class="a p p-grey" data-at="0" data-off="1">Draft</span><span class="a p p-may" data-at="1" data-off="4">Sent</span><span class="a p p-ok" data-at="4">Signed ✓</span></span></div>
-<div class="memo-l"><span>Crew</span><b>Priya N. · Gaffer</b></div>
-<div class="memo-l"><span>Dates</span><b>10–12 March · Leeds</b></div>
-<div class="memo-l"><span>Rate</span><b>£400 per 10-hour day</b></div>
-<div class="memo-l"><span>Overtime</span><b>1.5x after 10 hours</b></div>
-<div class="memo-l"><span>Cancellation</span><b>48 hours' notice</b></div>
-<div class="sig"><span class="a sig-name" data-at="3">Priya N.</span><small><span class="stk"><span class="a" data-at="0" data-off="4">Signature</span><span class="a s-ok-txt" data-at="4">Signed on phone · 14:02</span></span></small></div>
-</div>
-<div class="phone a" data-at="2">
-<div class="ph-top">Holdsy</div>
-<p class="ph-h">Your deal memo for Brand shoot</p>
-<p class="ph-p">10–12 March · £400/day</p>
-<span class="s-btn press" data-at="3" data-off="4" style="width:100%">Sign</span>
-</div>
-<span class="toast a" data-at="1" data-off="3">Deal memo sent to Priya</span>
-<span class="toast a" data-at="4">Signed copy filed to Brand shoot ✓</span>
-</div>
-</div>
-
-<!-- C: compliance -->
-<div class="screen" role="tabpanel" data-steps="5" data-cap="&lt;b&gt;Insurance and right to work (UK).&lt;/b&gt; Holdsy watches the expiry dates and nudges crew before anything runs out." aria-label="Animated example: crew insurance and right-to-work checks, with one expiring policy nudged and renewed.">
-<div class="s-top"><span class="s-brand"><svg viewBox="0 0 400 400" aria-hidden="true"><circle cx="200" cy="200" r="196" fill="#1C3019"/><g transform="translate(100 100)" fill="none" stroke="#2BFF9E" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><line x1="45" y1="30" x2="45" y2="170"/><line x1="155" y1="30" x2="155" y2="170"/><polyline points="70,108 98,136 150,80"/></g></svg>HOLDSY</span><span class="s-nav"><span>Today</span><span>Inbox</span><span>Jobs</span><span>Holds</span><span class="cur">Crew</span><span>Money</span></span></div>
-<div class="s-body">
-<div class="s-card">
-<div class="tbl tbl-h"><span>Crew</span><span>Insurance</span><span>Right to work</span></div>
-<div class="tbl"><span><b>Jess Hartley</b> <small>DoP</small></span><span class="p p-ok">Valid to Aug</span><span class="p p-ok">Checked ✓</span></div>
-<div class="tbl"><span><b>Mo Ahmed</b> <small>1st AC</small></span><span class="p p-ok">Valid to Jan</span><span class="p p-ok">Checked ✓</span></div>
-<div class="tbl hl-row" data-hl="1"><span><b>Sam Reid</b> <small>Sound</small></span><span class="stk" style="justify-items:start"><span class="a p p-may" data-at="0" data-off="4">Runs out 12 March</span><span class="a p p-ok" data-at="4">Renewed ✓</span></span><span class="p p-ok">Checked ✓</span></div>
-<div class="tbl"><span><b>Priya N.</b> <small>Gaffer</small></span><span class="p p-ok">Valid to Oct</span><span class="stk" style="justify-items:start"><span class="a p p-grey" data-at="0" data-off="3">Share code to check</span><span class="a p p-ok" data-at="3">Checked ✓</span></span></div>
-</div>
-<span class="toast a" data-at="2" data-off="4">Reminder sent to Sam: insurance runs out in 10 days</span>
-<span class="toast a" data-at="4">Sam uploaded his new certificate ✓</span>
-</div>
-</div>
-
-<div class="prog" aria-hidden="true"><i></i></div>
-</div>
-<p class="cap" aria-live="polite"></p>
-</div>
-</div>
-</section>
 <section class="sec" id="pricing">
 <div class="wrap">
 <div class="price-top">
