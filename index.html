@@ -494,6 +494,10 @@ footer a{color:var(--k)}
 .alt-b b{text-decoration:underline;text-underline-offset:3px}
 .alt-b em{font-style:normal;font-size:11px;font-weight:700;background:#2BFF9E;color:#101010;border-radius:999px;padding:1px 7px;margin-left:4px;white-space:nowrap}
 .alt-b:hover b{color:#0B6B43}
+
+.ptoggles{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
+.price-top .ptoggles .cur.ival{margin-right:0}
+@media (max-width:760px){.ptoggles{justify-content:flex-start}}
 </style>
 </head>
 <body>
@@ -640,8 +644,84 @@ footer a{color:var(--k)}
 </div>
 </section>
 
+<section class="sec" id="pricing">
+<div class="wrap">
+<div class="price-top">
+<div class="sec-head">
+<span class="eyebrow">Pricing</span>
+<h2>One price. No cut of anything.</h2>
+<p>Every plan starts with <b>14 days free</b>, with nothing taken today. Cancel before it ends and you pay nothing. After that you pay for the tool, per company, not per booking. Your crew never pay a penny.</p>
+</div>
+<div class="ptoggles"><div class="cur ival" role="group" aria-label="Billing period"><button type="button" data-ival="month" aria-pressed="true">Monthly</button><button type="button" data-ival="year" aria-pressed="false">Yearly <em>2 months free</em></button></div><div class="cur" role="group" aria-label="Currency">
+<button type="button" data-cur="gbp" aria-pressed="true">£ GBP</button>
+<button type="button" data-cur="usd" aria-pressed="false">$ USD</button>
+<button type="button" data-cur="eur" aria-pressed="false">€ EUR</button>
+</div></div>
+</div>
+<div class="xprice" data-xmas><img src="/media/mascot/xmas.webp" alt="" width="56" height="74"><span class="big">50% OFF</span><p><b>Christmas offer: half price for your first 12 months</b> on Solo PM or Production company. Start your 14 days free, pick a monthly plan by <b>8 January</b> and code <b>XMAS50</b> goes on automatically.</p></div>
+<div class="plans">
+<div class="plan">
+<h3>Solo PM</h3><p class="for">For one production manager or coordinator.</p>
+<p class="trial-lead">14 days free, then</p>
+<p class="amt amt-m"><span class="ub-price" data-gbp="£49" data-usd="$59" data-eur="€55">£49</span><small> / month</small></p><p class="alt amt-m"><button type="button" class="alt-b" data-ival-go="year">or <b><span class="ub-price" data-gbp="£490" data-usd="$590" data-eur="€550">£490</span> a year</b>, paid up front <em>2 months free</em></button></p><p class="amt amt-y"><span class="ub-price" data-gbp="£490" data-usd="$590" data-eur="€550">£490</span><small> / year</small></p><p class="alt amt-y"><button type="button" class="alt-b" data-ival-go="month">or <b><span class="ub-price" data-gbp="£49" data-usd="$59" data-eur="€55">£49</span> a month</b>, cancel any time</button></p><p class="ynote amt-y">Works out at <span class="ub-price" data-gbp="£40.83" data-usd="$49.17" data-eur="€45.83">£40.83</span>/month · 2 months free</p>
+<p class="xdeal" data-xmas>Christmas: <s><span class="ub-price" data-gbp="£49" data-usd="$59" data-eur="€55">£49</span></s> <b><span class="ub-price" data-gbp="£24.50" data-usd="$29.50" data-eur="€27.50">£24.50</span></b> / month for 12 months</p>
+<a href="/app.html#signup-solo" class="btn btn-line">Try free for 14 days</a>
+<ul>
+<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>1 user</li>
+<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Unlimited crew of your own</li>
+<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Job templates for every type of shoot</li>
+<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>&ldquo;Who&rsquo;s free?&rdquo; to several crew at once, auto-pencil the first yes</li>
+<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>1st and 2nd holds, one-tap crew replies</li>
+<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Call sheets and a workflow that ticks itself off</li>
+<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Crew files and CVs in one place</li>
+</ul>
+</div>
+<div class="plan plan-hot">
+<span class="hot">MOST TEAMS</span>
+<h3>Production company</h3><p class="for">For a small team running several jobs at once.</p>
+<p class="trial-lead">14 days free, then</p>
+<p class="amt amt-m"><span class="ub-price" data-gbp="£129" data-usd="$159" data-eur="€149">£129</span><small> / month</small></p><p class="alt amt-m"><button type="button" class="alt-b" data-ival-go="year">or <b><span class="ub-price" data-gbp="£1,290" data-usd="$1,590" data-eur="€1,490">£1,290</span> a year</b>, paid up front <em>2 months free</em></button></p><p class="amt amt-y"><span class="ub-price" data-gbp="£1,290" data-usd="$1,590" data-eur="€1,490">£1,290</span><small> / year</small></p><p class="alt amt-y"><button type="button" class="alt-b" data-ival-go="month">or <b><span class="ub-price" data-gbp="£129" data-usd="$159" data-eur="€149">£129</span> a month</b>, cancel any time</button></p><p class="ynote amt-y">Works out at <span class="ub-price" data-gbp="£107.50" data-usd="$132.50" data-eur="€124.17">£107.50</span>/month · 2 months free</p>
+<p class="xdeal" data-xmas>Christmas: <s><span class="ub-price" data-gbp="£129" data-usd="$159" data-eur="€149">£129</span></s> <b><span class="ub-price" data-gbp="£64.50" data-usd="$79.50" data-eur="€74.50">£64.50</span></b> / month for 12 months</p>
+<a href="/app.html#signup-production" class="btn">Try free for 14 days</a>
+<ul>
+<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Up to 5 users</li>
+<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Everything in Solo PM</li>
+<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Urgent call-outs to all your crew in one tap</li>
+<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Your own contracts and deal memos, e-signed by crew on their phone</li>
+<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Deal memo templates and onboarding packs</li>
+<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Encrypted start forms sent on confirm</li>
+<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Insurance and right-to-work checks <span class="uk" title="Built for UK productions">UK</span></li>
+<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>One inbox for crew invoices, with mismatch checks</li>
+<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Payment runs with a bank file <span class="uk" title="Built for UK productions">UK</span></li>
+<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Enquiry to paid in one place: pipeline, quotes, client invoices and a client portal</li>
+<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Client view: your clients follow pre-production, the shoot and post, and sign off each cut online</li>
+<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Job posts with applicants ranked for you</li>
+</ul>
+</div>
+<div class="plan">
+<h3>Studio</h3><p class="for">For bigger teams and broadcasters.</p>
+<p class="amt"><small>from </small><span class="ub-price" data-gbp="£349" data-usd="$449" data-eur="€399">£349</span><small> / month</small></p>
+<a href="mailto:hello@holdsy.app?subject=Holdsy%20Studio" class="btn btn-line">Get in touch</a>
+<ul>
+<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Unlimited users</li>
+<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Everything in Production company</li>
+<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>We move your crew list and CVs over for you</li>
+<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Priority support</li>
+</ul>
+</div>
+</div>
+<div class="notes">
+<p><strong>Try it free:</strong> 14 days with every tool switched on. No card needed. Pick a plan when you&rsquo;re ready, and if it&rsquo;s not for you, there&rsquo;s nothing to cancel.</p>
+<p><strong>Set-up is free:</strong> drop in your crew and client spreadsheets and Holdsy adds everyone in minutes. Or <a href="#setup">send us your crew list</a> and we&rsquo;ll set it all up for you, free, trial included.</p>
+<p data-xmas><strong>Christmas offer:</strong> pay by 8 January and get 50% off Solo or Production for your first 12 months (code XMAS50, applied at checkout).</p>
+<p><strong>Pay yearly, get two months free.</strong> Or pay monthly and cancel any time. Prices exclude VAT where it applies.</p>
+</div>
+<p class="intl"><strong>Outside the UK?</strong> The core of Holdsy works anywhere: your crew list, holds and availability checks, urgent call-outs, deal memos, call sheets and crew invoices. Anything marked <span class="uk">UK</span> is built for UK productions for now, including right-to-work checks and bank-file payment runs.</p>
+</div>
+</section>
 
-<section class="sec" id="who">
+
+<section class="sec sec-alt" id="who">
 <div class="wrap">
 <div class="sec-head">
 <span class="eyebrow">Who it's for</span>
@@ -678,7 +758,7 @@ footer a{color:var(--k)}
 </div>
 </section>
 
-<section class="sec sec-alt see" id="see-it">
+<section class="sec see" id="see-it">
 <div class="wrap">
 <div class="sec-head" style="margin-left:auto;margin-right:auto;text-align:center">
 <span class="eyebrow">See it in action</span>
@@ -781,82 +861,7 @@ footer a{color:var(--k)}
 </div>
 </section>
 
-<section class="sec" id="pricing">
-<div class="wrap">
-<div class="price-top">
-<div class="sec-head">
-<span class="eyebrow">Pricing</span>
-<h2>One price. No cut of anything.</h2>
-<p>Every plan starts with <b>14 days free</b>, with nothing taken today. Cancel before it ends and you pay nothing. After that you pay for the tool, per company, not per booking. Your crew never pay a penny.</p>
-</div>
-<div class="cur ival" role="group" aria-label="Billing period"><button type="button" data-ival="month" aria-pressed="true">Monthly</button><button type="button" data-ival="year" aria-pressed="false">Yearly <em>2 months free</em></button></div>
-<div class="cur" role="group" aria-label="Currency">
-<button type="button" data-cur="gbp" aria-pressed="true">£ GBP</button>
-<button type="button" data-cur="usd" aria-pressed="false">$ USD</button>
-<button type="button" data-cur="eur" aria-pressed="false">€ EUR</button>
-</div>
-</div>
-<div class="xprice" data-xmas><img src="/media/mascot/xmas.webp" alt="" width="56" height="74"><span class="big">50% OFF</span><p><b>Christmas offer: half price for your first 12 months</b> on Solo PM or Production company. Start your 14 days free, pick a monthly plan by <b>8 January</b> and code <b>XMAS50</b> goes on automatically.</p></div>
-<div class="plans">
-<div class="plan">
-<h3>Solo PM</h3><p class="for">For one production manager or coordinator.</p>
-<p class="trial-lead">14 days free, then</p>
-<p class="amt amt-m"><span class="ub-price" data-gbp="£49" data-usd="$59" data-eur="€55">£49</span><small> / month</small></p><p class="alt amt-m"><button type="button" class="alt-b" data-ival-go="year">or <b><span class="ub-price" data-gbp="£490" data-usd="$590" data-eur="€550">£490</span> a year</b>, paid up front <em>2 months free</em></button></p><p class="amt amt-y"><span class="ub-price" data-gbp="£490" data-usd="$590" data-eur="€550">£490</span><small> / year</small></p><p class="alt amt-y"><button type="button" class="alt-b" data-ival-go="month">or <b><span class="ub-price" data-gbp="£49" data-usd="$59" data-eur="€55">£49</span> a month</b>, cancel any time</button></p><p class="ynote amt-y">Works out at <span class="ub-price" data-gbp="£40.83" data-usd="$49.17" data-eur="€45.83">£40.83</span>/month · 2 months free</p>
-<p class="xdeal" data-xmas>Christmas: <s><span class="ub-price" data-gbp="£49" data-usd="$59" data-eur="€55">£49</span></s> <b><span class="ub-price" data-gbp="£24.50" data-usd="$29.50" data-eur="€27.50">£24.50</span></b> / month for 12 months</p>
-<a href="/app.html#signup-solo" class="btn btn-line">Try free for 14 days</a>
-<ul>
-<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>1 user</li>
-<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Unlimited crew of your own</li>
-<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Job templates for every type of shoot</li>
-<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>&ldquo;Who&rsquo;s free?&rdquo; to several crew at once, auto-pencil the first yes</li>
-<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>1st and 2nd holds, one-tap crew replies</li>
-<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Call sheets and a workflow that ticks itself off</li>
-<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Crew files and CVs in one place</li>
-</ul>
-</div>
-<div class="plan plan-hot">
-<span class="hot">MOST TEAMS</span>
-<h3>Production company</h3><p class="for">For a small team running several jobs at once.</p>
-<p class="trial-lead">14 days free, then</p>
-<p class="amt amt-m"><span class="ub-price" data-gbp="£129" data-usd="$159" data-eur="€149">£129</span><small> / month</small></p><p class="alt amt-m"><button type="button" class="alt-b" data-ival-go="year">or <b><span class="ub-price" data-gbp="£1,290" data-usd="$1,590" data-eur="€1,490">£1,290</span> a year</b>, paid up front <em>2 months free</em></button></p><p class="amt amt-y"><span class="ub-price" data-gbp="£1,290" data-usd="$1,590" data-eur="€1,490">£1,290</span><small> / year</small></p><p class="alt amt-y"><button type="button" class="alt-b" data-ival-go="month">or <b><span class="ub-price" data-gbp="£129" data-usd="$159" data-eur="€149">£129</span> a month</b>, cancel any time</button></p><p class="ynote amt-y">Works out at <span class="ub-price" data-gbp="£107.50" data-usd="$132.50" data-eur="€124.17">£107.50</span>/month · 2 months free</p>
-<p class="xdeal" data-xmas>Christmas: <s><span class="ub-price" data-gbp="£129" data-usd="$159" data-eur="€149">£129</span></s> <b><span class="ub-price" data-gbp="£64.50" data-usd="$79.50" data-eur="€74.50">£64.50</span></b> / month for 12 months</p>
-<a href="/app.html#signup-production" class="btn">Try free for 14 days</a>
-<ul>
-<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Up to 5 users</li>
-<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Everything in Solo PM</li>
-<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Urgent call-outs to all your crew in one tap</li>
-<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Your own contracts and deal memos, e-signed by crew on their phone</li>
-<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Deal memo templates and onboarding packs</li>
-<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Encrypted start forms sent on confirm</li>
-<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Insurance and right-to-work checks <span class="uk" title="Built for UK productions">UK</span></li>
-<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>One inbox for crew invoices, with mismatch checks</li>
-<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Payment runs with a bank file <span class="uk" title="Built for UK productions">UK</span></li>
-<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Enquiry to paid in one place: pipeline, quotes, client invoices and a client portal</li>
-<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Client view: your clients follow pre-production, the shoot and post, and sign off each cut online</li>
-<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Job posts with applicants ranked for you</li>
-</ul>
-</div>
-<div class="plan">
-<h3>Studio</h3><p class="for">For bigger teams and broadcasters.</p>
-<p class="amt"><small>from </small><span class="ub-price" data-gbp="£349" data-usd="$449" data-eur="€399">£349</span><small> / month</small></p>
-<a href="mailto:hello@holdsy.app?subject=Holdsy%20Studio" class="btn btn-line">Get in touch</a>
-<ul>
-<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Unlimited users</li>
-<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Everything in Production company</li>
-<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>We move your crew list and CVs over for you</li>
-<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Priority support</li>
-</ul>
-</div>
-</div>
-<div class="notes">
-<p><strong>Try it free:</strong> 14 days with every tool switched on. No card needed. Pick a plan when you&rsquo;re ready, and if it&rsquo;s not for you, there&rsquo;s nothing to cancel.</p>
-<p><strong>Set-up is free:</strong> drop in your crew and client spreadsheets and Holdsy adds everyone in minutes. Or <a href="#setup">send us your crew list</a> and we&rsquo;ll set it all up for you, free, trial included.</p>
-<p data-xmas><strong>Christmas offer:</strong> pay by 8 January and get 50% off Solo or Production for your first 12 months (code XMAS50, applied at checkout).</p>
-<p><strong>Pay yearly, get two months free.</strong> Or pay monthly and cancel any time. Prices exclude VAT where it applies.</p>
-</div>
-<p class="intl"><strong>Outside the UK?</strong> The core of Holdsy works anywhere: your crew list, holds and availability checks, urgent call-outs, deal memos, call sheets and crew invoices. Anything marked <span class="uk">UK</span> is built for UK productions for now, including right-to-work checks and bank-file payment runs.</p>
-</div>
-</section>
+
 
 <section class="sec sec-alt faq">
 <div class="wrap">
