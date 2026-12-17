@@ -451,6 +451,13 @@ footer a{color:var(--k)}
 @media (max-width:980px){.hero-peek{width:120px;top:-58px}}
 
 @media (max-width:980px){.hero{background-image:url("/media/hero-film-crew-1000.webp")}}
+
+/* Monthly / yearly switch on pricing (17 Dec 2026) */
+.ival em{font-style:normal;font-size:11px;font-weight:700;background:#2BFF9E;color:#101010;border-radius:999px;padding:1px 7px;margin-left:4px}
+.price-top .cur.ival{margin-right:8px}
+.amt-y{display:none}
+#pricing.yr .amt-y{display:block}#pricing.yr .amt-m,#pricing.yr .xdeal{display:none}
+.ynote{margin:-6px 0 10px;font-size:13px;color:var(--mut)}
 </style>
 </head>
 <body>
@@ -826,6 +833,7 @@ footer a{color:var(--k)}
 <h2>One price. No cut of anything.</h2>
 <p>Every plan starts with <b>14 days free</b>, with nothing taken today. Cancel before it ends and you pay nothing. After that you pay for the tool, per company, not per booking. Your crew never pay a penny.</p>
 </div>
+<div class="cur ival" role="group" aria-label="Billing period"><button type="button" data-ival="month" aria-pressed="true">Monthly</button><button type="button" data-ival="year" aria-pressed="false">Yearly <em>2 months free</em></button></div>
 <div class="cur" role="group" aria-label="Currency">
 <button type="button" data-cur="gbp" aria-pressed="true">£ GBP</button>
 <button type="button" data-cur="usd" aria-pressed="false">$ USD</button>
@@ -837,7 +845,7 @@ footer a{color:var(--k)}
 <div class="plan">
 <h3>Solo PM</h3><p class="for">For one production manager or coordinator.</p>
 <p class="trial-lead">14 days free, then</p>
-<p class="amt"><span class="ub-price" data-gbp="£49" data-usd="$59" data-eur="€55">£49</span><small> / month</small></p>
+<p class="amt amt-m"><span class="ub-price" data-gbp="£49" data-usd="$59" data-eur="€55">£49</span><small> / month</small></p><p class="amt amt-y"><span class="ub-price" data-gbp="£490" data-usd="$590" data-eur="€550">£490</span><small> / year</small></p><p class="ynote amt-y">Works out at <span class="ub-price" data-gbp="£40.83" data-usd="$49.17" data-eur="€45.83">£40.83</span>/month · 2 months free</p>
 <p class="xdeal" data-xmas>Christmas: <s><span class="ub-price" data-gbp="£49" data-usd="$59" data-eur="€55">£49</span></s> <b><span class="ub-price" data-gbp="£24.50" data-usd="$29.50" data-eur="€27.50">£24.50</span></b> / month for 12 months</p>
 <a href="/app.html#signup-solo" class="btn btn-line">Try free for 14 days</a>
 <ul>
@@ -854,7 +862,7 @@ footer a{color:var(--k)}
 <span class="hot">MOST TEAMS</span>
 <h3>Production company</h3><p class="for">For a small team running several jobs at once.</p>
 <p class="trial-lead">14 days free, then</p>
-<p class="amt"><span class="ub-price" data-gbp="£129" data-usd="$159" data-eur="€149">£129</span><small> / month</small></p>
+<p class="amt amt-m"><span class="ub-price" data-gbp="£129" data-usd="$159" data-eur="€149">£129</span><small> / month</small></p><p class="amt amt-y"><span class="ub-price" data-gbp="£1,290" data-usd="$1,590" data-eur="€1,490">£1,290</span><small> / year</small></p><p class="ynote amt-y">Works out at <span class="ub-price" data-gbp="£107.50" data-usd="$132.50" data-eur="€124.17">£107.50</span>/month · 2 months free</p>
 <p class="xdeal" data-xmas>Christmas: <s><span class="ub-price" data-gbp="£129" data-usd="$159" data-eur="€149">£129</span></s> <b><span class="ub-price" data-gbp="£64.50" data-usd="$79.50" data-eur="€74.50">£64.50</span></b> / month for 12 months</p>
 <a href="/app.html#signup-production" class="btn">Try free for 14 days</a>
 <ul>
@@ -888,7 +896,7 @@ footer a{color:var(--k)}
 <p><strong>Try it free:</strong> 14 days with every tool switched on. No card needed. Pick a plan when you&rsquo;re ready, and if it&rsquo;s not for you, there&rsquo;s nothing to cancel.</p>
 <p><strong>Set-up is free:</strong> drop in your crew and client spreadsheets and Holdsy adds everyone in minutes. Or <a href="#setup">send us your crew list</a> and we&rsquo;ll set it all up for you, free, trial included.</p>
 <p data-xmas><strong>Christmas offer:</strong> pay by 8 January and get 50% off Solo or Production for your first 12 months (code XMAS50, applied at checkout).</p>
-<p><strong>Pay yearly, get two months free.</strong> Monthly plans, cancel any time. Prices exclude VAT where it applies.</p>
+<p><strong>Pay yearly, get two months free.</strong> Or pay monthly and cancel any time. Prices exclude VAT where it applies.</p>
 </div>
 <p class="intl"><strong>Outside the UK?</strong> The core of Holdsy works anywhere: your crew list, holds and availability checks, urgent call-outs, deal memos, call sheets and crew invoices. Anything marked <span class="uk">UK</span> is built for UK productions for now, including right-to-work checks and bank-file payment runs.</p>
 </div>
@@ -947,7 +955,7 @@ fetch("https://hiudnsbslwwesqlpmqhy.supabase.co/rest/v1/rpc/marketing_signup",{m
 </script>
 <script>
 (function(){
-var btns=document.querySelectorAll('.cur button');
+var btns=document.querySelectorAll('.cur button[data-cur]');
 function set(cur){
 document.querySelectorAll('.ub-price').forEach(function(el){el.textContent=el.getAttribute('data-'+cur);});
 btns.forEach(function(b){b.setAttribute('aria-pressed',b.getAttribute('data-cur')===cur?'true':'false');});
@@ -1152,6 +1160,12 @@ d.querySelector('.hi-go').onclick=function(){bye();var o=document.querySelector(
 d.onmouseenter=function(){clearTimeout(t);};d.onmouseleave=function(){t=setTimeout(bye,4000);};
 setTimeout(function(){document.body.appendChild(d);requestAnimationFrame(function(){requestAnimationFrame(function(){d.classList.add('on');});});t=setTimeout(bye,11000);},2500);
 })();
+</script>
+<script>
+(function(){var sec=document.getElementById('pricing');if(!sec)return;var bs=sec.querySelectorAll('[data-ival]');
+function set(v){sec.classList.toggle('yr',v==='year');bs.forEach(function(b){b.setAttribute('aria-pressed',b.getAttribute('data-ival')===v?'true':'false');});try{localStorage.setItem('holdsy-interval',v);}catch(e){}}
+bs.forEach(function(b){b.addEventListener('click',function(){set(b.getAttribute('data-ival'));});});
+try{if(localStorage.getItem('holdsy-interval')==='year')set('year');}catch(e){}})();
 </script>
 </body>
 </html>
