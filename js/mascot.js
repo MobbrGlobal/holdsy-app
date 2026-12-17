@@ -7,6 +7,17 @@ var POSES = ["psst", "done", "star-eyes", "hmm", "brew", "sorted", "big-win", "g
 var PREF = "holdsy-celebrations";
 var queue = [], showing = false, timer = null, mem = {};
 
+// GSAP (17 Dec 2026) gives the pop-ups a springier entrance, a little celebration dance and real confetti.
+// It loads quietly in the background; until it's there (or if it never arrives) the CSS animations are used.
+var gsP = null;
+function reduced() { return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); }
+function loadGsap() {
+  if (window.gsap || gsP || reduced()) return;
+  gsP = new Promise(function (res) { var s = document.createElement("script"); s.src = "/js/vendor/gsap.min.js"; s.async = true; s.onload = res; s.onerror = res; document.head.appendChild(s); });
+}
+function gs() { return !reduced() && window.gsap; }
+setTimeout(function () { if (mascotOn()) loadGsap(); }, 1500);
+
 export function mascotOn() { try { return localStorage.getItem(PREF) !== "off"; } catch (e) { return true; } }
 export function mascotSet(on) { try { localStorage.setItem(PREF, on ? "on" : "off"); } catch (e) { /* storage off */ } if (!on) clear(); }
 
@@ -34,14 +45,62 @@ function next() {
   d.innerHTML = '<img class="mz-pic" src="/media/mascot/' + n.pose + '.webp" alt="" width="112" height="112">' +
     '<div class="mz-t"><b>' + esc(n.title) + "</b><span>" + esc(n.msg) + "</span>" + btn + "</div>" +
     '<button class="mz-x" aria-label="Close">×</button>' + (n.big ? confetti() : "");
-  d.className = "on" + (n.big ? " big" : "");
+  var G = gs();
+  if (G) G.killTweensOf([d].concat([].slice.call(d.querySelectorAll("*"))));
+  d.className = "on" + (n.big ? " big" : "") + (G ? " gs" : "");
+  if (G) animIn(G, d, n);
   d.querySelector(".mz-x").onclick = done;
   var g = d.querySelector(".mz-go"); if (g) g.addEventListener("click", function () { setTimeout(done, 0); });
   d.onmouseenter = function () { clearTimeout(timer); };
   d.onmouseleave = function () { clearTimeout(timer); timer = setTimeout(done, 2500); };
   clearTimeout(timer); timer = setTimeout(done, n.big ? 7000 : 5500);
 }
-function done() { clearTimeout(timer); var d = document.getElementById("mascot"); if (d) d.className = d.className.replace("on", "off"); setTimeout(next, 350); }
+function done() {
+  clearTimeout(timer); var d = document.getElementById("mascot");
+  var G = d && d.classList.contains("gs") && gs();
+  if (G) {
+    G.killTweensOf(d.querySelector(".mz-pic"));
+    G.to(d, { autoAlpha: 0, y: 18, scale: 0.97, duration: 0.25, ease: "power2.in", onComplete: function () { G.set(d, { clearProps: "all" }); d.className = ""; next(); } });
+    return;
+  }
+  if (d) d.className = d.className.replace("on", "off"); setTimeout(next, 350);
+}
+
+function animIn(G, d, n) {
+  var pic = d.querySelector(".mz-pic"), card = d.querySelector(".mz-t");
+  G.set(d, { clearProps: "all" });
+  var tl = G.timeline();
+  tl.fromTo(card, { x: -24, autoAlpha: 0 }, { x: 0, autoAlpha: 1, duration: 0.4, ease: "power3.out" })
+    .fromTo(pic, { y: 50, scale: 0.5, rotation: -14, autoAlpha: 0, transformOrigin: "50% 100%" }, { y: 0, scale: 1, rotation: 0, autoAlpha: 1, duration: 0.6, ease: "back.out(2.2)" }, 0.05)
+    .from(card.children, { y: 8, autoAlpha: 0, stagger: 0.06, duration: 0.3, ease: "power2.out" }, 0.2);
+  if (n.big) {
+    // Big wins: two happy hops with a squash on landing, then confetti bursting out of the card.
+    tl.to(pic, { keyframes: [
+      { y: -26, scaleY: 1.06, scaleX: 0.95, duration: 0.22, ease: "power2.out" },
+      { y: 0, scaleY: 0.9, scaleX: 1.08, duration: 0.18, ease: "power2.in" },
+      { y: -16, scaleY: 1.04, scaleX: 0.97, duration: 0.18, ease: "power2.out" },
+      { y: 0, scaleY: 1, scaleX: 1, duration: 0.3, ease: "bounce.out" }
+    ] }, 0.55);
+    burst(G, d);
+  } else {
+    // Everyday moments: a quick happy wiggle.
+    tl.to(pic, { keyframes: { rotation: [0, -7, 6, -3, 0] }, duration: 0.7, ease: "sine.inOut" }, 0.6);
+  }
+}
+
+function burst(G, d) {
+  var box = d.querySelector(".mz-conf"); if (!box) return;
+  [].slice.call(box.children).forEach(function (i, k) {
+    G.set(i, { left: "18%", bottom: 0, opacity: 1, animation: "none" });
+    var dx = G.utils.random(-70, 220), up = G.utils.random(70, 150);
+    G.timeline({ delay: 0.5 + k * 0.012 })
+      .to(i, { x: dx, duration: 1.3, ease: "power1.out" }, 0)
+      .to(i, { y: -up, duration: 0.45, ease: "power2.out" }, 0)
+      .to(i, { y: G.utils.random(10, 50), duration: 0.85, ease: "power2.in" }, 0.45)
+      .to(i, { rotation: G.utils.random(-540, 540), duration: 1.3, ease: "none" }, 0)
+      .to(i, { opacity: 0, duration: 0.3 }, 1);
+  });
+}
 function confetti() {
   if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return "";
   var s = '<div class="mz-conf" aria-hidden="true">';
