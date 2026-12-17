@@ -121,7 +121,8 @@ Deno.serve(async (req) => {
         line_items: [{ price: prices.data[0].id, quantity: 1 }],
         subscription_data: { metadata: { company_id: co.id, plan }, ...(keepTrial ? { trial_end: trialEnd } : {}) },
         metadata: { company_id: co.id, plan },
-        ...(promo ? { discounts: [{ promotion_code: promo }] } : { allow_promotion_codes: true }), billing_address_collection: "required", tax_id_collection: { enabled: true },
+        // Yearly: no promo codes (17 Dec 2026, Kieran), so XMAS50 or any other code can't be stacked on the yearly price.
+        ...(promo ? { discounts: [{ promotion_code: promo }] } : interval === "year" ? {} : { allow_promotion_codes: true }), billing_address_collection: "required", tax_id_collection: { enabled: true },
         customer_update: { name: "auto", address: "auto" },
         success_url: body.from === "signup" ? `${APP_URL}/app.html#welcome` : `${APP_URL}/app.html#settings/billing-done`,
         cancel_url: body.from === "signup" ? `${APP_URL}/app.html#card` : `${APP_URL}/app.html#settings/billing-cancelled`,
