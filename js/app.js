@@ -1753,10 +1753,14 @@ function billingBlock(c, cur) {
     out += '<p class="small" style="margin:10px 0 6px"><b>' + (live ? "Choose your plan" : "Choose a plan to keep going") + "</b>" + (trial && !xmasOn() ? " · you won't be charged until your trial ends" : "") + "</p>";
     var xm = xmasOn();
     if (xm) out += xmasStrip();
-    var yr = wantedInterval() === "year";
-    out += intervalSwitch(yr ? "year" : "month", "act=\"bill-int\" data-int");
-    out += '<div class="toolbar" style="margin:0">' + ["solo", "production"].map(function (p) { return '<button class="btn btn-sm' + (p === planKey() ? "" : " btn-line") + '" data-act="billing-checkout" data-plan="' + p + '">' + esc(PLANS[p].name) + " · " + (yr ? yearOf(p, cur) + "/yr" : (xm ? "<s>" + priceOf(p, cur) + "</s> " + halfOf(p, cur) : priceOf(p, cur)) + "/mo") + "</button>"; }).join("") + '<a class="btn btn-sm btn-ghost" href="mailto:hello@holdsy.app?subject=Holdsy%20Studio">Studio: talk to us</a></div>';
-    out += '<p class="small muted" style="margin:6px 0 0">' + (yr ? "Paid once a year: two months free compared with monthly." + (trial ? " Your trial days are kept, so nothing is taken until it ends. " : " ") + (xm ? "The Christmas half-price offer is on monthly plans only. " : "") : xm ? "Half price for your first 12 months, then the full monthly price. Paid today, so the offer is yours even if your trial has days left. " : "") + "Secure checkout by Stripe. Cancel any time.</p>";
+    // Plan cards (17 Dec 2026): monthly and yearly side by side on each plan, so paying for the year up front is obvious.
+    out += '<div class="plancards">' + ["solo", "production"].map(function (p) {
+      var cur2 = cur || "GBP";
+      return '<div class="plancard' + (p === planKey() ? " on" : "") + '"><b>' + esc(PLANS[p].name) + '</b><span class="small muted">' + esc(PLANS[p].blurb) + '</span>' +
+        '<div class="pc-btns"><button class="btn btn-sm" data-act="billing-checkout" data-plan="' + p + '" data-int="month">Monthly · ' + (xm ? "<s>" + priceOf(p, cur2) + "</s> " + halfOf(p, cur2) : priceOf(p, cur2)) + '/mo</button>' +
+        '<button class="btn btn-sm btn-line" data-act="billing-checkout" data-plan="' + p + '" data-int="year">Yearly · ' + yearOf(p, cur2) + '/yr<em class="pc-save">2 months free</em></button></div></div>';
+    }).join("") + '<div class="plancard studio"><b>Studio</b><span class="small muted">' + esc(PLANS.studio.blurb) + '</span><a class="btn btn-sm btn-ghost" href="mailto:hello@holdsy.app?subject=Holdsy%20Studio">Talk to us</a></div></div>';
+    out += '<p class="small muted" style="margin:8px 0 0">' + (xm ? "Christmas: half price for your first 12 months on monthly plans, paid today. " : "") + "Yearly is paid up front for 12 months" + (trial ? "; if your trial has days left, the payment is taken when it ends" : "") + ". Secure checkout by Stripe. Cancel any time.</p>";
   }
   return out + "</div>";
 }
@@ -2643,6 +2647,7 @@ document.addEventListener("click", async function (e) {
     else if (a === "mkt-export") { await run(async function () { var rows = q(await sb.rpc("admin_marketing_list")) || []; if (!rows.length) { toast("Nobody has signed up for updates yet"); return; } var csv = "Email,Name,Company,Source,Agreed on\n" + rows.map(function (r) { return [r.email, r.name, r.company_name, r.source, r.consent_at ? r.consent_at.slice(0, 10) : ""].map(csvCell).join(","); }).join("\n"); var a2 = document.createElement("a"); a2.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a2.download = "holdsy-marketing-list.csv"; a2.click(); toast(rows.length + " contact" + (rows.length === 1 ? "" : "s") + " exported"); }, b); }
     else if (a === "card-go") { var cp = (document.querySelector("[name=cplan]:checked") || {}).value || "production"; try { await billingGo("checkout", cp, b, "signup"); } catch (x) { var er = document.querySelector(".box .err"); if (er) er.textContent = friendly(x); } }
     else if (a === "bill-int") { setWantedInterval(b.getAttribute("data-int")); render(); }
+    else if (a === "billing-checkout" && b.getAttribute("data-int")) { setWantedInterval(b.getAttribute("data-int")); await billingGo("checkout", b.getAttribute("data-plan"), b); }
     else if (a === "billing-checkout" || a === "billing-portal") { await billingGo(a === "billing-portal" ? "portal" : "checkout", b.getAttribute("data-plan"), b); }
     else if (a === "set-plan") { var np = b.getAttribute("data-plan"); if (!confirm("Switch to " + PLANS[np].name + "?")) return; await run(async function () { q(await sb.rpc("set_plan", { p_company: S.cid, p_plan: np })); await refresh(); toast("You're now trying " + PLANS[np].name); }, b); }
     else if (a === "view-as") { try { var vv = b.getAttribute("data-plan"); if (vv) localStorage.setItem("holdsy-view-as", vv); else localStorage.removeItem("holdsy-view-as"); } catch (x) { /* storage off */ } render(); toast(b.getAttribute("data-plan") ? "Previewing " + PLANS[b.getAttribute("data-plan")].name : "Back to your real plan"); }

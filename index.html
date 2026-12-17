@@ -488,6 +488,12 @@ footer a{color:var(--k)}
 @media (prefers-reduced-motion:reduce){.tilt,.spot:hover .tilt{transition:none}}
 @media (max-width:1000px){.tgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:40px 28px}.spot{grid-template-columns:1fr;gap:20px;padding:30px 0}.spot.rev .spot-c{order:0}.tilt,.spot.rev .tilt{transform:none}}
 @media (max-width:560px){.tgrid{grid-template-columns:1fr 1fr;gap:30px 18px}.tl svg{width:40px;height:40px;margin-bottom:12px}.tl h3{font-size:16.5px}.tl p{font-size:14px}.spot p{font-size:16px}}
+
+.alt{margin:-4px 0 12px}
+.alt-b{background:none;border:0;padding:0;font:inherit;font-size:14px;color:var(--k);cursor:pointer;text-align:left;line-height:1.5}
+.alt-b b{text-decoration:underline;text-underline-offset:3px}
+.alt-b em{font-style:normal;font-size:11px;font-weight:700;background:#2BFF9E;color:#101010;border-radius:999px;padding:1px 7px;margin-left:4px;white-space:nowrap}
+.alt-b:hover b{color:#0B6B43}
 </style>
 </head>
 <body>
@@ -795,7 +801,7 @@ footer a{color:var(--k)}
 <div class="plan">
 <h3>Solo PM</h3><p class="for">For one production manager or coordinator.</p>
 <p class="trial-lead">14 days free, then</p>
-<p class="amt amt-m"><span class="ub-price" data-gbp="£49" data-usd="$59" data-eur="€55">£49</span><small> / month</small></p><p class="amt amt-y"><span class="ub-price" data-gbp="£490" data-usd="$590" data-eur="€550">£490</span><small> / year</small></p><p class="ynote amt-y">Works out at <span class="ub-price" data-gbp="£40.83" data-usd="$49.17" data-eur="€45.83">£40.83</span>/month · 2 months free</p>
+<p class="amt amt-m"><span class="ub-price" data-gbp="£49" data-usd="$59" data-eur="€55">£49</span><small> / month</small></p><p class="alt amt-m"><button type="button" class="alt-b" data-ival-go="year">or <b><span class="ub-price" data-gbp="£490" data-usd="$590" data-eur="€550">£490</span> a year</b>, paid up front <em>2 months free</em></button></p><p class="amt amt-y"><span class="ub-price" data-gbp="£490" data-usd="$590" data-eur="€550">£490</span><small> / year</small></p><p class="alt amt-y"><button type="button" class="alt-b" data-ival-go="month">or <b><span class="ub-price" data-gbp="£49" data-usd="$59" data-eur="€55">£49</span> a month</b>, cancel any time</button></p><p class="ynote amt-y">Works out at <span class="ub-price" data-gbp="£40.83" data-usd="$49.17" data-eur="€45.83">£40.83</span>/month · 2 months free</p>
 <p class="xdeal" data-xmas>Christmas: <s><span class="ub-price" data-gbp="£49" data-usd="$59" data-eur="€55">£49</span></s> <b><span class="ub-price" data-gbp="£24.50" data-usd="$29.50" data-eur="€27.50">£24.50</span></b> / month for 12 months</p>
 <a href="/app.html#signup-solo" class="btn btn-line">Try free for 14 days</a>
 <ul>
@@ -812,7 +818,7 @@ footer a{color:var(--k)}
 <span class="hot">MOST TEAMS</span>
 <h3>Production company</h3><p class="for">For a small team running several jobs at once.</p>
 <p class="trial-lead">14 days free, then</p>
-<p class="amt amt-m"><span class="ub-price" data-gbp="£129" data-usd="$159" data-eur="€149">£129</span><small> / month</small></p><p class="amt amt-y"><span class="ub-price" data-gbp="£1,290" data-usd="$1,590" data-eur="€1,490">£1,290</span><small> / year</small></p><p class="ynote amt-y">Works out at <span class="ub-price" data-gbp="£107.50" data-usd="$132.50" data-eur="€124.17">£107.50</span>/month · 2 months free</p>
+<p class="amt amt-m"><span class="ub-price" data-gbp="£129" data-usd="$159" data-eur="€149">£129</span><small> / month</small></p><p class="alt amt-m"><button type="button" class="alt-b" data-ival-go="year">or <b><span class="ub-price" data-gbp="£1,290" data-usd="$1,590" data-eur="€1,490">£1,290</span> a year</b>, paid up front <em>2 months free</em></button></p><p class="amt amt-y"><span class="ub-price" data-gbp="£1,290" data-usd="$1,590" data-eur="€1,490">£1,290</span><small> / year</small></p><p class="alt amt-y"><button type="button" class="alt-b" data-ival-go="month">or <b><span class="ub-price" data-gbp="£129" data-usd="$159" data-eur="€149">£129</span> a month</b>, cancel any time</button></p><p class="ynote amt-y">Works out at <span class="ub-price" data-gbp="£107.50" data-usd="$132.50" data-eur="€124.17">£107.50</span>/month · 2 months free</p>
 <p class="xdeal" data-xmas>Christmas: <s><span class="ub-price" data-gbp="£129" data-usd="$159" data-eur="€149">£129</span></s> <b><span class="ub-price" data-gbp="£64.50" data-usd="$79.50" data-eur="€74.50">£64.50</span></b> / month for 12 months</p>
 <a href="/app.html#signup-production" class="btn">Try free for 14 days</a>
 <ul>
@@ -1115,6 +1121,7 @@ setTimeout(function(){document.body.appendChild(d);requestAnimationFrame(functio
 (function(){var sec=document.getElementById('pricing');if(!sec)return;var bs=sec.querySelectorAll('[data-ival]');
 function set(v){sec.classList.toggle('yr',v==='year');bs.forEach(function(b){b.setAttribute('aria-pressed',b.getAttribute('data-ival')===v?'true':'false');});try{localStorage.setItem('holdsy-interval',v);}catch(e){}}
 bs.forEach(function(b){b.addEventListener('click',function(){set(b.getAttribute('data-ival'));});});
+sec.querySelectorAll('[data-ival-go]').forEach(function(b){b.addEventListener('click',function(){set(b.getAttribute('data-ival-go'));});});
 try{if(localStorage.getItem('holdsy-interval')==='year')set('year');}catch(e){}})();
 </script>
 </body>
