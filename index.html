@@ -29,7 +29,7 @@
 "offers":[{"@type":"Offer","name":"Solo PM","price":"49","priceCurrency":"GBP","url":"https://holdsy.app/#pricing"},{"@type":"Offer","name":"Production company","price":"129","priceCurrency":"GBP","url":"https://holdsy.app/#pricing"}]}
 ]}
 </script>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'%3E%3Ccircle cx='200' cy='200' r='196' fill='%23153C35'/%3E%3Cg transform='translate(100 100)' fill='none' stroke='%2378C99B' stroke-width='32' stroke-linecap='round' stroke-linejoin='round'%3E%3Cline x1='45' y1='30' x2='45' y2='170'/%3E%3Cline x1='155' y1='30' x2='155' y2='170'/%3E%3Cpolyline points='70,108 98,136 150,80'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="manifest" href="/manifest.webmanifest?v=prog1206">
 <link rel="apple-touch-icon" href="/icons/holdsy-apple-touch.png">
 <meta name="apple-mobile-web-app-title" content="Holdsy">
@@ -468,6 +468,89 @@ h1,h2,h3{font-family:Manrope,Inter,sans-serif;font-weight:800;letter-spacing:-.0
 .crew-yours figcaption{position:absolute;left:20px;right:20px;bottom:18px;font-family:Manrope,Inter,sans-serif;font-weight:800;font-size:20px;color:var(--g);text-align:center}
 .cta-box .eyebrow{color:var(--m)}
 @media (max-width:860px){.crew-yours{grid-template-columns:1fr;gap:24px}.crew-yours figure{min-height:220px}.hero-peek{width:88px;top:-46px}}
+/* ===== Board-style homepage (17 Dec 2026, second pass): light hero, product on a tablet, mascot peeking, pill buttons ===== */
+:root{--accent:#26965A}
+.btn{border-radius:999px}
+.btn-grad{background:linear-gradient(90deg,#2E9E5E 0%,#1E6B47 55%,#153C35 100%);border:0;color:#fff;box-shadow:0 10px 24px -10px rgba(21,60,53,.55)}
+.btn-grad:hover{background:linear-gradient(90deg,#2A9156 0%,#185A3C 55%,#0E2C27 100%)}
+.btn-pill{background:#fff;color:var(--k);border:1px solid #DDE3DE;box-shadow:0 6px 18px -10px rgba(21,60,53,.35)}
+.btn-pill:hover{border-color:var(--g);color:var(--g)}
+.top .btn,.links .btn{border-radius:999px}
+.hero2{position:relative;overflow:hidden;background:radial-gradient(900px 520px at 88% 8%,rgba(120,201,155,.28),transparent 60%),radial-gradient(700px 500px at 0% 100%,rgba(230,239,232,.9),transparent 60%),var(--warm);padding:72px 0 84px}
+.h2g{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.15fr);gap:48px;align-items:center}
+.h2c .pill-tag{background:#fff;border:1px solid #DDE3DE;color:var(--g)}
+.hero2 h1{font-size:clamp(40px,4.6vw,62px);line-height:1.02;letter-spacing:-.04em;color:var(--g);margin:18px 0 20px}
+.hx-sw{position:relative;color:var(--accent);white-space:nowrap;display:inline-block}
+.hx-sw svg{position:absolute;left:2%;right:0;bottom:-.16em;width:96%;height:.22em;color:#78C99B}
+.hero2 .lead{font-size:19px;color:#3E4A46;max-width:520px;margin:0 0 28px}
+.hero2 .ctas{display:flex;gap:12px;flex-wrap:wrap}
+.hero2 .ctas .btn{min-height:54px;padding:0 22px;font-size:15.5px}
+@media (min-width:981px){.hero2 .ctas{flex-wrap:nowrap}}
+.h2g{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
+.checks2{list-style:none;padding:0;margin:26px 0 0;display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14.5px;color:#3E4A46}
+.checks2 li{display:flex;align-items:center;gap:8px}
+.checks2 li::before{content:"";width:18px;height:18px;border-radius:50%;flex:none;background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='2.5,6.5 5,9 9.5,3.5'/%3E%3C/svg%3E") center/11px no-repeat}
+.checks2 a{color:inherit}
+.h2v{position:relative;padding:70px 0 20px 30px}
+.h2bg{position:absolute;inset:0 -40vw 0 0;border-radius:48px 0 0 48px;background:linear-gradient(120deg,rgba(21,60,53,.08),rgba(120,201,155,.22)),url("https://images.unsplash.com/photo-1612544409025-e1f6a56c1152?fm=jpg&q=60&w=1400&auto=format&fit=crop") center/cover no-repeat,#DCE6DF;filter:grayscale(.65) brightness(1.08) contrast(.9);opacity:.75}
+.hx-tab{position:relative;background:#14332D;border-radius:26px;padding:12px;box-shadow:0 40px 80px -30px rgba(21,60,53,.6),0 0 0 1px rgba(255,255,255,.06) inset}
+.hx-peek{position:absolute;top:-88px;right:9%;width:min(190px,32%);height:auto;z-index:2;filter:drop-shadow(0 12px 14px rgba(0,0,0,.28))}
+.hx-tab-in{display:grid;grid-template-columns:118px minmax(0,1fr);background:#fff;border-radius:16px;overflow:hidden;min-height:330px}
+.hx-tab-side{background:var(--g);color:#BFD4CB;display:flex;flex-direction:column;gap:4px;padding:16px 10px;font-size:12px}
+.hx-tab-side b{color:#fff;font-family:"Inter Tight",Inter,sans-serif;font-weight:900;font-size:18px;letter-spacing:-.04em;margin:0 6px 10px}
+.hx-tab-side span{padding:7px 8px;border-radius:8px}.hx-tab-side .on{background:#78C99B;color:var(--g);font-weight:700}
+.hx-tab-main{padding:18px 18px 16px;background:#FAFBF8}
+.hx-tab-h{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:12px}
+.hx-tab-h strong{font-family:Manrope,Inter,sans-serif;font-size:20px;font-weight:800;color:var(--k);letter-spacing:-.02em}.hx-tab-h em{font-style:normal;font-size:12px;color:var(--mut)}
+.hx-tab-list{background:#fff;border:1px solid #E6EBE6;border-radius:14px;padding:4px 12px;margin-bottom:12px}
+.hx-tab-list div{display:grid;grid-template-columns:28px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #EEF1EE;font-size:14px}
+.hx-tab-list div:last-child{border:0}
+.hx-tab-list small{color:var(--mut);font-size:12.5px;white-space:nowrap}
+.hx-ic{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-style:normal;font-size:12px;color:#fff}
+.hx-ic.b{background:#2F6FD6}.hx-ic.y{background:#E9A23B}.hx-ic.g{background:#43A86F}
+.hx-tp{font-size:11.5px;font-weight:700;padding:4px 9px;border-radius:999px;white-space:nowrap}
+.hx-tp.ok{background:#DFF1E5;color:#2B7A47}.hx-tp.am{background:#FFF0D4;color:#8A5300}.hx-tp.bl{background:#E3ECF8;color:#22579E}
+.hx-tab-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.hx-tab-stats>div{background:#fff;border:1px solid #E6EBE6;border-radius:14px;padding:12px}
+.hx-tab-stats small{display:block;font-size:11.5px;font-weight:600;color:var(--k)}
+.hx-tab-stats b{display:block;font-family:Manrope,Inter,sans-serif;font-size:28px;font-weight:800;line-height:1.15;color:var(--k)}
+.hx-d{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--mut)}
+.hx-d::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.hx-d.bl{color:#22579E}.hx-d.am{color:#B86E00}.hx-d.rd{color:#B42318}
+/* Lighter panels: sage cards with the mascot in place of solid green blocks */
+.setup{background:linear-gradient(135deg,#E6EFE8,#F4F5EF);color:var(--k);border:1px solid #DCE6DF;position:relative;overflow:hidden}
+.setup .eyebrow{color:var(--accent)}
+.setup p,.setup .small{color:#3E4A46}
+.setup .small a{color:var(--g)}
+.setup .btn-line-dark{color:var(--g);border-color:#C9D6CE;background:#fff;border-radius:999px}
+.setup .btn-mint{background:linear-gradient(90deg,#2E9E5E,#153C35);border:0;color:#fff}
+.setup-steps b{background:var(--g)!important;color:#fff!important}
+.setup-steps span{color:var(--k)}
+.setup h2,.setup h3,.setup li,.setup b{color:var(--g)}
+.setup-cta{position:relative;padding-top:150px}
+.setup-mascot{position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:92px;height:auto}
+.cta-box{background:radial-gradient(600px 300px at 90% 0%,rgba(120,201,155,.35),transparent 60%),linear-gradient(135deg,#153C35,#1E5446)}
+.cta-mascot{width:118px;height:auto;margin:-20px 0 4px}
+.cta-box .cta-mark{display:none}
+.band{background:var(--g);color:#fff;padding:34px 0}
+.band .wrap{display:flex;align-items:center;gap:18px 32px;flex-wrap:wrap;justify-content:space-between}
+.band strong{font-family:Manrope,Inter,sans-serif;font-size:22px;font-weight:800;letter-spacing:-.02em}.band strong span{color:#78C99B}
+.band ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:10px 22px;font-size:14.5px;color:#DCEAE3}
+.band li{display:flex;align-items:center;gap:8px}.band li::before{content:"✓";width:22px;height:22px;border-radius:50%;border:1.5px solid #78C99B;color:#78C99B;display:grid;place-items:center;font-size:12px;font-weight:800}
+@media (max-width:980px){
+  .h2g{grid-template-columns:1fr;gap:26px}.hero2{padding:44px 0 56px}
+  .h2v{padding:80px 0 10px}.h2bg{inset:30px -20px 0 -20px;border-radius:32px}
+  .hx-tab-in{grid-template-columns:1fr}.hx-tab-side{display:none}
+  .hx-tab-list div{grid-template-columns:26px minmax(0,1fr) auto}.hx-tab-list small{display:none}
+  .cta-mascot{display:none}
+  .setup-cta{padding-top:0}.setup-mascot{display:none}
+}
+@media (max-width:480px){.hx-tab-stats b{font-size:22px}.hx-tab-stats{gap:6px}.hx-tab-stats>div{padding:9px}.hero2 .ctas .btn{width:100%}}
+
+/* New Holdsy wordmark (brand board) */
+.logo{font-family:Manrope,Inter,sans-serif!important;font-weight:800!important;letter-spacing:-.045em;text-transform:capitalize!important;gap:0!important;color:var(--g)!important;font-size:27px!important}
+.logo .badge-mark{display:none}
+.logo::after{content:"";flex:none;width:.6em;height:.6em;margin:-.34em 0 0 .01em;align-self:flex-start;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2341B373' stroke-width='3.6' stroke-linecap='round'%3E%3Cpath d='M4 13 1 16'/%3E%3Cpath d='M10 9V3'/%3E%3Cpath d='M15 13l6-5'/%3E%3C/svg%3E") center/contain no-repeat}
 </style>
 </head>
 <body>
@@ -496,46 +579,45 @@ h1,h2,h3{font-family:Manrope,Inter,sans-serif;font-weight:800;letter-spacing:-.0
 
 <main id="top">
 
-<section class="hero">
-<div class="wrap">
-<div>
+<section class="hero2">
+<div class="wrap h2g">
+<div class="h2c">
 <span class="pill-tag"><i aria-hidden="true"></i>For TV, film &amp; theatre production</span>
-<h1>Your production office, <span class="hl">sorted.</span></h1>
+<h1>Your production office, <span class="hx-sw">sorted.<svg viewBox="0 0 220 18" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M4 12 C 60 4, 150 2, 216 9" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg></span></h1>
 <p class="lead">From crew availability and holds to confirmed bookings, paperwork and invoices. Holdsy keeps your production bookings organised, without the endless chasing.</p>
 <div class="ctas">
-<a href="/app.html#signup" class="btn">Start your free 14-day trial</a>
-<button type="button" class="btn btn-line tour-open"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg> See how Holdsy works</button>
+<a href="/app.html#signup" class="btn btn-grad">Start your free 14-day trial</a>
+<button type="button" class="btn btn-pill tour-open">See how Holdsy works <span aria-hidden="true">›</span></button>
 </div>
-<ul class="checks">
-<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>No commission on any booking</li>
-<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>14 days free. No card needed</li>
-<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span><a href="#setup" class="setup-link">Free set-up: we&rsquo;ll import your crew for you</a></li>
+<ul class="checks2">
+<li>No commission on any booking</li>
+<li>14 days free, no card needed</li>
+<li><a href="#setup">Free set-up: we&rsquo;ll import your crew</a></li>
 </ul>
 </div>
-
-<div class="hphone">
-<img class="hero-peek" src="/media/mascot/psst.webp" alt="" width="240" height="147" aria-hidden="true">
-<div class="app" role="img" aria-label="Example of a job in Holdsy: crew confirmed, pencilled and an urgent call-out ready to send">
-<div class="hphone-top" aria-hidden="true"><span></span></div>
-<div class="app-bar" aria-hidden="true"><span></span><span></span><span></span></div>
-<div class="app-head">
-<div><h2>Crew for March</h2><p>Brand shoot · Leeds · 10–12 March</p></div>
-<span class="n">3 of 4 booked</span>
+<div class="h2v">
+<div class="h2bg" aria-hidden="true"></div>
+<div class="hx-tab" role="img" aria-label="Example of Holdsy's Today page: upcoming jobs with their booking status, crew awaiting a reply, paperwork and invoices to check">
+<img class="hx-peek" src="/media/mascot/psst.webp" alt="" width="240" height="147">
+<div class="hx-tab-in" aria-hidden="true">
+<div class="hx-tab-side"><b>Holdsy</b><span class="on">Today</span><span>Jobs</span><span>Crew</span><span>Invoices</span><span>Clients</span><span>Settings</span></div>
+<div class="hx-tab-main">
+<div class="hx-tab-h"><strong>Upcoming jobs</strong><em>Today</em></div>
+<div class="hx-tab-list">
+<div><i class="hx-ic b">▣</i><b>The Lighthouse</b><small>Mon 12 Jan</small><span class="hx-tp ok">3 of 3 booked</span></div>
+<div><i class="hx-ic y">▣</i><b>City Lights</b><small>Thu 15 Jan</small><span class="hx-tp am">2 holds</span></div>
+<div><i class="hx-ic g">▣</i><b>The Next Chapter</b><small>Fri 16 Jan</small><span class="hx-tp bl">Asking crew</span></div>
 </div>
-<div class="rows">
-<div class="r"><span class="av">JH</span><div class="who"><strong>Jess Hartley</strong><small>DoP · your crew</small></div><span class="st st-ok">Confirmed</span></div>
-<div class="r"><span class="av">MA</span><div class="who"><strong>Mo Ahmed</strong><small>1st AC · your crew</small></div><span class="st st-pen">Pencilled</span></div>
-<div class="r"><span class="av">SR</span><div class="who"><strong>Sam Reid</strong><small class="warn">Insurance runs out 12 March</small></div><span class="st st-btn">Nudge Sam</span></div>
-</div>
-<div class="suggest">
-<p>Your usual gaffer's busy. Three more gaffers are free 10–12 March.</p>
-<div class="r"><span class="av" style="background:#fff">!</span><div class="who"><strong>Urgent call-out <span class="from">FAST</span></strong><small>Ask all three at once · first yes gets it</small></div><span class="st st-ok">Ask now</span></div>
-</div>
-<p class="app-foot">Four invoices waiting for you · 2 start forms back today</p>
+<div class="hx-tab-stats">
+<div><small>Crew replies</small><b>24</b><span class="hx-d bl">Awaiting a reply</span></div>
+<div><small>Paperwork</small><b>3</b><span class="hx-d am">To check</span></div>
+<div><small>Crew invoices</small><b>2</b><span class="hx-d rd">Don&rsquo;t match</span></div>
 </div>
 </div>
 </div>
-<p class="photo-credit">Photo: <a href="https://unsplash.com/photos/film-crew-on-soundstage-workspace-br2HgQuvq6I" target="_blank" rel="noopener">Brands&amp;People / Unsplash</a></p>
+</div>
+</div>
+</div>
 </section>
 
 <section class="facts" aria-label="The basics">
@@ -559,7 +641,7 @@ h1,h2,h3{font-family:Manrope,Inter,sans-serif;font-weight:800;letter-spacing:-.0
 <li><b>3</b><span>Use it free for 14 days, then pick a plan or walk away</span></li>
 </ul>
 </div>
-<div class="setup-cta">
+<div class="setup-cta"><img class="setup-mascot" src="/media/mascot/done.webp" alt="" width="158" height="240">
 <a href="mailto:hello@holdsy.app?subject=Set%20up%20Holdsy%20for%20me&amp;body=Hi%20Kieran%2C%0A%0APlease%20set%20Holdsy%20up%20for%20us.%0A%0ACompany%3A%20%0AMy%20name%20and%20role%3A%20%0AProduction%20manager%20to%20invite%20(name%20and%20email)%3A%20%0A%0AI%27ve%20attached%20our%20crew%20list%20(any%20spreadsheet%20or%20phone%20contacts%20export%20is%20fine).%0A" class="btn btn-mint">Set it up for me</a>
 <a href="/app.html#signup" class="btn btn-line-dark">Or start it yourself</a>
 <p class="small">We never ask for logins to your old systems. Your crew list stays private to your company. <a href="/security.html">How we keep it safe</a>.</p>
@@ -952,7 +1034,7 @@ h1,h2,h3{font-family:Manrope,Inter,sans-serif;font-weight:800;letter-spacing:-.0
 <h2>Ready to get your production office sorted?</h2>
 <p>Sign up, drop in your crew list and send your first ask. 14 days free, no card needed. Or <a href="#setup" style="color:inherit;text-decoration:underline">let us set it up for you</a>. If it doesn't save you time, walk away, no hard feelings.</p>
 </div>
-<div class="cta-btns"><a href="/app.html#signup" class="btn btn-mint">Start your free 14-day trial</a><button type="button" class="btn btn-line tour-open" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.5)">See how Holdsy works</button></div>
+<div class="cta-btns"><img class="cta-mascot" src="/media/mascot/big-win.webp" alt="" width="200" height="240"><a href="/app.html#signup" class="btn btn-mint">Start your free 14-day trial</a><button type="button" class="btn btn-line tour-open" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.5)">See how Holdsy works</button></div>
 </div>
 <form class="keep" id="keep" novalidate>
 <div><h3>Not ready yet?</h3><p>Leave your email and we'll send the occasional Holdsy update. No spam, unsubscribe any time. <a href="/privacy.html">Privacy policy</a>.</p></div>
@@ -964,6 +1046,7 @@ h1,h2,h3{font-family:Manrope,Inter,sans-serif;font-weight:800;letter-spacing:-.0
 
 </main>
 
+<section class="band" aria-label="Holdsy in short"><div class="wrap"><strong>Production is chaotic enough. <span>Holdsy isn&rsquo;t.</span></strong><ul><li>Your crew stays yours</li><li>No commission</li><li>Crew never pay</li><li>14 days free</li></ul></div></section>
 <footer>
 <div class="wrap">
 <a href="#top" class="logo" aria-label="Back to top"><svg class="badge-mark" viewBox="0 0 400 400" aria-hidden="true" focusable="false"><circle cx="200" cy="200" r="196" fill="#153C35"/><g transform="translate(100 100)" fill="none" stroke="#78C99B" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><line x1="45" y1="30" x2="45" y2="170"/><line x1="155" y1="30" x2="155" y2="170"/><polyline points="70,108 98,136 150,80"/></g></svg>Holdsy</a>

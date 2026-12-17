@@ -548,3 +548,12 @@ a.stat,button.stat{display:flex;flex-direction:column;justify-content:flex-start
   body:has(.hdr) main>*{max-width:1180px;margin-left:auto;margin-right:auto}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* New Holdsy wordmark (brand board): "Holdsy" in Manrope 800 with green sparks; H icon is a rounded green square. */
+.brand{font-family:Manrope,Inter,'Helvetica Neue',Arial,sans-serif;font-weight:800;letter-spacing:-.045em;text-transform:capitalize;gap:0;color:var(--forest)}
+.brand i{display:none}
+.brand::after{content:"";flex:none;width:.6em;height:.6em;margin:-.34em 0 0 .01em;align-self:flex-start;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2341B373' stroke-width='3.6' stroke-linecap='round'%3E%3Cpath d='M4 13 1 16'/%3E%3Cpath d='M10 9V3'/%3E%3Cpath d='M15 13l6-5'/%3E%3C/svg%3E") center/contain no-repeat}
+.hdr .brand,.auth .brand,.ob .brand{font-size:28px}
+.auth .brand{color:var(--forest)}
+.hico{display:inline-block;width:40px;height:40px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%232E9E5E'/%3E%3Cstop offset='1' stop-color='%23153C35'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='url(%23g)'/%3E%3Cpath d='M20 15v34M44 15v34M20 32h24' stroke='white' stroke-width='9' stroke-linecap='round' fill='none'/%3E%3C/svg%3E") center/contain no-repeat}
+@media (min-width:1100px){.hdr .brand{color:#fff;font-size:28px}}
