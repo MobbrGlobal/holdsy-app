@@ -2099,27 +2099,46 @@ function taskStats(j) {
   TSTAGES.forEach(function (st) { var s = l.filter(function (x) { return x.stage === st; }); t.st[st] = { n: s.length, d: s.filter(function (x) { return x.done; }).length }; t.done += t.st[st].d; if (!t.cur && t.st[st].d < t.st[st].n) t.cur = st; });
   t.pct = t.total ? Math.round(t.done / t.total * 100) : 0; t.complete = !!t.total && t.done === t.total; return t;
 }
-function taskSegs(t) {
-  return TSTAGES.filter(function (st) { return t.st[st].n; }).map(function (st) { var s = t.st[st], p = Math.round(s.d / s.n * 100); return '<div class="tseg' + (p === 100 ? " full" : st === t.cur ? " now" : "") + '" style="flex:' + s.n + '"><i style="width:' + p + '%"></i></div>'; }).join("");
+// Traffic lights per stage: green = done, amber = under way, red = behind its dates, grey = not started.
+function stageLight(j, t, st) {
+  var s = t.st[st], today = todayStr(), end = j.end_date || j.start_date;
+  if (s.d === s.n) return "g";
+  if (st === "prep" && j.start_date && today >= j.start_date) return "r";
+  if (st === "shoot" && end && today > end) return "r";
+  return st === t.cur || s.d ? "a" : "n";
+}
+var LIGHT_WORD = { g: "Done", a: "Under way", r: "Behind", n: "Not started" };
+function taskLights(j, t) { var o = {}; TSTAGES.forEach(function (st) { if (t.st[st].n) o[st] = stageLight(j, t, st); }); return o; }
+function taskOverall(j, t) {
+  if (t.complete) return { c: "g", w: "Complete" };
+  var L = taskLights(j, t), late = TSTAGES.filter(function (st) { return L[st] === "r"; });
+  if (late.length) return { c: "r", w: "Behind: " + late.map(TLABEL).join(" and ") + " not finished" };
+  return { c: "a", w: "On track · now " + TLABEL(t.cur) };
+}
+function taskSegs(j, t) {
+  var L = taskLights(j, t);
+  return TSTAGES.filter(function (st) { return t.st[st].n; }).map(function (st) { var s = t.st[st], p = Math.round(s.d / s.n * 100); return '<div class="tseg l-' + L[st] + (st === t.cur ? " now" : "") + '" style="flex:' + s.n + '" title="' + esc(TLABEL(st)) + ": " + LIGHT_WORD[L[st]] + " (" + s.d + "/" + s.n + ')"><i style="width:' + (L[st] === "n" ? 0 : Math.max(p, L[st] === "g" ? 0 : 6)) + '%"></i></div>'; }).join("");
 }
 function taskBarCard(j) {
   if (!S.tasksOn) return "";
   var t = taskStats(j);
   if (!t.total) return '<section class="card tbar-card"><div class="card-b tbar-empty"><div class="grow"><b>Task bar</b><div class="small muted">No tasks on this ' + esc(WD().job) + ' yet. Add your default list, then tick things off and watch the bar fill up.</div></div><button class="btn btn-sm" data-act="task-seed" data-id="' + esc(j.id) + '">Add the default tasks</button><button class="btn btn-sm btn-line" data-act="jtab" data-p="tasks">Add my own</button></div></section>';
-  return '<section class="card tbar-card' + (t.complete ? " complete" : "") + '"><div class="card-b"><div class="tbar-top"><b>' + (t.complete ? "Complete ✓" : "Now: " + esc(TLABEL(t.cur))) + '</b><span class="small muted grow">' + t.done + " of " + t.total + " tasks done · " + t.pct + '%</span><button class="btn btn-sm btn-line" data-act="jtab" data-p="tasks">' + (V.jtab === "tasks" ? "Tasks" : "Open tasks") + '</button></div>' +
-    '<div class="tbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + t.pct + '" aria-label="Tasks done">' + taskSegs(t) + "</div>" +
-    '<div class="tbar-labels">' + TSTAGES.filter(function (st) { return t.st[st].n; }).map(function (st) { var s = t.st[st]; return '<span style="flex:' + s.n + '" class="' + (s.d === s.n ? "ok" : st === t.cur ? "now" : "") + '">' + (s.d === s.n ? "✓ " : "") + esc(TLABEL(st)) + "</span>"; }).join("") + "</div></div></section>";
+  var o = taskOverall(j, t), L = taskLights(j, t);
+  return '<section class="card tbar-card tl-' + o.c + (t.complete ? " complete" : "") + '"><div class="card-b"><div class="tbar-top"><b><span class="tdot l-' + o.c + '"></span>' + esc(o.w) + '</b><span class="small muted grow">' + t.done + " of " + t.total + " tasks done · " + t.pct + '%</span><button class="btn btn-sm btn-line" data-act="jtab" data-p="tasks">' + (V.jtab === "tasks" ? "Tasks" : "Open tasks") + '</button></div>' +
+    '<div class="tbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + t.pct + '" aria-label="Tasks done">' + taskSegs(j, t) + "</div>" +
+    '<div class="tbar-labels">' + TSTAGES.filter(function (st) { return t.st[st].n; }).map(function (st) { return '<span style="flex:' + t.st[st].n + '" class="l-' + L[st] + '">' + esc(TLABEL(st)) + ' <em>' + LIGHT_WORD[L[st]] + "</em></span>"; }).join("") + "</div></div></section>";
 }
 function miniTaskBar(j) {
   if (!S.tasksOn) return ""; var t = taskStats(j); if (!t.total) return "";
-  return '<div class="tmini"><div class="tbar mini' + (t.complete ? " complete" : "") + '">' + taskSegs(t) + '</div><div class="small">' + (t.complete ? "Tasks complete ✓" : "Tasks " + t.done + " of " + t.total + " · now " + esc(TLABEL(t.cur))) + "</div></div>";
+  var o = taskOverall(j, t);
+  return '<div class="tmini"><div class="tbar mini">' + taskSegs(j, t) + '</div><div class="small"><span class="tdot l-' + o.c + '"></span>' + (t.complete ? "Tasks complete" : esc(o.w) + " · " + t.done + " of " + t.total) + "</div></div>";
 }
 function tasksHTML(j) {
   var all = jobTasks(j);
   var head = '<div class="toolbar" style="margin:0 0 12px"><span class="small muted">Tick tasks off as you go. The bar moves through each stage until it\'s full.</span><span class="sp"></span>' + (all.length ? "" : '<button class="btn btn-sm" data-act="task-seed" data-id="' + esc(j.id) + '">Add the default tasks</button>') + '<button class="btn btn-sm btn-line" data-act="task-defs">Edit default tasks</button></div>';
   return head + TSTAGES.map(function (st) {
     var l = stageTasks(j, st), d = l.filter(function (x) { return x.done; }).length;
-    return '<section class="card tstage"><div class="card-h"><h2>' + esc(TLABEL(st)) + '</h2><span class="small muted">' + (l.length ? (d === l.length ? "All done ✓" : d + " of " + l.length) : "") + '</span></div><div class="card-b" style="padding:6px 14px"><ul class="shots">' +
+    return '<section class="card tstage"><div class="card-h"><h2>' + (l.length ? '<span class="tdot l-' + stageLight(j, taskStats(j), st) + '"></span>' : "") + esc(TLABEL(st)) + '</h2><span class="small muted">' + (l.length ? (d === l.length ? "All done ✓" : d + " of " + l.length) : "") + '</span></div><div class="card-b" style="padding:6px 14px"><ul class="shots">' +
       l.map(function (x, i) {
         return '<li class="shot' + (x.done ? " done" : "") + '"><button class="shot-tick" data-act="task-tick" data-id="' + esc(x.id) + '" aria-pressed="' + !!x.done + '" aria-label="' + (x.done ? "Mark as not done" : "Mark as done") + '">' + (x.done ? "✓" : "") + "</button>" +
           '<div class="grow shot-main" data-act="task-edit" data-id="' + esc(x.id) + '"><div class="t">' + esc(x.title) + "</div>" + (x.done ? '<div class="small" style="margin-top:2px;color:#0B6B43">Done' + (x.done_by ? " · " + esc(x.done_by) : "") + (x.done_at ? " " + esc(ago(x.done_at)) : "") + "</div>" : "") + "</div>" +
