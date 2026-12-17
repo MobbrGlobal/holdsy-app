@@ -5,6 +5,7 @@ import { ARTICLES, HELP_CATS, searchHelp, helpMd } from "/js/help.js";
 import { cvToText, parseCv, cvNote } from "/js/cvread.js";
 import { industry, allCerts, DASHBOARDS } from "/js/industry.js";
 import { setBrand } from "/js/brand.js";
+import * as CR from "/js/creator.js";
 import { pwaInit, install as pwaInstall, appCardHtml, fillPushBox, pushOn, pushOff, pushTest } from "/js/pwa.js";
 import { mascot, mascotWatch, mascotOn, mascotSet, mascotDemo } from "/js/mascot.js";
 
@@ -20,8 +21,9 @@ var ICON = {
   team: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M19 8v6M16 11h6"/></svg>',
   settings: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>'
 };
+Object.assign(ICON, CR.ICONS);
 var PLANS = {
-  freelancer: { name: "Freelancer", price: { GBP: 19, USD: 24, EUR: 22 }, seats: 1, crew: 5, blurb: "For freelancers and content creators working for clients." },
+  freelancer: { name: "Creator", price: { GBP: 19, USD: 24, EUR: 22 }, seats: 1, crew: 5, blurb: "For content creators, UGC creators, YouTubers, photographers and podcasters." },
   solo: { name: "Solo PM", price: { GBP: 49, USD: 59, EUR: 55 }, seats: 1, blurb: "For one production manager or coordinator." },
   production: { name: "Production company", price: { GBP: 129, USD: 159, EUR: 149 }, seats: 5, blurb: "For a small team running several jobs at once." },
   studio: { name: "Studio", price: { GBP: 349, USD: 449, EUR: 399 }, seats: null, blurb: "For bigger teams and broadcasters." }
@@ -33,24 +35,24 @@ function priceOf(p, c) { return SYM[c || "GBP"] + PLANS[p].price[c || "GBP"]; }
    Checkout (holdsy-billing) applies the code itself and charges straight away. Everything here hides itself once it ends. */
 var XMAS_END = Date.parse("2027-01-09T00:00:00Z");
 function xmasOn() { return Date.now() < XMAS_END; }
-// Christmas price: 50% off Solo and Production; Freelancer has its own (17 Dec 2026): £15/$19/€17 a month for 12 months, or £150/$190/€175 for the first year.
+// Christmas price: 50% off Solo and Production; Creator has its own (17 Dec 2026): £15/$19/€17 a month for 12 months, or £150/$190/€175 for the first year.
 var XMAS_FL = { month: { GBP: 15, USD: 19, EUR: 17 }, year: { GBP: 150, USD: 190, EUR: 175 } };
 function halfOf(p, c) { if (p === "freelancer") return SYM[c || "GBP"] + XMAS_FL.month[c || "GBP"]; var v = PLANS[p].price[c || "GBP"] / 2; return SYM[c || "GBP"] + (v % 1 ? v.toFixed(2) : v); }
 function xmFl() { var c = (S.company && S.company.currency) || (S.ob && S.ob.cur) || "GBP"; return halfOf("freelancer", c) + " a month for 12 months, or " + halfYearOf("freelancer", c) + " for your first year"; }
 function xmasStrip(btn) {
   if (!xmasOn()) return "";
-  return '<div class="xmas"><img src="/media/mascot/xmas.webp" alt="" width="58" height="76"><div><b>Christmas offer: ' + (S.company && planKey() === "freelancer" ? "Freelancer for " + halfOf("freelancer", S.company.currency || "GBP") + " a month" : "50% off") + '</b><span>Pay by 8 January: Solo PM or Production company at half price for 12 months on monthly, or half your first year on yearly. Freelancer: ' + xmFl() + '. It goes on automatically.</span></div>' + (btn || "") + "</div>";
+  return '<div class="xmas"><img src="/media/mascot/xmas.webp" alt="" width="58" height="76"><div><b>Christmas offer: ' + (S.company && planKey() === "freelancer" ? "Creator for " + halfOf("freelancer", S.company.currency || "GBP") + " a month" : "50% off") + '</b><span>Pay by 8 January: Solo PM or Production company at half price for 12 months on monthly, or half your first year on yearly. Creator: ' + xmFl() + '. It goes on automatically.</span></div>' + (btn || "") + "</div>";
 }
 function viewAs() { if (!S.admin) return ""; try { var v = localStorage.getItem("holdsy-view-as") || ""; return PLANS[v] ? v : ""; } catch (e) { return ""; } }
 // Plans that can send urgent call-outs (the database checks this too: public.can_urgent_callout).
 function callOutOn() { var k = planKey(); return k === "production" || k === "studio"; }
-// Most crew a plan can keep on file (null = no limit). Freelancer: 5 (17 Dec 2026).
+// Most crew a plan can keep on file (null = no limit). Creator: 5 (17 Dec 2026).
 function crewCap() { return PLANS[planKey()].crew || null; }
 function planKey() { return viewAs() || (S.company && PLANS[S.company.plan] ? S.company.plan : "production"); }
 function seatsUsed() { return S.members.length + S.invites.filter(function (i) { return new Date(i.created_at).getTime() + 14 * 864e5 > Date.now(); }).length; }
 function wantedPlan() {
-  var m = location.hash.match(/^#signup-(freelancer|solo|production)$/);
-  if (m) { try { localStorage.setItem("holdsy-plan", m[1]); } catch (e) { /* storage off */ } return m[1]; }
+  var m = location.hash.match(/^#signup-(creator|freelancer|solo|production)$/);
+  if (m) { var k = m[1] === "creator" ? "freelancer" : m[1]; try { localStorage.setItem("holdsy-plan", k); } catch (e) { /* storage off */ } return k; }
   try { var v = localStorage.getItem("holdsy-plan"); return v === "solo" || v === "freelancer" ? v : "production"; } catch (e) { return "production"; }
 }
 // What the page was opened with (Supabase clears its own tokens from the address bar).
@@ -84,6 +86,8 @@ function openDrawer(title, body, foot) {
   var f = $("#dbody input, #dbody select, #dbody textarea"); if (f && window.innerWidth > 820) setTimeout(function () { if (!$("#drawer").contains(document.activeElement)) f.focus(); }, 60);
 }
 function closeDrawer() { $("#scrim").classList.remove("on"); $("#drawer").classList.remove("on"); }
+// Creator workspace (17 Dec 2026): shares these helpers
+CR.init({ S: S, V: V, $: $, q: q, run: run, toast: toast, openDrawer: openDrawer, closeDrawer: closeDrawer, refresh: refresh, render: render, go: go, byId: byId, cur: cur, todayStr: todayStr, IND: IND, WD: WD, pill: pill });
 async function run(fn, btn) {
   if (btn) btn.disabled = true;
   try { return await fn(); }
@@ -126,7 +130,8 @@ async function loadAll() {
     sb.from("rtw_checks").select("*").eq("company_id", S.cid).order("checked_on", { ascending: false }).order("created_at", { ascending: false }),
     sb.from("job_tasks").select("*").eq("company_id", S.cid).order("pos").order("created_at"),
     sb.from("task_defaults").select("*").eq("company_id", S.cid).order("pos").order("created_at")
-  ]);
+  ].concat(CR.TABLES.map(function (t) { return sb.from(t).select("*").eq("company_id", S.cid).order("created_at"); })));
+  CR.TABLES.forEach(function (t, i) { var r0 = res[res.length - CR.TABLES.length + i]; S[t] = r0 && !r0.error ? r0.data || [] : []; });
   S.company = q(res[0]); setCountry(S.company && S.company.country); S.crew = q(res[1]); S.jobs = q(res[2]); S.roles = q(res[3]); S.asks = q(res[4]); S.activity = q(res[5]); S.members = q(res[6]);
   S.clients = res[7].error ? [] : res[7].data; S.enquiries = res[8].error ? [] : res[8].data; S.quotes = res[9].error ? [] : res[9].data; S.posts = res[10].error ? [] : res[10].data; S.apps = res[11].error ? [] : res[11].data; S.off = res[12] && !res[12].error ? res[12].data || [] : [];
   var opt = function (i) { return res[i] && !res[i].error ? res[i].data || [] : []; };
@@ -341,12 +346,12 @@ var OB_TAGS = {
   tv: ["Floor Manager", "Vision Mixer", "Researcher", "Self-shooting PD", "Sound"],
   film: ["DoP", "1st AC", "Gaffer", "Key Grip", "Script Supervisor"],
   theatre: ["Stage Manager", "DSM", "Head of LX", "Flys", "Wardrobe"],
-  freelance: ["Second Shooter", "Sound Recordist", "Editor", "Photo Assistant", "Motion Designer"]
+  freelance: ["Videographer", "Photographer", "Editor", "Model", "Make-up Artist"]
 };
-var OB_IND = [["tv", "TV", "📺"], ["film", "Film", "🎬"], ["theatre", "Theatre", "🎭"], ["freelance", "Freelance & content", "🎥"], ["production", "A mix", "✨"]];
+var OB_IND = [["tv", "TV", "📺"], ["film", "Film", "🎬"], ["theatre", "Theatre", "🎭"], ["freelance", "Creator", "🎥"], ["production", "A mix", "✨"]];
 var OB_FEAT = {
-  freelancer: ["1 user", "Enquiries, quotes and client invoices", "Card payments and client sign-off on cuts", "Shot lists, call sheets and a task bar on every job", "Bring in up to 5 crew of your own"],
-  solo: ["1 user", "Everything in Freelancer", "Unlimited crew of your own", "\u201cWho\u2019s free?\u201d to several crew at once", "1st and 2nd holds, crew files and start forms"],
+  freelancer: ["1 user", "Creator dashboard, content planner and calendar", "Brand deals, campaigns and deliverables tracker", "Shoot plans with templates for UGC, YouTube, reels, TikTok and more", "Quotes, invoices, card payments and client sign-off", "Up to 5 collaborators"],
+  solo: ["1 user", "Quotes, client invoices and client sign-off", "Unlimited crew of your own", "\u201cWho\u2019s free?\u201d to several crew at once", "1st and 2nd holds, crew files and start forms"],
   production: ["Up to 5 users", "Everything in Solo PM", "Urgent call-outs to all your crew", "Deal memos, e-sign and start forms", "Crew invoices and payment runs"],
   studio: ["Unlimited users", "Everything in Production company", "We move your crew list over for you", "Priority support"]
 };
@@ -390,7 +395,7 @@ function trialPrice(k, c) { return '<span class="tp-free">Free for 14 days</span
 function onboardView() {
   if (S.inviteMsg) { setTimeout(function () { toast(S.inviteMsg, S.inviteBad); S.inviteMsg = ""; S.inviteBad = false; }, 50); }
   var nm = (S.user.user_metadata && S.user.user_metadata.name) || "", us = signupUS();
-  var ob = S.ob || (S.ob = { step: 2, name: "", me: nm, ind: /theatre/i.test(location.search + location.hash) ? "theatre" : "", country: us ? "US" : "GB", cur: us ? "USD" : "GBP", plan: wantedPlan(), interval: wantedInterval() });
+  var ob = S.ob || (S.ob = { step: 2, name: "", me: nm, ind: /theatre/i.test(location.search + location.hash) ? "theatre" : wantedPlan() === "freelancer" ? "freelance" : "", country: us ? "US" : "GB", cur: us ? "USD" : "GBP", plan: wantedPlan(), interval: wantedInterval() });
   if (ob.step === 3) return obPlanStep(ob);
   var ind = ob.ind || "production";
   app.innerHTML = obShell(2,
@@ -415,10 +420,10 @@ function onboardView() {
   });
   f.elements.country.addEventListener("change", function (e) { if (e.target.value === "US") f.elements.cur.value = "USD"; else if (e.target.value === "GB") f.elements.cur.value = "GBP"; });
   f.addEventListener("submit", function (e) { e.preventDefault(); keep(); ob.name = ob.name.trim(); ob.me = ob.me.trim(); ob.step = 3;
-    if (!ob.planPicked) ob.plan = ob.ind === "freelance" ? "freelancer" : (ob.plan === "freelancer" && !/#signup-freelancer/.test(ARRIVED) ? "production" : ob.plan); obPlanStep(ob); window.scrollTo(0, 0); });
+    if (!ob.planPicked) ob.plan = ob.ind === "freelance" ? "freelancer" : (ob.plan === "freelancer" && !/#signup-(freelancer|creator)/.test(ARRIVED) ? "production" : ob.plan); obPlanStep(ob); window.scrollTo(0, 0); });
 }
 function obIndCap(k) {
-  var words = { production: ["shoot day", "all types of production"], tv: ["record day", "TV"], film: ["shoot day", "film"], theatre: ["show and rehearsal", "theatre"], freelance: ["shoot day", "freelance and content work"] }[k] || ["shoot day", "production"];
+  var words = { production: ["shoot day", "all types of production"], tv: ["record day", "TV"], film: ["shoot day", "film"], theatre: ["show and rehearsal", "theatre"], freelance: ["shoot", "creators"] }[k] || ["shoot day", "production"];
   return "<b>Holdsy, set up for " + esc(words[1]) + "</b><p>Your role list starts with " + esc(OB_TAGS[k].slice(0, 3).join(", ")) + " and more, and crew messages talk about the " + esc(words[0]) + ".</p><p>Prices, quotes and invoices use your currency. Type any role you like; nothing is fixed.</p>";
 }
 function obPlanStep(ob) {
@@ -486,7 +491,7 @@ async function handleInvite() {
 /* ---------- shell ---------- */
 function shell() {
   var n = needsYou().length + depsWaiting().length + emptyRoles().length + doubleBooked().length + paperIssues().length + S.apps.filter(function (x) { return x.status === "new"; }).length + (bizOn() ? S.enquiries.filter(function (e) { return e.status === "new"; }).length : 0);
-  var NAV = NAV0.map(function (x) { return x[0] === "jobs" ? ["jobs", WD().Jobs] : x; });
+  var NAV = (CR.on() ? CR.NAV : NAV0).map(function (x) { return x[0] === "jobs" ? ["jobs", WD().Jobs] : x; });
   var nav = NAV.map(function (x) { return '<button data-go="' + x[0] + '" aria-current="' + (V.view === x[0] || (x[0] === "jobs" && V.view === "job")) + '">' + ICON[x[0]] + esc(x[1]) + (x[0] === "today" && n ? '<span class="count">' + n + "</span>" : "") + "</button>"; }).join("");
   var who = (S.member && S.member.name) || S.user.email;
   var navTop = NAV.map(function (x) { return '<button data-go="' + x[0] + '" aria-current="' + (V.view === x[0] || (x[0] === "jobs" && V.view === "job")) + '">' + esc(x[1]) + (x[0] === "today" && n ? '<span class="count">' + n + "</span>" : "") + "</button>"; }).join("");
@@ -497,14 +502,14 @@ function shell() {
     (S.companies.length > 1 ? '<label>Company<select id="cosel">' + S.companies.map(function (c) { return '<option value="' + esc(c.id) + '"' + (c.id === S.cid ? " selected" : "") + ">" + esc(c.name) + "</option>"; }).join("") + "</select></label>" : "") +
     '<button data-go="settings">Settings</button><button data-go="team">Team</button>' + (S.admin ? '<button data-go="admin">Holdsy admin</button>' : "") + '<a href="/help.html" target="_blank" rel="noopener">Help centre</a><button data-act="signout">Sign out</button></div></details></div></header>' +
     '<main><div class="top"><h1 id="title"></h1><span class="sp"></span><div id="topacts" class="toolbar" style="margin:0"></div></div><div id="page"></div></main>' +
-    '<nav class="bnav">' + NAV.filter(function (x) { return x[0] !== "team" && x[0] !== "settings"; }).map(function (x) { return '<button data-go="' + x[0] + '" aria-current="' + (V.view === x[0] || (x[0] === "jobs" && V.view === "job")) + '">' + ICON[x[0]] + esc(x[1]) + (x[0] === "today" && n ? '<span class="count">' + n + "</span>" : "") + "</button>"; }).join("") + "</nav>";
+    '<nav class="bnav">' + NAV.filter(function (x) { return x[0] !== "team" && x[0] !== "settings" && (!CR.on() || ["today", "jobs", "content", "calendar", "brands"].indexOf(x[0]) > -1); }).map(function (x) { return '<button data-go="' + x[0] + '" aria-current="' + (V.view === x[0] || (x[0] === "jobs" && V.view === "job")) + '">' + ICON[x[0]] + esc(x[1]) + (x[0] === "today" && n ? '<span class="count">' + n + "</span>" : "") + "</button>"; }).join("") + "</nav>";
   var cs = $("#cosel"); if (cs) cs.addEventListener("change", function () { S.cid = cs.value; try { localStorage.setItem("holdsy-company", S.cid); } catch (e) { /* storage off */ } refresh(true); });
 }
 function render() {
   if (needsCard()) { cardView(); if (S.inviteMsg) { toast(S.inviteMsg, S.inviteBad); S.inviteMsg = ""; S.inviteBad = false; } return; }
   shell();
   var page = $("#page"), title = $("#title"), acts = $("#topacts");
-  var views = { admin: S.admin ? viewAdmin : viewToday, invoices: viewInvoices, today: viewToday, jobs: viewJobs, job: viewJob, crew: viewCrew, clients: viewClients, team: viewTeam, settings: viewSettings };
+  var views = { admin: S.admin ? viewAdmin : viewToday, invoices: viewInvoices, today: CR.on() ? CR.viewHome : viewToday, content: CR.viewContent, calendar: CR.viewCalendar, brands: CR.viewBrands, campaign: function (pg, t, a) { CR.viewCampaign(pg, t, a, V.id); }, jobs: viewJobs, job: viewJob, crew: viewCrew, clients: viewClients, team: viewTeam, settings: viewSettings };
   (views[V.view] || viewToday)(page, title, acts);
   var bb = billingBanner(); if (bb) page.insertAdjacentHTML("afterbegin", bb);
   var eb = emailBanner(); if (eb) page.insertAdjacentHTML("afterbegin", eb);
@@ -528,7 +533,7 @@ function route() {
     p = ["settings"];
     if (ok) [3000, 8000].forEach(function (t) { setTimeout(function () { if (S.company) refresh().catch(function () { }); }, t); });
   }
-  if (p[0] === "job" && p[1]) { if (V.id !== p[1]) V.jtab = "crew"; V.view = "job"; V.id = p[1]; } else if (["today", "jobs", "crew", "invoices", "clients", "team", "settings", "admin"].indexOf(p[0]) > -1) { V.view = p[0]; V.id = ""; } else { V.view = "today"; V.id = ""; }
+  if (p[0] === "job" && p[1]) { if (V.id !== p[1]) V.jtab = CR.on() ? "plan" : "crew"; V.view = "job"; V.id = p[1]; } else if (p[0] === "campaign" && p[1]) { V.view = "campaign"; V.id = p[1]; } else if (["today", "jobs", "crew", "invoices", "clients", "team", "settings", "admin", "content", "calendar", "brands"].indexOf(p[0]) > -1) { V.view = p[0]; V.id = ""; } else { V.view = "today"; V.id = ""; }
   if (S.company) render();
 }
 
@@ -803,6 +808,7 @@ function jobForm(j) {
     var data = { title: el.title.value.trim(), start_date: el.start.value || null, end_date: el.end.value || el.start.value || null, location: el.location.value.trim() || null, notes: el.notes.value.trim() || null, chase_after_hours: Math.min(168, Math.max(1, +el.chase.value || 24)), give_up_after_hours: Math.min(336, Math.max(2, +el.giveup.value || 48)), auto_next: el.auto.checked, release_when_full: el.release.checked };
     if (el.client) data.client_id = el.client.value || null;
     if (el.kind) data.kind = el.kind.value || null;
+    if (!j.id && CR.on() && V.view === "campaign" && V.id) data.campaign_id = V.id;
     if (data.give_up_after_hours <= data.chase_after_hours) { err.textContent = "\"Move on after\" needs to be longer than \"Chase after\"."; return; }
     await run(async function () {
       if (j.id) { q(await sb.from("jobs").update(data).eq("id", j.id)); toast("Job saved"); closeDrawer(); await refresh(); return; }
@@ -829,7 +835,7 @@ function viewJob(page, title, acts) {
   var rs = S.roles.filter(function (r) { return r.job_id === j.id; });
   var hasAsks = S.asks.some(function (a) { return a.job_id === j.id; });
   acts.innerHTML = '<button class="btn btn-ghost" data-act="save-tpl" data-id="' + esc(j.id) + '">Save as template</button><button class="btn btn-line" data-act="edit-job" data-id="' + esc(j.id) + '">Edit</button>' +
-    (j.status === "draft" ? '<button class="btn btn-ora" data-act="start-job" data-id="' + esc(j.id) + '"' + (hasAsks ? "" : " disabled title=\"Add crew to a role first\"") + ">Start asking crew</button>" : "") +
+    (j.status === "draft" ? '<button class="btn btn-ora" data-act="start-job" data-id="' + esc(j.id) + '"' + (hasAsks ? "" : " disabled title=\"Add crew to a role first\"") + ">" + (CR.on() ? "Ask collaborators" : "Start asking crew") + "</button>" : "") +
     (j.status === "live" ? '<button class="btn btn-line" data-act="pause-job" data-id="' + esc(j.id) + '">Pause</button>' : "") +
     (j.status === "done" || j.status === "cancelled" ? '<button class="btn btn-line" data-act="reopen-job" data-id="' + esc(j.id) + '">Reopen</button>' : "");
   var jact = S.activity.filter(function (x) { return x.job_id === j.id; });
@@ -838,13 +844,14 @@ function viewJob(page, title, acts) {
   if (V.jtab === "shots" && !IND().tools.shots && !jobShots(j).length) V.jtab = "crew";
   page.innerHTML = '<p class="muted" style="margin-top:-8px">' + esc(dates(j.start_date, j.end_date)) + (j.location ? " · " + esc(j.location) : "") + (jc.length ? " · " + jc.length + " call" + (jc.length === 1 ? "" : "s") : "") + " · chases after " + j.chase_after_hours + "h, moves on after " + j.give_up_after_hours + "h" + (j.auto_next ? "" : " · asks one at a time only when you say") + "</p>" + jobBizCard(j) + taskBarCard(j) +
     (j.status === "draft" ? '<div class="card" style="background:var(--lil3);border-color:var(--lil2)"><div class="card-b"><b>Next:</b> add people to each role in the order you\'d like them asked, then press <b>Start asking crew</b>. Holdsy emails the first person, chases, and moves down the list until each role is full.</div></div>' : "") +
-    jobTabs(j) + (V.jtab === "schedule" ? scheduleHTML(j) : V.jtab === "tour" ? tourHTML(j) : V.jtab === "post" && bizOn() ? postHTML(j) : V.jtab === "client" && bizOn() ? clientViewHTML(j) : V.jtab === "shots" ? shotsHTML(j) : V.jtab === "tasks" && S.tasksOn ? tasksHTML(j) : V.jtab === "callsheet" ? callsheetHTML(j) : V.jtab === "paperwork" ? paperworkHTML(j) :
+    jobTabs(j) + (V.jtab === "schedule" ? scheduleHTML(j) : V.jtab === "tour" ? tourHTML(j) : V.jtab === "post" && bizOn() ? postHTML(j) : V.jtab === "client" && bizOn() ? clientViewHTML(j) : V.jtab === "shots" ? shotsHTML(j) : V.jtab === "plan" && CR.on() ? CR.planTab(j) : V.jtab === "tasks" && S.tasksOn ? tasksHTML(j) : V.jtab === "callsheet" ? callsheetHTML(j) : V.jtab === "paperwork" ? paperworkHTML(j) :
     '<div class="cols"><div>' + (rs.length ? rs.map(function (r) { return roleCard(j, r); }).join("") : '<div class="card empty">No roles yet.</div>') +
     '<button class="btn btn-line" data-act="add-role" data-id="' + esc(j.id) + '">+ Add a role</button></div>' +
     '<section class="card"><div class="card-h"><h2>Activity</h2></div><div class="card-b">' + activityHTML(jact) + "</div>" + (j.notes ? '<div class="card-b" style="border-top:1px solid var(--line)"><div class="small muted" style="font-weight:800">Notes for crew</div><div style="white-space:pre-wrap">' + esc(j.notes) + "</div></div>" : "") + "</section></div>");
   if (V.jtab === "callsheet") bindCallsheet(j);
   if (V.jtab === "shots") bindShots(j);
   if (V.jtab === "tasks") bindTasks(j);
+  if (V.jtab === "plan" && CR.on()) CR.bindPlan(j);
   if (V.jtab === "post") bindPost(j);
   if (V.jtab === "client") bindClientView(j);
 }
@@ -910,7 +917,7 @@ async function moveRank(a, d) {
 
 /* ---------- crew ---------- */
 function viewCrew(page, title, acts) {
-  title.textContent = "Crew";
+  title.textContent = CR.on() ? "Collaborators" : "Crew";
   acts.innerHTML = (S.crew.length ? '<button class="btn btn-line" data-act="avail-all">Ask for availability</button>' : "") + '<button class="btn btn-line" data-act="import">Import from Excel</button><button class="btn" data-act="add-crew">+ Add crew</button>';
   var v = V.crewQ.toLowerCase(), kinds = [], showCerts = IND().tools.calls || (S.certs || []).length > 0;
   (S.certs || []).forEach(function (x) { if (kinds.indexOf(x.kind) < 0) kinds.push(x.kind); }); kinds.sort();
@@ -922,7 +929,7 @@ function viewCrew(page, title, acts) {
   page.innerHTML = '<div class="toolbar"><input id="cq" class="search" placeholder="Search name, role, town" value="' + esc(V.crewQ) + '">' + (kinds.length ? '<select id="certf" class="mini-sel" aria-label="Filter by certificate" style="min-height:40px"><option value="">Any certificate</option>' + kinds.map(function (k) { return '<option' + (V.certF === k ? " selected" : "") + ">" + esc(k) + "</option>"; }).join("") + "</select>" : "") +
     (rtwOn && S.crew.length ? '<select id="rtwflt" class="mini-sel" aria-label="Filter by right to work" style="min-height:40px"><option value="">Right to work: everyone</option><option value="booked"' + (V.rtwF === "booked" ? " selected" : "") + ">Booked soon, not covered (" + rtwN.booked + ')</option><option value="need"' + (V.rtwF === "need" ? " selected" : "") + ">Needs a check (" + rtwN.need + ')</option><option value="ok"' + (V.rtwF === "ok" ? " selected" : "") + ">Checked (" + rtwN.ok + ")</option></select>" : "") +
     '<span class="sp"></span><span class="small muted">' + S.crew.length + (crewCap() ? " of " + crewCap() : "") + " on your list</span></div>" +
-    (crewCap() && S.crew.length >= crewCap() ? '<div class="note" style="margin:0 0 12px">' + esc(PLANS[planKey()].name) + " has room for " + crewCap() + " crew. " + (isOwner() && !viewAs() ? 'To bring in more people, switch to <b>Solo PM</b> for unlimited crew. <button class="link" data-go="settings">See plans</button>' : "Ask your account owner about switching to Solo PM.") + "</div>" : "") +
+    (crewCap() && S.crew.length >= crewCap() ? '<div class="note" style="margin:0 0 12px">' + esc(PLANS[planKey()].name) + " has room for " + crewCap() + (CR.on() ? " collaborators. " : " crew. ") + (isOwner() && !viewAs() ? 'To bring in more people, switch to <b>Solo PM</b> for unlimited crew. <button class="link" data-go="settings">See plans</button>' : "Ask your account owner about switching to Solo PM.") + "</div>" : "") +
     (S.crew.length ? '<section class="card"><div class="card-b" style="padding-top:6px"><table class="tbl"><thead><tr><th>Name</th><th>Role</th><th class="hide-m">Town</th><th class="hide-m">Day rate</th><th class="hide-m">Booked</th><th class="hide-m">Availability</th><th class="hide-m">Paperwork</th>' + (showCerts ? '<th class="hide-m">Certificates</th>' : "") + '</tr></thead><tbody>' +
       cs.map(function (c) { var n = S.asks.filter(function (a) { return a.crew_id === c.id && a.status === "confirmed"; }).length; return '<tr data-act="edit-crew" data-id="' + esc(c.id) + '"><td><b>' + esc(c.name) + '</b><div class="small muted">' + esc(c.email) + "</div></td><td>" + esc(c.role) + '</td><td class="hide-m">' + esc(c.town) + '</td><td class="hide-m">' + esc(money(c.day_rate, cur())) + '</td><td class="hide-m">' + (n ? n + " job" + (n === 1 ? "" : "s") : "") + '</td><td class="hide-m small">' + availSummary(c) + '</td><td class="hide-m"><div class="pw">' + paperChips(c.id) + "</div></td>" + (showCerts ? '<td class="hide-m"><div class="pw">' + certChips(c.id, 3) + "</div></td>" : "") + "</tr>"; }).join("") + "</tbody></table>" + (cs.length ? "" : '<div class="empty">No matches.</div>') + "</div></section>"
       : '<div class="card empty"><div class="big">👥</div><p>Your crew list is empty. Add the people you book, or import a spreadsheet.</p><div class="toolbar" style="justify-content:center"><button class="btn" data-act="add-crew">+ Add crew</button><button class="btn btn-line" data-act="import">Import a list</button></div></div>');
@@ -1803,7 +1810,7 @@ function billingBlock(c, cur) {
         '<div class="pc-btns"><button class="btn btn-sm" data-act="billing-checkout" data-plan="' + p + '" data-int="month">Monthly · ' + (xm ? "<s>" + priceOf(p, cur2) + "</s> " + halfOf(p, cur2) : priceOf(p, cur2)) + '/mo</button>' +
         '<button class="btn btn-sm btn-line" data-act="billing-checkout" data-plan="' + p + '" data-int="year">Yearly · ' + (xm ? "<s>" + yearOf(p, cur2) + "</s> " + halfYearOf(p, cur2) : yearOf(p, cur2)) + '/yr<em class="pc-save">' + (xm ? (p === "freelancer" ? "Christmas price, first year" : "half your first year") : "2 months free") + '</em></button></div></div>';
     }).join("") + '<div class="plancard studio"><b>Studio</b><span class="small muted">' + esc(PLANS.studio.blurb) + '</span><a class="btn btn-sm btn-ghost" href="mailto:hello@holdsy.app?subject=Holdsy%20Studio">Talk to us</a></div></div>';
-    out += '<p class="small muted" style="margin:8px 0 0">' + (xm ? "Christmas, paid today: Solo PM and Production at half price for 12 months on monthly or half your first year on yearly; Freelancer " + xmFl() + ". " : "") + "Yearly is paid up front for 12 months" + (trial && !xm ? "; if your trial has days left, the payment is taken when it ends" : "") + ", with a full refund if you ask within 14 days. Secure checkout by Stripe. Cancel monthly any time.</p>";
+    out += '<p class="small muted" style="margin:8px 0 0">' + (xm ? "Christmas, paid today: Solo PM and Production at half price for 12 months on monthly or half your first year on yearly; Creator " + xmFl() + ". " : "") + "Yearly is paid up front for 12 months" + (trial && !xm ? "; if your trial has days left, the payment is taken when it ends" : "") + ", with a full refund if you ask within 14 days. Secure checkout by Stripe. Cancel monthly any time.</p>";
   }
   return out + "</div>";
 }
@@ -1839,7 +1846,7 @@ function planCard() {
   if (S.admin) {
     var v = viewAs();
     out += '<div style="border-top:1px solid var(--line);margin-top:14px;padding-top:12px"><div class="small" style="font-weight:700;margin-bottom:6px">Holdsy admin · preview the app as</div><div class="toolbar" style="margin:0">' +
-      [["", "My real plan"], ["freelancer", "Freelancer"], ["solo", "Solo PM"], ["production", "Production"], ["studio", "Studio"]].map(function (x) { return '<button class="btn btn-sm' + (v === x[0] ? "" : " btn-line") + '" data-act="view-as" data-plan="' + x[0] + '">' + x[1] + "</button>"; }).join("") +
+      [["", "My real plan"], ["freelancer", "Creator"], ["solo", "Solo PM"], ["production", "Production"], ["studio", "Studio"]].map(function (x) { return '<button class="btn btn-sm' + (v === x[0] ? "" : " btn-line") + '" data-act="view-as" data-plan="' + x[0] + '">' + x[1] + "</button>"; }).join("") +
       '</div><p class="small muted" style="margin:6px 0 0">Only changes what you see. Your company stays on ' + esc(PLANS[S.company.plan] ? PLANS[S.company.plan].name : S.company.plan) + ".</p></div>";
   }
   return out;
@@ -2101,7 +2108,8 @@ function memoView(m) {
 function jobTabs(j) {
   var n = (S.memos || []).filter(function (m) { return m.job_id === j.id && m.status === "declined"; }).length;
   var T = IND().tools, nc = jobCalls(j).length, dw = (S.deps || []).filter(function (d) { var a = byId(S.asks, d.ask_id); return d.status === "requested" && a && a.job_id === j.id; }).length;
-  var tabs = [["crew", "Crew" + (dw ? " (" + dw + ")" : "")]];
+  var tabs = [["crew", (CR.on() ? "Collaborators" : "Crew") + (dw ? " (" + dw + ")" : "")]];
+  if (CR.on()) tabs.unshift(["plan", "Shoot plan"]);
   if (S.tasksOn) { var tl = jobTasks(j); tabs.push(["tasks", "Tasks" + (tl.length ? " (" + tl.filter(function (x) { return x.done; }).length + "/" + tl.length + ")" : "")]); }
   if (T.calls || nc) tabs.push(["schedule", "Schedule" + (nc ? " (" + nc + ")" : "")]);
   if (T.tour || jobStops(j).length) tabs.push(["tour", "Tour" + (jobStops(j).length ? " (" + jobStops(j).length + ")" : "")]);
@@ -2620,6 +2628,7 @@ document.addEventListener("click", async function (e) {
   var b = e.target.closest("[data-act]"); if (!b) return;
   var a = b.getAttribute("data-act"), id = b.getAttribute("data-id");
   try {
+    if (await CR.act(a, id, b)) return;
     if (await theatreAct(a, id, b)) return;
     if (a === "itab") { V.itab = b.getAttribute("data-p"); render(); return; }
     if (a === "inv-open") { invoiceView((S.invoices || []).find(function (x) { return x.id === id; })); return; }
@@ -2794,7 +2803,7 @@ document.addEventListener("click", async function (e) {
     else if (a === "tips") { await run(async function () { q(await sb.rpc("set_tips", { p_company: S.cid, p_off: !S.company.tips_off })); await refresh(); toast(S.company.tips_off ? "Tips emails off" : "Tips emails on"); }, b).catch(function () { }); }
     else if (a === "invite") inviteForm();
     else if (a === "mkt") { await run(async function () { S.mkt = !!q(await sb.rpc("set_marketing", { p_opt: !S.mkt, p_source: "settings" })); render(); toast(S.mkt ? "You'll get the occasional Holdsy update" : "You won't get Holdsy updates"); }, b); }
-    else if (a === "give-export") { await run(async function () { var rows = q(await sb.rpc("admin_giveaway_entries")) || []; if (!rows.length) { toast("No giveaway entries yet"); return; } var F = { under_20: "Under 20", "20_100": "20-100", "100_plus": "100+" }; var csv = "Entered,Name,Role,Email,Company,Website,Freelancers a year,Books crew by,Other,Most annoying part,Mobbr listing,Holdsy updates,Status\n" + rows.map(function (r) { return [r.created_at ? r.created_at.slice(0, 16).replace("T", " ") : "", r.name, r.role, r.email, r.company_name, r.website, F[r.freelancers_per_year] || r.freelancers_per_year, (r.booking_methods || []).join("; "), r.booking_other, r.pain_point, r.list_on_crewandco ? "Yes" : "No", r.marketing_opt_in ? "Yes" : "No", r.status].map(csvCell).join(","); }).join("\n"); var a2 = document.createElement("a"); a2.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a2.download = "holdsy-giveaway-entries.csv"; a2.click(); toast(rows.length + " entr" + (rows.length === 1 ? "y" : "ies") + " exported"); }, b); }
+    else if (a === "give-export") { await run(async function () { var rows = q(await sb.rpc("admin_giveaway_entries")) || []; if (!rows.length) { toast("No giveaway entries yet"); return; } var F = { under_20: "Under 20", "20_100": "20-100", "100_plus": "100+" }; var csv = "Entered,Name,Role,Email,Company,Website,Creators a year,Books crew by,Other,Most annoying part,Mobbr listing,Holdsy updates,Status\n" + rows.map(function (r) { return [r.created_at ? r.created_at.slice(0, 16).replace("T", " ") : "", r.name, r.role, r.email, r.company_name, r.website, F[r.freelancers_per_year] || r.freelancers_per_year, (r.booking_methods || []).join("; "), r.booking_other, r.pain_point, r.list_on_crewandco ? "Yes" : "No", r.marketing_opt_in ? "Yes" : "No", r.status].map(csvCell).join(","); }).join("\n"); var a2 = document.createElement("a"); a2.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a2.download = "holdsy-giveaway-entries.csv"; a2.click(); toast(rows.length + " entr" + (rows.length === 1 ? "y" : "ies") + " exported"); }, b); }
     else if (a === "mkt-export") { await run(async function () { var rows = q(await sb.rpc("admin_marketing_list")) || []; if (!rows.length) { toast("Nobody has signed up for updates yet"); return; } var csv = "Email,Name,Company,Source,Agreed on\n" + rows.map(function (r) { return [r.email, r.name, r.company_name, r.source, r.consent_at ? r.consent_at.slice(0, 10) : ""].map(csvCell).join(","); }).join("\n"); var a2 = document.createElement("a"); a2.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a2.download = "holdsy-marketing-list.csv"; a2.click(); toast(rows.length + " contact" + (rows.length === 1 ? "" : "s") + " exported"); }, b); }
     else if (a === "card-go") { var cp = (document.querySelector("[name=cplan]:checked") || {}).value || "production"; try { await billingGo("checkout", cp, b, "signup"); } catch (x) { var er = document.querySelector(".box .err"); if (er) er.textContent = friendly(x); } }
     else if (a === "bill-int") { setWantedInterval(b.getAttribute("data-int")); render(); }
@@ -3252,7 +3261,7 @@ function dashKey() {
 function WD() { return IND().words; }
 function dashSwitch() {
   var k = dashKey();
-  return '<div class="dashsw" role="tablist" aria-label="Dashboard">' + DASHBOARDS.map(function (d) { var it = industry(d); return '<button type="button" role="tab" data-act="dash" data-k="' + d + '" aria-selected="' + (k === d) + '">' + esc(it.short) + '<span class="dsw-x"> ' + (d === "production" ? "types" : "production") + "</span>" + "</button>"; }).join("") + "</div>";
+  return '<div class="dashsw" role="tablist" aria-label="Dashboard">' + DASHBOARDS.map(function (d) { var it = industry(d); return '<button type="button" role="tab" data-act="dash" data-k="' + d + '" aria-selected="' + (k === d) + '">' + esc(it.short) + '<span class="dsw-x"> ' + (d === "production" ? "types" : d === "freelance" ? "workspace" : "production") + "</span>" + "</button>"; }).join("") + "</div>";
 }
 async function setDash(k, btn) {
   if (DASHBOARDS.indexOf(k) < 0) return;

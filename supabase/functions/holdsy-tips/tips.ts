@@ -8,7 +8,7 @@ export function esc(v: unknown): string {
   return String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 function longDate(v: unknown): string { const t = new Date(String(v ?? "")); return isNaN(t.getTime()) ? "the day your trial ends" : t.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/London" }); }
-function planName(p: unknown): string { return p === "freelancer" ? "Freelancer" : p === "solo" ? "Solo PM" : p === "studio" ? "Studio" : "Production company"; }
+function planName(p: unknown): string { return p === "freelancer" ? "Creator" : p === "solo" ? "Solo PM" : p === "studio" ? "Studio" : "Production company"; }
 function first(name: unknown): string { return String(name ?? "").trim().split(/\s+/)[0] || "there"; }
 function shell(company: string, subject: string, preview: string, why: string, body: string, appUrl: string): string {
   const pad = "&#847;&zwnj;&nbsp;".repeat(40);
@@ -31,7 +31,7 @@ function button(href: string, label: string): string {
 <p style="margin:8px 0 0;font-size:12px;color:#6B6B65">Or copy this link: <a href="${esc(href)}" style="color:#6B6B65;word-break:break-all">${esc(href)}</a></p>`;
 }
 
-// Freelancer plan (17 Dec 2026): trial emails about clients, quotes and invoices, not booking crew.
+// Creator plan (17 Dec 2026): trial emails about clients, quotes and invoices, not booking crew.
 const XMAS_END = Date.parse("2027-01-09T00:00:00Z");
 function xmasFl(price: string): string {
   if (Date.now() >= XMAS_END) return "";
@@ -60,7 +60,7 @@ function freelancerPart(o: Tip, d: Record<string, any>, app: string, settings: s
     if (!quotes) return { subject: "Try it on yourself (two minutes)", preview: "Send yourself a quote and see exactly what your clients get.",
       paras: ["Kieran here. The best way to get a feel for Holdsy is to be the client for a minute.", "Add yourself as a client with your own email, send yourself a quote, accept it on your phone, then turn it into an invoice. You'll see exactly what your clients see."],
       cta: clientsUrl, ctaLabel: "Try it on myself" };
-    return { subject: "Three things freelancers miss in their first week", preview: "Client sign-off on cuts, card payments and your money at a glance.",
+    return { subject: "Three things creators miss in their first week", preview: "Client sign-off on cuts, card payments and your money at a glance.",
       paras: [`Kieran here. You've sent ${n(quotes, "quote")}${accepted ? ` and ${accepted} ${accepted === 1 ? "has" : "have"} been accepted` : ""}, so here are three things that save the most time after that:`,
         "1. Post each cut on the job (a Frame.io, Vimeo or Drive link). Your client approves it or asks for changes from their link, so feedback stops getting lost in email.",
         "2. Turn on card payments in Settings and clients can pay your invoice there and then. It marks itself paid.",
@@ -73,8 +73,8 @@ function freelancerPart(o: Tip, d: Record<string, any>, app: string, settings: s
       preview: d.has_card ? `Your plan starts on ${when}. Nothing to do if you're happy.` : `Your trial ends on ${when}. Pick a plan to keep going.`,
       paras: ["Kieran here. Your free trial has a few days left, so here's where you're at:", stats,
         d.has_card
-          ? `On ${when} your Freelancer plan starts at ${price} a month. You don't need to do anything to keep going.`
-          : `Your trial ends on ${when}. To keep your quotes, invoices and client links working after that, pick a plan in Settings. Freelancer is ${price} a month, and there's nothing to pay until your trial ends.${xmasFl(price)}`,
+          ? `On ${when} your Creator plan starts at ${price} a month. You don't need to do anything to keep going.`
+          : `Your trial ends on ${when}. To keep your quotes, invoices and client links working after that, pick a plan in Settings. Creator is ${price} a month, and there's nothing to pay until your trial ends.${xmasFl(price)}`,
         d.has_card ? "Not for you? Cancel in Settings before then and you won't pay a penny. I'd really like to know why, though." : "If it's not for you, there's nothing to cancel. I'd really like to know why, though: just reply."],
       cta: d.has_card ? app : settings, ctaLabel: d.has_card ? "Open Holdsy" : "Pick my plan" };
   }
@@ -82,13 +82,13 @@ function freelancerPart(o: Tip, d: Record<string, any>, app: string, settings: s
     return { subject: "Your free trial ends tomorrow",
       preview: d.has_card ? `Tomorrow your plan starts at ${price} a month. Everything stays as it is.` : "Pick a plan today so your quotes and invoices keep working.",
       paras: d.has_card
-        ? ["Kieran here. A quick heads up that your free trial ends tomorrow.", `From then your Freelancer plan is ${price} a month, taken from the card you added. Your jobs, clients, quotes and invoices all stay exactly as they are.`, "To change plan or cancel, go to Settings, then Your plan, then Manage billing. Cancel before tomorrow and you won't be charged."]
-        : ["Kieran here. A quick heads up that your free trial ends tomorrow.", `To keep going, pick a plan in Settings. Freelancer is ${price} a month, and you can cancel any time.${xmasFl(price)}`, "If you don't pick one, nothing is charged. Your jobs, clients, quotes and invoices stay safe until you do."],
+        ? ["Kieran here. A quick heads up that your free trial ends tomorrow.", `From then your Creator plan is ${price} a month, taken from the card you added. Your jobs, clients, quotes and invoices all stay exactly as they are.`, "To change plan or cancel, go to Settings, then Your plan, then Manage billing. Cancel before tomorrow and you won't be charged."]
+        : ["Kieran here. A quick heads up that your free trial ends tomorrow.", `To keep going, pick a plan in Settings. Creator is ${price} a month, and you can cancel any time.${xmasFl(price)}`, "If you don't pick one, nothing is charged. Your jobs, clients, quotes and invoices stay safe until you do."],
       cta: settings, ctaLabel: d.has_card ? "Manage my plan" : "Pick my plan" };
   }
   // trial_over
   return { subject: "Your Holdsy trial has ended", preview: "Everything you added is safe. Pick a plan and carry on where you left off.",
-    paras: [`Kieran here. Your free trial for ${d.company_name || "your business"} ended yesterday.`, `Everything's still there: ${stats}`, `Pick a plan and you carry on exactly where you left off. Freelancer is ${price} a month, and you can cancel any time.${xmasFl(price)}`, "Not the right fit? Reply and tell me what was missing. I read every one."],
+    paras: [`Kieran here. Your free trial for ${d.company_name || "your business"} ended yesterday.`, `Everything's still there: ${stats}`, `Pick a plan and you carry on exactly where you left off. Creator is ${price} a month, and you can cancel any time.${xmasFl(price)}`, "Not the right fit? Reply and tell me what was missing. I read every one."],
     cta: settings, ctaLabel: "Pick my plan" };
 }
 

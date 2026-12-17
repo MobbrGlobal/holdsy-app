@@ -58,7 +58,7 @@ async function notifyTeam(ev: any) {
     const price = sub.items?.data?.[0]?.price ?? {}, founding = String(price.lookup_key ?? "").includes("_founding_");
     const amount = ((sub.items?.data?.[0]?.price?.unit_amount ?? 0) / 100).toFixed(0), cur = String(sub.currency ?? "gbp").toUpperCase();
     const sym = cur === "USD" ? "$" : cur === "EUR" ? "€" : "£";
-    const plan = co.plan === "freelancer" ? "Freelancer" : co.plan === "solo" ? "Solo PM" : co.plan === "studio" ? "Studio" : "Production company";
+    const plan = co.plan === "freelancer" ? "Creator" : co.plan === "solo" ? "Solo PM" : co.plan === "studio" ? "Studio" : "Production company";
     const ends = sub.trial_end ? new Date(sub.trial_end * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "long" }) : "";
     const title = { start: `New trial: ${co.name ?? "a company"}`, cancel: `Cancelled: ${co.name ?? "a company"}`, ended: `Subscription ended: ${co.name ?? "a company"}`, paid: `First payment: ${co.name ?? "a company"}` }[kind]!;
     const lines = [
