@@ -569,3 +569,32 @@ button.cr-tile:hover{border-color:var(--ink)}
 @media(max-width:900px){.cr-lists{grid-template-columns:1fr 1fr}.cr-tiles3{grid-template-columns:1fr}.cr-day{min-height:70px}.cr-ev span{display:none}}
 @media(max-width:560px){.cr-lists{grid-template-columns:1fr}.cr-board{grid-auto-columns:78%}.cr-ev{font-size:0;height:6px;padding:0;border-left-width:0;background:var(--k)}.cr-day{min-height:56px}}
 .cr-stats{grid-template-columns:repeat(5,minmax(0,1fr))}@media(max-width:560px){.cr-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Creator media kit (17 Dec 2026): editor in the app + public page /kit/<slug> */
+.kit-row{display:grid;gap:6px;align-items:center;margin-bottom:6px}
+.kit-ch{grid-template-columns:130px 1fr 1.5fr 100px 100px 80px 24px}
+.kit-rrow{grid-template-columns:1.4fr 110px 2fr 24px}
+@media(max-width:760px){.kit-ch{grid-template-columns:1fr 1fr;padding:8px;border:1px solid var(--line);border-radius:10px}.kit-ch [name=ch_url]{grid-column:1/-1}.kit-rrow{grid-template-columns:1fr 90px 24px}.kit-rrow [name=r_note]{grid-column:1/-1;grid-row:2}}
+.kit-photo{display:flex;gap:14px;align-items:center;margin-bottom:12px}.kit-photo img,.kit-ph{width:72px;height:72px;border-radius:50%;object-fit:cover;background:var(--soft,#f2f2ee);display:grid;place-items:center;font-size:12px;color:#777;flex:none}
+.kit-slug{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden}.kit-slug span{padding:0 4px 0 10px;color:#6b6b65;font-size:14px;white-space:nowrap}.kit-slug input{border:0;border-radius:0;min-width:0}
+.cr-upbtn{margin-top:6px}.cr-attach{margin-left:6px;cursor:pointer}
+body.kitpage{background:#F6F6F3}
+.kitwrap{max-width:880px;margin:0 auto;padding:32px 18px 40px}
+.kit-head{display:flex;gap:24px;align-items:center;background:#fff;border:1px solid var(--line,#e6e6e0);border-radius:18px;padding:28px;border-top:5px solid var(--brand,#101010)}
+.kit-av{width:132px;height:132px;border-radius:50%;object-fit:cover;flex:none}
+.kit-eyebrow{margin:0;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#6b6b65}
+.kit-head h1{font-family:"Inter Tight",Inter,sans-serif;font-size:clamp(28px,5vw,42px);line-height:1.05;margin:4px 0 6px}
+.kit-lead{font-size:18px;margin:0 0 6px}.kit-meta{color:#6b6b65;margin:0}
+.kit-cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.kit-sec{background:#fff;border:1px solid var(--line,#e6e6e0);border-radius:18px;padding:22px 24px;margin-top:16px}
+.kit-sec h2{font-size:18px;margin:0 0 12px}.kit-sec h2 .muted{font-weight:500;font-size:14px}
+.kit-chs{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.kit-chc{border:1px solid var(--line,#e6e6e0);border-radius:14px;padding:14px}.kit-chn{font-weight:800}.kit-hd{font-size:14px;color:#6b6b65;margin-bottom:8px;word-break:break-all}.kit-hd a{color:inherit}
+.kit-nums,.kit-stats{display:flex;gap:18px;flex-wrap:wrap}.kit-nums b,.kit-stats b{display:block;font-size:22px;font-family:"Inter Tight",Inter,sans-serif}.kit-nums span,.kit-stats span{font-size:12px;color:#6b6b65}
+.kit-stats b{font-size:30px}
+.kit-two{display:grid;grid-template-columns:1fr 1fr;gap:24px}.kit-p{white-space:pre-wrap;margin:0;line-height:1.6}
+.kit-brands{display:flex;flex-wrap:wrap;gap:8px}.kit-brands span{border:1px solid var(--line,#e6e6e0);border-radius:999px;padding:6px 12px;font-weight:600;font-size:14px}
+.kit-rate{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid #efefea}.kit-rate:first-child{border-top:0}.kit-rate span{display:block}.kit-price{font-weight:800;white-space:nowrap}
+.kit-end{text-align:center}.kit-end .kit-cta{justify-content:center}
+.kit-foot{text-align:center;color:#6b6b65;font-size:13px;margin-top:22px}.kit-foot a{color:inherit}
+.kit-empty{text-align:center;padding:80px 0}
+@media(max-width:640px){.kit-head{flex-direction:column;text-align:center;padding:22px}.kit-cta{justify-content:center}.kit-two{grid-template-columns:1fr}.kit-av{width:110px;height:110px}}

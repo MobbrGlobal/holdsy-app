@@ -338,6 +338,20 @@ ${d.location ? `<tr><td style="padding:7px 0;color:#6B6B65;font-size:14px;border
         `<p style="margin:0">Hi ${esc(first(d.contact_name))},</p><p>${esc(company)} has a new version of <strong>${esc(d.job_title)}</strong> ready for you: <strong>${esc(d.label)}</strong>.</p>${d.note ? `<p style="background:#F6F6F3;border-radius:10px;padding:12px 14px;white-space:pre-wrap">${esc(d.note)}</p>` : ""}<p>Watch it, then approve it or tell them what you'd like changed, all from one page.</p>${button(link, "Watch and give feedback")}`,
         `Hi ${first(d.contact_name)},\n\n${company} has a new version of ${d.job_title} ready for you: ${d.label}.${d.note ? `\n\n"${d.note}"` : ""}\n\nWatch it, then approve it or ask for changes:\n${link}`), ...base };
     }
+    case "creator_digest": {
+      // Morning email for Creator accounts: overdue, today, tomorrow (and usage/exclusivity a week out)
+      const its: any[] = Array.isArray(d.items) ? d.items.slice(0, 40) : [];
+      const groups: [string, string][] = [["overdue", "Overdue"], ["today", "Today"], ["tomorrow", "Tomorrow"], ["in a week", "Coming up in a week"]];
+      const today = its.filter((x) => x.when === "today").length, late = its.filter((x) => x.when === "overdue").length;
+      const subject = late && today ? `${late} overdue, ${today} due today` : late ? `${late} overdue` : today ? `${today} thing${today === 1 ? "" : "s"} due today` : `Coming up tomorrow`;
+      const why = `You got this because you use Holdsy for ${company}. Turn these emails off in Settings.`;
+      const link = `${appUrl}/app.html#calendar`;
+      const html = groups.map(([k, label]) => { const g = its.filter((x) => x.when === k); return g.length ? `<div style="margin:14px 0 4px;font-weight:800;${k === "overdue" ? "color:#B42318" : ""}">${esc(label)}</div>` + g.map((x) => `<div style="padding:6px 0;border-top:1px solid #EFEFEA;font-size:14px"><span style="color:#6B6B65">${esc(x.what)}${k === "overdue" || k === "in a week" ? " · " + esc(fmt(x.date, false)) : ""}</span><br><strong>${esc(x.title)}</strong></div>`).join("") : ""; }).join("");
+      const text = groups.map(([k, label]) => { const g = its.filter((x) => x.when === k); return g.length ? `${label}:\n` + g.map((x) => `  ${x.what}: ${x.title}${k === "overdue" || k === "in a week" ? " (" + fmt(x.date, false) + ")" : ""}`).join("\n") : ""; }).filter(Boolean).join("\n\n");
+      return { ...mk(subject, "Your shoots, edits, approvals and posts.", why,
+        `<p style="margin:0">Morning. Here's what needs you.</p>${html}${button(link, "Open your calendar")}`,
+        `Morning. Here's what needs you.\n\n${text}\n\nOpen your calendar:\n${link}`), fromName: "Holdsy" };
+    }
     case "verify_email": {
       // Plain on purpose (deliverability): short, one button, no images. Sent from hello@holdsy.app when Resend allows it.
       const link = `${appUrl}/app.html#verify=${encodeURIComponent(d.token ?? "")}`;

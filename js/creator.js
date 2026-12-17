@@ -8,10 +8,11 @@ export function init(ctx) { X = ctx; }
 export function on() { return !!X && X.IND().key === "freelance"; }
 
 export var TABLES = ["campaigns", "content_items", "shoot_items", "expenses", "reminders"];
-export var NAV = [["today", "Today"], ["jobs", "Shoots"], ["content", "Content"], ["calendar", "Calendar"], ["brands", "Brands"], ["crew", "Collaborators"], ["clients", "Clients"], ["settings", "Settings"]];
+export var NAV = [["today", "Today"], ["jobs", "Shoots"], ["content", "Content"], ["calendar", "Calendar"], ["brands", "Brands"], ["kit", "Media kit"], ["crew", "Collaborators"], ["clients", "Clients"], ["settings", "Settings"]];
 export var ICONS = {
   content: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/></svg>',
   calendar: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+  kit: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="9" r="2.5"/><path d="M8 16c1-2 7-2 8 0"/></svg>',
   brands: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12l8-8 8 8-8 8z"/><circle cx="12" cy="12" r="2.5"/></svg>'
 };
 
@@ -157,7 +158,7 @@ export function itemForm(it, def) {
     '<label>Caption<textarea name="caption" rows="3" maxlength="4000">' + esc(it.caption || "") + "</textarea></label>" +
     '<label>References <span class="muted" style="font-weight:400">(links or notes, one per line)</span><textarea name="refs" rows="3" maxlength="4000">' + esc(it.refs || "") + "</textarea></label>" +
     '<label>Published link<input name="published_url" type="url" value="' + esc(it.published_url || "") + '" placeholder="https://"></label>' +
-    '<fieldset class="cr-appr"><legend>Results</legend><div class="f cr-stats">' + STATS.map(function (k) { return '<label>' + k[1] + '<input name="' + k[0] + '" type="number" min="0" step="1" inputmode="numeric" value="' + esc(it[k[0]] == null ? "" : it[k[0]]) + '"></label>'; }).join("") + "</div></fieldset>" +
+    '<fieldset class="cr-appr"><legend>Results</legend>' + (it.stats_at ? '<p class="small muted" style="margin:0 0 6px">Updated from YouTube ' + esc(d(it.stats_at)) + "</p>" : /youtu/i.test(it.published_url || "") ? '<p class="small muted" style="margin:0 0 6px">YouTube numbers fill in by themselves each morning.</p>' : "") + '<div class="f cr-stats">' + STATS.map(function (k) { return '<label>' + k[1] + '<input name="' + k[0] + '" type="number" min="0" step="1" inputmode="numeric" value="' + esc(it[k[0]] == null ? "" : it[k[0]]) + '"></label>'; }).join("") + "</div></fieldset>" +
     '<fieldset class="cr-appr"><legend>Approval</legend>' + (it.approved_at ? '<p class="small" style="margin:0 0 6px">Approved by <b>' + esc(it.approved_by || "") + "</b> on " + esc(d(it.approved_at)) + "</p>" : "") +
     '<div class="f"><label>Approved by<input name="approved_by" maxlength="120" value="' + esc(it.approved_by || "") + '" placeholder="Name at the brand"></label><label>Approval note<input name="approval_note" maxlength="500" value="' + esc(it.approval_note || "") + '"></label></div></fieldset>' +
     '<p class="err"></p></form>',
@@ -298,7 +299,7 @@ export function viewCampaign(page, title, acts, id) {
         (i.approved_at ? " · approved by " + esc(i.approved_by || "") + " " + esc(d(i.approved_at)) : "") + "</div>" + (i.published_url ? '<div class="small">' + link(i.published_url) + "</div>" : "") + "</div>" + X.pill(SPILL[i.stage], L(STAGES, i.stage)) + "</li>";
     }).join("") + "</ul>" : '<p class="muted">Add what you\'ve agreed to deliver, for example 2 Instagram reels, 5 stories and 1 TikTok. Each one gets its own deadline, approval and published link.</p>') +
     resultsLine(its) +
-    '<div class="toolbar" style="margin:12px 0 0"><button class="btn btn-sm" data-act="cr-deliv" data-id="' + c.id + '">+ Add deliverables</button><button class="btn btn-sm btn-line" data-act="cr-report" data-id="' + c.id + '">Copy results report</button><button class="btn btn-sm btn-line" data-act="new-job" >+ Shoot for this campaign</button></div>' +
+    '<div class="toolbar" style="margin:12px 0 0"><button class="btn btn-sm" data-act="cr-deliv" data-id="' + c.id + '">+ Add deliverables</button><button class="btn btn-sm btn-line" data-act="cr-report" data-id="' + c.id + '">Copy results report</button><button class="btn btn-sm btn-ghost" data-act="cr-stats">Update YouTube stats</button><button class="btn btn-sm btn-line" data-act="new-job" >+ Shoot for this campaign</button></div>' +
     (shoots.length ? '<p class="small" style="margin:12px 0 0"><b>Shoots:</b> ' + shoots.map(function (j) { return '<a class="link" href="#job/' + j.id + '">' + esc(j.title) + "</a>"; }).join(", ") + "</p>" : "") + "</div></section>" +
     '<section class="card"><div class="card-h"><h2>The deal</h2></div><div class="card-b small">' +
     '<p style="margin-top:0"><b>Fee:</b> ' + (c.fee ? esc(money0(c.fee)) : "not agreed yet") + " · <b>Contract:</b> " + esc(L([["none", "not yet"], ["sent", "sent"], ["signed", "signed"]], c.contract_status)) + (c.contract_url ? " · " + link(c.contract_url) : "") + "</p>" +
@@ -389,14 +390,36 @@ export function planTab(j) {
     (ex.length ? '<ul class="rows">' + ex.map(function (e) { return '<li><div class="grow">' + esc(e.label) + '<div class="small muted">' + esc(d(e.spent_on)) + "</div></div><b>" + esc(money0(e.amount)) + '</b><button class="link danger" data-act="cr-exp-del" data-id="' + e.id + '" aria-label="Remove">Remove</button></li>'; }).join("") + "</ul>" : "") + "</div></section></div>" +
     '<section class="card"><div class="card-h"><h2>Checklists</h2><span class="sp"></span>' + (its.length ? "" : '<button class="btn btn-sm" data-act="cr-tpl" data-id="' + j.id + '">Add the ' + esc(j.kind ? (X.IND().kinds || []).reduce(function (t, k) { return k[0] === j.kind ? k[1] : t; }, "shoot") : "shoot") + " checklist</button>") + '</div><div class="card-b"><div class="cr-lists">' +
     LISTS.map(function (l) { var xs = its.filter(function (x) { return x.list === l[0]; }).sort(function (a, b) { return a.pos - b.pos; });
-      return '<div class="cr-list"><h3>' + esc(l[1]) + ' <span class="muted small">' + xs.filter(function (x) { return x.done; }).length + "/" + xs.length + "</span></h3><ul>" + xs.map(function (x) { return '<li><label class="inline"><input type="checkbox" data-act="cr-si-tick" data-id="' + x.id + '"' + (x.done ? " checked" : "") + "> " + (x.url ? '<a class="link" href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.title) + "</a>" : esc(x.title)) + '</label><button class="link danger" data-act="cr-si-del" data-id="' + x.id + '" aria-label="Remove ' + esc(x.title) + '">×</button></li>'; }).join("") + "</ul>" +
-        '<form class="cr-siadd" data-list="' + l[0] + '" data-job="' + j.id + '"><input name="t" maxlength="200" placeholder="Add' + (l[0] === "docs" ? " a document or link" : "") + '" aria-label="Add to ' + esc(l[1]) + '"><button class="btn btn-sm btn-line">Add</button></form></div>';
+      return '<div class="cr-list"><h3>' + esc(l[1]) + ' <span class="muted small">' + xs.filter(function (x) { return x.done; }).length + "/" + xs.length + "</span></h3><ul>" + xs.map(function (x) { return '<li><label class="inline"><input type="checkbox" data-act="cr-si-tick" data-id="' + x.id + '"' + (x.done ? " checked" : "") + "> " + (x.file_path ? '<button type="button" class="link" data-act="cr-si-open" data-id="' + x.id + '">' + esc(x.title) + ' <span class="small muted">(' + esc(fileExt(x.file_name)) + ')</span></button>' : x.url ? '<a class="link" href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.title) + "</a>" : esc(x.title)) + '</label>' + (l[0] === "docs" && !x.file_path && !x.url ? '<label class="link small cr-attach">Attach file<input type="file" hidden class="cr-siup" data-si="' + x.id + '" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.heic,.heif"></label>' : "") + '<button class="link danger" data-act="cr-si-del" data-id="' + x.id + '" aria-label="Remove ' + esc(x.title) + '">×</button></li>'; }).join("") + "</ul>" +
+        '<form class="cr-siadd" data-list="' + l[0] + '" data-job="' + j.id + '"><input name="t" maxlength="200" placeholder="Add' + (l[0] === "docs" ? " a document or link" : "") + '" aria-label="Add to ' + esc(l[1]) + '"><button class="btn btn-sm btn-line">Add</button></form>' + (l[0] === "docs" ? '<label class="btn btn-sm btn-line cr-upbtn">Upload a file<input type="file" hidden class="cr-siup" data-job="' + j.id + '" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.heic,.heif"></label><p class="small muted" style="margin:4px 0 0">Signed release forms, contracts and briefs. PDF, Word or photo, up to 10MB. Only your team can open them.</p>' : "") + '</div>';
     }).join("") + "</div></div></section>" +
     '<section class="card"><div class="card-h"><h2>Deliverables</h2><span class="sp"></span>' + (dl.length || !tpl.deliver.length ? "" : '<button class="btn btn-sm btn-line" data-act="cr-tpl-del" data-id="' + j.id + '">Add the usual deliverables</button>') + '<button class="btn btn-sm" data-act="cr-item-new" data-p="planning" data-job="' + j.id + '">+ Deliverable</button></div><div class="card-b">' +
     (dl.length ? '<ul class="rows">' + dl.map(function (i) { return '<li data-act="cr-item" data-id="' + i.id + '" style="cursor:pointer"><div class="grow"><div class="t">' + esc(i.title) + '</div><div class="small muted">' + esc(L(CHANNELS, i.channel)) + (i.publish_on ? " · publishes " + esc(d(i.publish_on)) : "") + "</div></div>" + X.pill(SPILL[i.stage], L(STAGES, i.stage)) + "</li>"; }).join("") + "</ul>" : '<p class="muted small" style="margin:0">What this shoot produces: reels, videos, photos. They show on your Content board and calendar.</p>') +
     '<p class="small muted" style="margin:12px 0 0">Shot list, call sheet, tasks and client sign-off are on the other tabs. Book collaborators on the Collaborators tab.</p></div></section>';
 }
+function fileExt(n) { var m = /\.([a-z0-9]{2,5})$/i.exec(n || ""); return m ? m[1].toUpperCase() : "file"; }
+async function upDoc(file) {
+  if (!/\.(pdf|docx?|jpe?g|png|heic|heif)$/i.test(file.name)) throw new Error("Upload a PDF, Word document or photo.");
+  if (file.size > 10 * 1024 * 1024) throw new Error("That file is over 10MB.");
+  var path = S().cid + "/" + crypto.randomUUID() + "." + file.name.split(".").pop().toLowerCase();
+  var up = await sb.storage.from("docs").upload(path, file, { contentType: file.type || undefined, upsert: false });
+  if (up.error) throw up.error;
+  return path;
+}
 export function bindPlan(j) {
+  document.querySelectorAll(".cr-siup").forEach(function (inp) {
+    inp.addEventListener("change", async function () {
+      var file = inp.files && inp.files[0]; if (!file) return;
+      var si = inp.getAttribute("data-si"), lab = inp.closest("label");
+      await X.run(async function () {
+        var path = await upDoc(file), nm = file.name.slice(0, 200);
+        if (si) X.q(await sb.from("shoot_items").update({ file_path: path, file_name: nm }).eq("id", si));
+        else X.q(await sb.from("shoot_items").insert({ company_id: S().cid, job_id: j.id, list: "docs", title: nm.replace(/\.[a-z0-9]+$/i, "").slice(0, 200) || "Document", file_path: path, file_name: nm, pos: list("shoot_items").filter(function (x) { return x.job_id === j.id; }).length }));
+        await X.refresh(); X.toast("File saved to this shoot");
+      }, lab).catch(function () { });
+      inp.value = "";
+    });
+  });
   document.querySelectorAll(".cr-siadd").forEach(function (f) {
     f.addEventListener("submit", async function (e) {
       e.preventDefault(); var t = f.elements.t.value.trim(); if (!t) return;
@@ -436,7 +459,10 @@ export async function act(a, id, b) {
   if (a === "cr-exp-del") { await X.run(async function () { X.q(await sb.from("expenses").delete().eq("id", id)); await X.refresh(); }); return true; }
   if (a === "cr-brief") { briefForm(X.byId(s.jobs, id)); return true; }
   if (a === "cr-si-tick") { var x = X.byId(list("shoot_items"), id); if (x) await X.run(async function () { X.q(await sb.from("shoot_items").update({ done: !x.done }).eq("id", id)); await X.refresh(); }); return true; }
-  if (a === "cr-si-del") { await X.run(async function () { X.q(await sb.from("shoot_items").delete().eq("id", id)); await X.refresh(); }); return true; }
+  if (a === "cr-si-del") { var sx = X.byId(list("shoot_items"), id); if (sx && sx.file_path && !confirm("Remove " + (sx.file_name || "this file") + "? The file is deleted too.")) return true; await X.run(async function () { X.q(await sb.from("shoot_items").delete().eq("id", id)); if (sx && sx.file_path) await sb.storage.from("docs").remove([sx.file_path]); await X.refresh(); }); return true; }
+  if (a === "cr-si-open") { var fx = X.byId(list("shoot_items"), id); if (!fx || !fx.file_path) return true; var w = window.open("", "_blank"); var r = await sb.storage.from("docs").createSignedUrl(fx.file_path, 600); if (r.error) { if (w) w.close(); X.toast("Couldn't open that file. Try again.", true); } else if (w) { w.opener = null; w.location = r.data.signedUrl; } else location.href = r.data.signedUrl; return true; }
+  if (a === "cr-stats") { await refreshStats(b); return true; }
+  if (a === "cr-digest") { var on = !S().company.creator_digest; await X.run(async function () { X.q(await sb.from("companies").update({ creator_digest: on }).eq("id", S().cid)); await X.refresh(); X.toast(on ? "Morning emails on" : "Morning emails off"); }, b); return true; }
   if (a === "cr-tpl") {
     var j = X.byId(s.jobs, id), t = TPL[j.kind] || TPL.other, rows = [];
     ["kit", "props", "wardrobe", "docs"].forEach(function (l) { (t[l] || []).forEach(function (title, i) { rows.push({ company_id: s.cid, job_id: j.id, list: l, title: title, pos: i }); }); });
@@ -467,5 +493,120 @@ export function templateExtras(j) {
   return { kind: j.kind || null, brief: j.brief || null,
     items: list("shoot_items").filter(function (x) { return x.job_id === j.id; }).map(function (x) { return { list: x.list, title: x.title, url: x.url || null }; }),
     deliver: items().filter(function (i) { return i.job_id === j.id; }).map(function (i) { return { title: i.title, channel: i.channel, format: i.format }; }) };
+}
+
+/* ---------- automatic stats (YouTube) ---------- */
+async function refreshStats(btn) {
+  await X.run(async function () {
+    var r = await sb.functions.invoke("holdsy-stats", { body: { action: "refresh", company_id: S().cid } });
+    if (r.error || !r.data || r.data.error) throw new Error((r.data && r.data.error) || (X.fnError ? await X.fnError(r) : "") || "Couldn't fetch stats right now.");
+    await X.refresh();
+    X.toast(r.data.updated ? "Updated " + r.data.updated + " YouTube video" + (r.data.updated === 1 ? "" : "s") : "No published YouTube links to update yet. Add the link to a published piece first.");
+  }, btn).catch(function () { });
+}
+
+/* ---------- Settings: Creator card ---------- */
+export function settingsCard() {
+  var c = S().company, own = X.isOwner();
+  return '<section class="card"><div class="card-h"><h2>Creator emails and media kit</h2></div><div class="card-b">' +
+    '<label class="inline" style="margin-top:0"><input type="checkbox" data-act="cr-digest"' + (c.creator_digest !== false ? " checked" : "") + (own ? "" : " disabled") + '> Email me each morning with what\'s overdue, due today and due tomorrow</label>' +
+    '<p class="small muted">Shoots, edits, client approvals, publishing, follow-ups, campaign deadlines, meetings, and a week\'s notice before usage rights or exclusivity end. Nothing is sent on quiet days.' + (own ? "" : " Only the owner can change this.") + "</p>" +
+    '<p class="small" style="margin-bottom:0">Your media kit and rate card: <a class="link" href="#kit">set it up</a>.</p></div></section>';
+}
+
+/* ---------- media kit / rate card ---------- */
+var KIT_CH = [["instagram", "Instagram"], ["tiktok", "TikTok"], ["youtube", "YouTube"], ["facebook", "Facebook"], ["linkedin", "LinkedIn"], ["x", "X"], ["threads", "Threads"], ["pinterest", "Pinterest"], ["twitch", "Twitch"], ["podcast", "Podcast"], ["website", "Website"], ["other", "Other"]];
+var RATE_EX = [["Instagram reel", 0], ["TikTok video", 0], ["UGC video (no posting)", 0], ["Instagram story set (3 frames)", 0], ["YouTube integration (60–90s)", 0], ["Usage rights, paid ads (per month)", 0]];
+function kitUrl(slug) { return location.origin + "/kit/" + slug; }
+function slugify(t) { return String(t || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40); }
+async function loadKit() {
+  var r = await sb.from("media_kits").select("*").eq("company_id", S().cid).maybeSingle();
+  S().kit = r.error ? null : r.data || { company_id: S().cid, slug: "", published: false, channels: [], rates: [], show_enquiry: true, show_results: false };
+  S().kitFor = S().cid;
+}
+export function viewKit(page, title, acts) {
+  title.textContent = "Media kit";
+  if (S().kitFor !== S().cid) { page.innerHTML = '<p class="muted">Loading…</p>'; loadKit().then(function () { if (X.V.view === "kit") X.render(); }); return; }
+  var k = S().kit; if (!k) { page.innerHTML = '<div class="card empty"><p>Couldn\'t load your media kit. Refresh the page to try again.</p></div>'; return; }
+  var chs = (k.channels || []).slice(), rates = (k.rates || []).slice();
+  if (!chs.length) chs.push({ channel: "instagram", handle: "", url: "", followers: "", avg_views: "", engagement: "" });
+  if (!rates.length) rates = [{ label: "", price: "", note: "" }];
+  acts.innerHTML = (k.slug && k.published ? '<a class="btn btn-line" href="' + esc(kitUrl(k.slug)) + '" target="_blank" rel="noopener">View page</a><button class="btn btn-line" data-act="copy" data-text="' + esc(kitUrl(k.slug)) + '">Copy link</button>' : "") + '<button class="btn" id="kitsave2">Save</button>';
+  var cur = X.cur(), sym = money(0, cur).replace(/[0-9.,\s]/g, "");
+  function chRow(c, i) { return '<div class="kit-row kit-ch" data-i="' + i + '"><select name="ch_channel" aria-label="Channel">' + opts(KIT_CH, c.channel || "instagram") + '</select><input name="ch_handle" maxlength="60" placeholder="@handle" value="' + esc(c.handle || "") + '" aria-label="Handle"><input name="ch_url" type="url" maxlength="300" placeholder="https://link to your profile" value="' + esc(c.url || "") + '" aria-label="Link"><input name="ch_followers" type="number" min="0" inputmode="numeric" placeholder="Followers" value="' + esc(c.followers == null ? "" : c.followers) + '" aria-label="Followers"><input name="ch_avg" type="number" min="0" inputmode="numeric" placeholder="Avg views" value="' + esc(c.avg_views == null ? "" : c.avg_views) + '" aria-label="Average views"><input name="ch_eng" type="number" min="0" max="100" step="0.1" inputmode="decimal" placeholder="Eng. %" value="' + esc(c.engagement == null ? "" : c.engagement) + '" aria-label="Engagement rate %"><button type="button" class="link danger" data-kdel="ch" aria-label="Remove channel">×</button></div>'; }
+  function rateRow(r, i) { return '<div class="kit-row kit-rrow" data-i="' + i + '"><input name="r_label" maxlength="80" placeholder="e.g. Instagram reel" value="' + esc(r.label || "") + '" aria-label="What"><input name="r_price" type="number" min="0" step="1" inputmode="decimal" placeholder="' + esc(sym || "£") + ' price" value="' + esc(r.price == null ? "" : r.price) + '" aria-label="Price"><input name="r_note" maxlength="120" placeholder="Note, e.g. includes 30 days organic usage" value="' + esc(r.note || "") + '" aria-label="Note"><button type="button" class="link danger" data-kdel="rate" aria-label="Remove rate">×</button></div>'; }
+  page.innerHTML = '<p class="muted" style="margin-top:0">One page brands can see before they book you: who you are, your channels and numbers, your rates and who you\'ve worked with. Share the link in your bio, emails and pitches.</p>' +
+    '<form id="kitf" novalidate><div class="cols"><section class="card"><div class="card-h"><h2>About you</h2></div><div class="card-b">' +
+    '<div class="kit-photo">' + (k.photo_url || S().company.logo_url ? '<img src="' + esc(k.photo_url || S().company.logo_url) + '" alt="">' : '<span class="kit-ph">Photo</span>') + '<div><label class="btn btn-sm btn-line">' + (k.photo_url ? "Change photo" : "Add a photo") + '<input type="file" hidden id="kitphoto" accept="image/png,image/jpeg,image/webp"></label><p class="small muted" style="margin:4px 0 0">A clear headshot works best. Without one, your logo is used.</p></div></div>' +
+    '<label>Name<input name="name" maxlength="120" value="' + esc(k.name || S().company.name || "") + '"></label>' +
+    '<label>Headline<input name="headline" maxlength="200" value="' + esc(k.headline || "") + '" placeholder="e.g. UGC and lifestyle creator for skincare and wellness brands"></label>' +
+    '<label>About<textarea name="bio" rows="5" maxlength="3000" placeholder="A few lines on what you make, your style and why brands work with you">' + esc(k.bio || "") + "</textarea></label>" +
+    '<div class="f"><label>Based in<input name="location" maxlength="120" value="' + esc(k.location || "") + '" placeholder="e.g. Manchester, UK"></label><label>Niches<input name="niches" maxlength="300" value="' + esc(k.niches || "") + '" placeholder="e.g. Skincare, fitness, food"></label></div>' +
+    '<label>Audience <span class="muted" style="font-weight:400">(who follows you: ages, countries, gender split)</span><textarea name="audience" rows="3" maxlength="1500" placeholder="e.g. 78% women, mostly 25–34, 64% UK, 12% US">' + esc(k.audience || "") + "</textarea></label>" +
+    '<label>Brands you\'ve worked with<textarea name="brands" rows="2" maxlength="1500" placeholder="e.g. Glow Skincare, Fizz Drinks, Northside Gym">' + esc(k.brands || "") + "</textarea></label>" +
+    '<label>Email for brand enquiries<input name="contact_email" type="email" maxlength="200" value="' + esc(k.contact_email || "") + '"></label>' +
+    "</div></section>" +
+    '<section class="card"><div class="card-h"><h2>Your page</h2></div><div class="card-b">' +
+    '<label>Page address<div class="kit-slug"><span>' + esc(location.host) + '/kit/</span><input name="slug" maxlength="40" value="' + esc(k.slug || slugify(k.name || S().company.name)) + '" pattern="[a-z0-9][a-z0-9-]{2,39}" aria-label="Page address"></div></label>' +
+    '<label class="inline"><input type="checkbox" name="published"' + (k.published ? " checked" : "") + "> Page is live (anyone with the link can see it)</label>" +
+    '<label class="inline"><input type="checkbox" name="show_enquiry"' + (k.show_enquiry !== false ? " checked" : "") + '> Show a "Work with me" button (goes to your enquiry form, lands in Clients)</label>' +
+    '<label class="inline"><input type="checkbox" name="show_results"' + (k.show_results ? " checked" : "") + "> Show totals from your published content (pieces, views, likes, brands worked with)</label>" +
+    '<p class="small muted">Rates show in ' + esc(cur) + ". Nothing private (clients, fees, contracts) ever appears on the page.</p>" +
+    (k.slug && k.published ? '<div class="note small" style="word-break:break-all">' + esc(kitUrl(k.slug)) + "</div>" : "") +
+    "</div></section></div>" +
+    '<section class="card"><div class="card-h"><h2>Channels</h2><span class="sp"></span><button type="button" class="btn btn-sm btn-ghost" data-act="cr-stats">Update YouTube numbers</button><button type="button" class="btn btn-sm btn-line" id="kitaddch">+ Channel</button></div><div class="card-b"><div id="kitch">' + chs.map(chRow).join("") + '</div><p class="small muted" style="margin:6px 0 0">YouTube subscribers update by themselves each morning when the link is your channel (youtube.com/@name). Type the rest in from your insights.</p></div></section>' +
+    '<section class="card"><div class="card-h"><h2>Rate card</h2><span class="sp"></span><button type="button" class="btn btn-sm btn-line" id="kitaddr">+ Rate</button></div><div class="card-b"><div id="kitrates">' + rates.map(rateRow).join("") + '</div><p class="small muted" style="margin:6px 0 0">Leave a price empty to show "Ask me". Ideas: ' + esc(RATE_EX.map(function (x) { return x[0]; }).join(", ")) + ".</p></div></section>" +
+    '<p class="err"></p><div class="toolbar"><span class="sp"></span><button class="btn" id="kitsave">Save media kit</button></div></form>';
+  function readRows() {
+    var f = X.$("#kitf");
+    chs = Array.prototype.map.call(f.querySelectorAll(".kit-ch"), function (r) { function v(n) { return r.querySelector('[name="' + n + '"]').value.trim(); } function n(nm) { var x = v(nm); return x === "" ? null : Number(x); } return { channel: v("ch_channel"), handle: v("ch_handle").slice(0, 60), url: v("ch_url"), followers: n("ch_followers"), avg_views: n("ch_avg"), engagement: n("ch_eng") }; });
+    rates = Array.prototype.map.call(f.querySelectorAll(".kit-rrow"), function (r) { function v(n) { return r.querySelector('[name="' + n + '"]').value.trim(); } var p = v("r_price"); return { label: v("r_label"), price: p === "" ? null : Number(p), note: v("r_note") }; });
+  }
+  X.$("#kitaddch").addEventListener("click", function () { readRows(); if (chs.length >= 10) return; chs.push({ channel: "tiktok" }); X.$("#kitch").innerHTML = chs.map(chRow).join(""); });
+  X.$("#kitaddr").addEventListener("click", function () { readRows(); if (rates.length >= 25) return; rates.push({}); X.$("#kitrates").innerHTML = rates.map(rateRow).join(""); });
+  page.addEventListener("click", function (e) { var b = e.target.closest("[data-kdel]"); if (!b) return; readRows(); var row = b.closest(".kit-row"), i = +row.getAttribute("data-i"); if (b.getAttribute("data-kdel") === "ch") { chs.splice(i, 1); X.$("#kitch").innerHTML = chs.map(chRow).join(""); } else { rates.splice(i, 1); X.$("#kitrates").innerHTML = rates.map(rateRow).join(""); } });
+  X.$("#kitphoto").addEventListener("change", async function (e) {
+    var file = e.target.files && e.target.files[0]; if (!file) return;
+    await X.run(async function () {
+      if (!/^image\/(png|jpeg|webp)$/.test(file.type)) throw new Error("Use a PNG, JPG or WebP photo.");
+      var blob = await shrink(file, 800), path = S().cid + "/kit-" + Math.random().toString(36).slice(2, 12) + ".jpg";
+      var up = await sb.storage.from("logos").upload(path, blob, { contentType: "image/jpeg", upsert: false }); if (up.error) throw up.error;
+      var url = sb.storage.from("logos").getPublicUrl(path).data.publicUrl, old = k.photo_url;
+      await saveKit({ photo_url: url });
+      if (old) { var m = /\/logos\/(.+)$/.exec(old); if (m && m[1].indexOf("/kit-") > 0) await sb.storage.from("logos").remove([m[1]]); }
+      X.render(); X.toast("Photo saved");
+    }).catch(function () { });
+  });
+  async function onSave(e) {
+    e.preventDefault(); readRows();
+    var f = X.$("#kitf"), err = f.querySelector(".err"); err.textContent = "";
+    var data = { name: val(f, "name") || null, headline: val(f, "headline") || null, bio: val(f, "bio") || null, location: val(f, "location") || null, niches: val(f, "niches") || null, audience: val(f, "audience") || null, brands: val(f, "brands") || null, contact_email: val(f, "contact_email") || null,
+      slug: slugify(val(f, "slug")) || null, published: f.elements.published.checked, show_enquiry: f.elements.show_enquiry.checked, show_results: f.elements.show_results.checked,
+      channels: chs.filter(function (c) { return c.handle || c.url || c.followers; }).map(function (c) { var o = { channel: c.channel, handle: c.handle || null, url: c.url || null, followers: c.followers, avg_views: c.avg_views, engagement: c.engagement }; var old = (k.channels || []).find(function (x) { return x.channel === "youtube" && x.auto && x.url === c.url; }); if (old && c.followers === old.followers) o.auto = true; return o; }),
+      rates: rates.filter(function (r) { return r.label; }).map(function (r) { return { label: r.label.slice(0, 80), price: r.price != null && r.price >= 0 ? r.price : null, note: r.note ? r.note.slice(0, 120) : null }; }) };
+    if (data.published && (!data.slug || !/^[a-z0-9][a-z0-9-]{2,39}$/.test(data.slug))) { err.textContent = "Pick a page address of at least 3 letters or numbers."; return; }
+    if (data.contact_email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(data.contact_email)) { err.textContent = "Check the email address."; return; }
+    if (data.channels.some(function (c) { return c.url && !/^https:\/\/\S+$/i.test(c.url); })) { err.textContent = "Channel links need to start with https://"; return; }
+    await X.run(async function () {
+      try { await saveKit(data); } catch (x) { if (/duplicate|unique/i.test(String(x && (x.message || x.code)))) throw new Error("That page address is taken. Try another."); throw x; }
+      X.render(); X.toast(data.published ? "Saved. Your media kit is live." : "Saved. Tick \"Page is live\" when you're ready to share it.");
+    }, e.submitter || X.$("#kitsave")).catch(function () { });
+  }
+  X.$("#kitf").addEventListener("submit", onSave);
+  X.$("#kitsave2").addEventListener("click", function (e) { X.$("#kitf").requestSubmit(); });
+}
+async function saveKit(patch) {
+  var row = Object.assign({ company_id: S().cid }, patch);
+  var r = await sb.from("media_kits").upsert(row, { onConflict: "company_id" }).select().single();
+  if (r.error) throw r.error;
+  S().kit = r.data;
+}
+function shrink(file, max) {
+  return new Promise(function (res, rej) {
+    var img = new Image(), url = URL.createObjectURL(file);
+    img.onload = function () { var sc = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); c.toBlob(function (b) { b ? res(b) : rej(new Error("Couldn't read that photo.")); }, "image/jpeg", 0.85); };
+    img.onerror = function () { URL.revokeObjectURL(url); rej(new Error("Couldn't read that photo.")); };
+    img.src = url;
+  });
 }
 

@@ -135,6 +135,8 @@ export default {
         { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store",
           "set-cookie": on ? "holdsy_me=1; Max-Age=63072000; Path=/; Secure; SameSite=Lax" : "holdsy_me=; Max-Age=0; Path=/; Secure; SameSite=Lax" } });
     }
+    // Creator media kits: /kit/<slug> serves kit.html (the page reads the slug from the address)
+    if (/^\/kit\/[a-z0-9-]{3,40}\/?$/i.test(u.pathname)) return env.ASSETS.fetch(new Request(new URL("/kit", u), request));
     const res = await env.ASSETS.fetch(request);
     try { const v = res.ok ? viewFor(request) : null; if (v && ctx) ctx.waitUntil(trackView(v)); } catch (e) { /* ignore */ }
     return res;

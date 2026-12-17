@@ -5,7 +5,7 @@ import { ARTICLES, HELP_CATS, searchHelp, helpMd } from "/js/help.js";
 import { cvToText, parseCv, cvNote } from "/js/cvread.js";
 import { industry, allCerts, DASHBOARDS } from "/js/industry.js";
 import { setBrand } from "/js/brand.js";
-import * as CR from "/js/creator.js";
+import * as CR from "/js/creator.js?v=creator1217c";
 import { pwaInit, install as pwaInstall, appCardHtml, fillPushBox, pushOn, pushOff, pushTest } from "/js/pwa.js";
 import { mascot, mascotWatch, mascotOn, mascotSet, mascotDemo } from "/js/mascot.js";
 
@@ -87,7 +87,7 @@ function openDrawer(title, body, foot) {
 }
 function closeDrawer() { $("#scrim").classList.remove("on"); $("#drawer").classList.remove("on"); }
 // Creator workspace (17 Dec 2026): shares these helpers
-CR.init({ S: S, V: V, $: $, q: q, run: run, toast: toast, openDrawer: openDrawer, closeDrawer: closeDrawer, refresh: refresh, render: render, go: go, byId: byId, cur: cur, todayStr: todayStr, IND: IND, WD: WD, pill: pill });
+CR.init({ isOwner: isOwner, fnError: fnError, S: S, V: V, $: $, q: q, run: run, toast: toast, openDrawer: openDrawer, closeDrawer: closeDrawer, refresh: refresh, render: render, go: go, byId: byId, cur: cur, todayStr: todayStr, IND: IND, WD: WD, pill: pill });
 async function run(fn, btn) {
   if (btn) btn.disabled = true;
   try { return await fn(); }
@@ -99,6 +99,7 @@ function q(r) { if (r.error) throw r.error; return r.data; }
 /* ---------- data ---------- */
 async function loadAll() {
   if (!S.cid) return;
+  if (!S.xero && !S.xeroAsked) { S.xeroAsked = true; xeroStatus(); }
   var res = await Promise.all([
     sb.from("companies").select("*").eq("id", S.cid).single(),
     sb.from("crew").select("*").eq("company_id", S.cid).order("name"),
@@ -509,7 +510,7 @@ function render() {
   if (needsCard()) { cardView(); if (S.inviteMsg) { toast(S.inviteMsg, S.inviteBad); S.inviteMsg = ""; S.inviteBad = false; } return; }
   shell();
   var page = $("#page"), title = $("#title"), acts = $("#topacts");
-  var views = { admin: S.admin ? viewAdmin : viewToday, invoices: viewInvoices, today: CR.on() ? CR.viewHome : viewToday, content: CR.viewContent, calendar: CR.viewCalendar, brands: CR.viewBrands, campaign: function (pg, t, a) { CR.viewCampaign(pg, t, a, V.id); }, jobs: viewJobs, job: viewJob, crew: viewCrew, clients: viewClients, team: viewTeam, settings: viewSettings };
+  var views = { admin: S.admin ? viewAdmin : viewToday, invoices: viewInvoices, today: CR.on() ? CR.viewHome : viewToday, content: CR.viewContent, calendar: CR.viewCalendar, brands: CR.viewBrands, kit: CR.viewKit, campaign: function (pg, t, a) { CR.viewCampaign(pg, t, a, V.id); }, jobs: viewJobs, job: viewJob, crew: viewCrew, clients: viewClients, team: viewTeam, settings: viewSettings };
   (views[V.view] || viewToday)(page, title, acts);
   var bb = billingBanner(); if (bb) page.insertAdjacentHTML("afterbegin", bb);
   var eb = emailBanner(); if (eb) page.insertAdjacentHTML("afterbegin", eb);
@@ -533,7 +534,7 @@ function route() {
     p = ["settings"];
     if (ok) [3000, 8000].forEach(function (t) { setTimeout(function () { if (S.company) refresh().catch(function () { }); }, t); });
   }
-  if (p[0] === "job" && p[1]) { if (V.id !== p[1]) V.jtab = CR.on() ? "plan" : "crew"; V.view = "job"; V.id = p[1]; } else if (p[0] === "campaign" && p[1]) { V.view = "campaign"; V.id = p[1]; } else if (["today", "jobs", "crew", "invoices", "clients", "team", "settings", "admin", "content", "calendar", "brands"].indexOf(p[0]) > -1) { V.view = p[0]; V.id = ""; } else { V.view = "today"; V.id = ""; }
+  if (p[0] === "job" && p[1]) { if (V.id !== p[1]) V.jtab = CR.on() ? "plan" : "crew"; V.view = "job"; V.id = p[1]; } else if (p[0] === "campaign" && p[1]) { V.view = "campaign"; V.id = p[1]; } else if (["today", "jobs", "crew", "invoices", "clients", "team", "settings", "admin", "content", "calendar", "brands", "kit"].indexOf(p[0]) > -1) { V.view = p[0]; V.id = ""; } else { V.view = "today"; V.id = ""; }
   if (S.company) render();
 }
 
@@ -1622,7 +1623,7 @@ function viewSettings(page, title, acts) {
     '<label>Payment details for client invoices <span class="muted" style="font-weight:400">(' + w("bank name, account, sort code or a payment link", "bank name, routing and account number, or a payment link") + ')</span><textarea name="pay" maxlength="1000" placeholder="' + w("e.g. Mobbr Ltd · Starling · Sort code 00-00-00 · Account 12345678", "e.g. Your Company LLC · Chase · Routing 000000000 · Account 000000000") + '"' + (own ? "" : " disabled") + ">" + esc(c.payment_details || "") + "</textarea></label>" + "<p class=\"err\"></p>" + (own ? '<button class="btn">Save</button>' : '<p class="small muted">Only the owner can change these.</p>') + "</form>" + logoBlock() + brandBlock() + "</div></section>" +
     '<section class="card"><div class="card-h"><h2>Your plan</h2></div><div class="card-b">' + planCard() + '</div><div class="card-h"><h2>You</h2></div><div class="card-b small">' + esc(S.user.email) + '<p class="mkt-line">Holdsy updates by email: <b>' + (S.mkt ? "on" : "off") + '</b> <button class="link" data-act="mkt">' + (S.mkt ? "Turn off" : "Turn on") + '</button></p><p class="mkt-line">Celebrations on this device: <b>' + (mascotOn() ? "on" : "off") + '</b> <button class="link" data-act="mascot-toggle">' + (mascotOn() ? "Turn off" : "Turn on") + '</button>' + (mascotOn() ? ' · <button class="link" data-act="mascot-demo">Preview celebrations</button>' : "") + '</p><p><button class="btn btn-line btn-sm" data-act="signout">Sign out</button>' + (checklistHidden() && checklistSteps().some(function (x) { return !x.done; }) ? ' <button class="btn btn-ghost btn-sm" data-act="show-checklist">Show the getting-started list</button>' : "") + '</p></div></section></div>' +
     '<section class="card"><div class="card-h"><h2>Dashboard</h2></div><div class="card-b"><p class="small muted" style="margin-top:0">Pick what you mostly crew. It changes the role list, the wording and the tools on each ' + esc(WD().job) + ': Theatre adds the schedule of calls, tours, dep cover and certificates. ' + (isOwner() ? "This sets it for your whole team." : "Only your owner can change it for the team, so this changes your own view on this device.") + "</p>" + dashSwitch() + "</div></section>" +
-    '<div class="cols">' + appCardHtml() + templatesCard() + "</div>" + '<div class="cols">' + calendarCard() + payCard() + "</div>" + '<div class="cols">' + dataCard() + "</div>";
+    '<div class="cols">' + appCardHtml() + templatesCard() + "</div>" + '<div class="cols">' + calendarCard() + payCard() + "</div>" + '<div class="cols">' + xeroCard() + (CR.on() ? CR.settingsCard() : "") + "</div>" + '<div class="cols">' + dataCard() + "</div>";
   fillPushBox().catch(function () { });
   wireLogo(); wireBrand();
   if (own) $("#sf").addEventListener("submit", async function (e) {
@@ -2609,7 +2610,7 @@ function invoiceView(i) {
     (i.status === "submitted" ? '<button class="btn btn-ghost danger" data-act="inv-void" data-id="' + esc(i.id) + '">Cancel invoice</button><button class="btn btn-line" data-act="inv-q" data-id="' + esc(i.id) + '">Query it</button><button class="btn" data-act="inv-set" data-s="approved" data-id="' + esc(i.id) + '">Approve</button>' : "") +
     (i.status === "approved" ? '<button class="btn btn-line" data-act="inv-q" data-id="' + esc(i.id) + '">Query it</button><button class="btn" data-act="inv-p" data-id="' + esc(i.id) + '">Mark as paid</button>' : "") +
     (i.status === "queried" ? '<button class="btn btn-line" data-act="inv-set" data-s="approved" data-id="' + esc(i.id) + '">Approve as it is</button>' : "") +
-    (i.status === "paid" ? '<button class="btn btn-line" data-close>Close</button>' : ""));
+    (i.status === "paid" ? '<button class="btn btn-line" data-close>Close</button>' : "") + (i.status === "approved" || i.status === "paid" ? xeroBtn("crew", i.id) : ""));
   $("#dbody").addEventListener("click", function (e) { var s = e.target.closest("[data-reveal]"); if (s) s.classList.toggle("on"); });
   var qf = $("#iqf"); if (qf) qf.addEventListener("submit", async function (e) { e.preventDefault(); var n = qf.elements.note.value.trim(); if (n.length < 3) { qf.querySelector(".err").textContent = "Say what needs changing so they can fix it."; return; } await run(async function () { q(await sb.rpc("invoice_set_status", { p_invoice: i.id, p_status: "queried", p_note: n })); closeDrawer(); await refresh(); toast("Question sent to " + (c.name || "them")); }, qf.querySelector(".btn")).catch(function () { }); });
   var pf = $("#ipf"); if (pf) pf.addEventListener("submit", async function (e) { e.preventDefault(); await run(async function () { q(await sb.rpc("invoice_set_status", { p_invoice: i.id, p_status: "paid", p_ref: pf.elements.ref.value.trim() || null })); closeDrawer(); await refresh(); toast("Marked as paid. " + (c.name || "They") + " has been told"); }, pf.querySelector(".btn")).catch(function () { }); });
@@ -2747,6 +2748,9 @@ document.addEventListener("click", async function (e) {
     else if (a === "app-add") { var ap = byId(S.apps, id); await run(function () { return appAdd(ap, b.getAttribute("data-ask") === "1"); }, b); }
     else if (a === "app-st") { var st = b.getAttribute("data-st"), ax = byId(S.apps, id); await run(async function () { q(await sb.from("applications").update({ status: st }).eq("id", id)); await refresh(); openPost(byId(S.posts, ax.post_id)); }, b); }
     else if (a === "cal-reset") { if (confirm("Make a new calendar link? The old one stops working, so anyone using it will need the new one.")) await run(async function () { q(await sb.from("companies").update({ cal_token: crypto.randomUUID() }).eq("id", S.cid)); await refresh(); toast("New calendar link made"); }, b); }
+    else if (a === "xero-connect") await run(async function () { var r = await sb.functions.invoke("holdsy-xero", { body: { action: "connect", company_id: S.cid } }); if (r.error || !r.data || !r.data.url) throw new Error((r.data && r.data.error) || await fnError(r) || "Couldn't reach Xero. Try again in a minute."); location.href = r.data.url; }, b);
+    else if (a === "xero-off") { if (confirm("Disconnect Xero? Invoices already sent to Xero stay there.")) await run(async function () { var r = await sb.functions.invoke("holdsy-xero", { body: { action: "disconnect", company_id: S.cid } }); if (r.error) throw new Error(await fnError(r) || "Couldn't disconnect. Try again."); S.xero = null; await xeroStatus(); render(); toast("Xero disconnected"); }, b); }
+    else if (a === "xero-push") await run(async function () { var r = await sb.functions.invoke("holdsy-xero", { body: { action: "push", company_id: S.cid, kind: b.dataset.k, id: b.dataset.id } }); if (r.error || !r.data || r.data.error) throw new Error((r.data && r.data.error) || await fnError(r) || "Couldn't send it to Xero."); toast("Sent to Xero as a draft. Check the account codes there, then approve it."); }, b);
     else if (a === "pay-connect") await run(async function () { var r = await sb.functions.invoke("holdsy-pay", { body: { action: "connect", company_id: S.cid } }); if (r.error || !r.data || !r.data.url) throw new Error((r.data && r.data.error) || "Couldn't reach Stripe. Try again in a minute."); location.href = r.data.url; }, b);
     else if (a === "pay-check") await run(async function () { await payStatus(); await refresh(); toast(S.company.stripe_account_ready ? "You're all set to take card payments" : "Stripe still needs a few details. Press Finish setting up."); }, b);
     else if (a === "quote-job") quoteToJob(byId(S.quotes, id));
@@ -3088,7 +3092,7 @@ function cinvForm(x, preset) {
     '<label class="full">Job <span class="muted" style="font-weight:400">(optional)</span><select name="job"><option value="">None</option>' + S.jobs.filter(function (j) { return j.status !== "cancelled" || j.id === jobId; }).map(function (j) { return '<option value="' + esc(j.id) + '"' + (j.id === jobId ? " selected" : "") + ">" + esc(j.title) + "</option>"; }).join("") + "</select></label>" +
     '<label class="full">Notes and terms <span class="muted" style="font-weight:400">(optional)</span><textarea name="terms" placeholder="e.g. Payment within 30 days. Please quote the invoice number.">' + esc(x.terms || preset.terms || "") + "</textarea></label></div></fieldset>" + payNote + '<p class="err"></p></form>',
     (x.id && x.status === "draft" ? '<button class="btn btn-ghost danger" data-act="del-cinv" data-id="' + esc(x.id) + '">Delete</button>' : "") +
-    (sentAlready ? '<button class="btn btn-ghost danger" data-act="void-cinv" data-id="' + esc(x.id) + '">Cancel invoice</button><button class="btn btn-line" data-act="share-cinv" data-id="' + esc(x.id) + '">Share link</button><button class="btn btn-line" type="submit" form="cif" data-send="0">Save</button><button class="btn" data-act="paid-cinv" data-id="' + esc(x.id) + '">Mark paid</button>' :
+    (x.id ? xeroBtn("client", x.id) : "") + (sentAlready ? '<button class="btn btn-ghost danger" data-act="void-cinv" data-id="' + esc(x.id) + '">Cancel invoice</button><button class="btn btn-line" data-act="share-cinv" data-id="' + esc(x.id) + '">Share link</button><button class="btn btn-line" type="submit" form="cif" data-send="0">Save</button><button class="btn" data-act="paid-cinv" data-id="' + esc(x.id) + '">Mark paid</button>' :
       locked ? (x.status === "paid" ? '<button class="btn btn-ghost" data-act="unpaid-cinv" data-id="' + esc(x.id) + '">Mark unpaid</button>' : "") + '<a class="btn btn-line" target="_blank" rel="noopener" href="' + esc(x.id ? invoiceUrl(x) : "#") + '">View as client</a><button class="btn" data-close>Close</button>' :
       '<button class="btn btn-line" type="submit" form="cif" data-send="0">Save draft</button><button class="btn" type="submit" form="cif" data-send="1">Save and send</button>'));
   function draw() {
@@ -3230,6 +3234,29 @@ function calendarCard() {
   return '<section class="card"><div class="card-h"><h2>Your calendar</h2></div><div class="card-b"><p class="small" style="margin-top:0">Every job, with who\'s booked and pencilled, in the calendar you already use. It updates on its own every hour or so.</p>' + calButtons("c", c.cal_token) +
     '<p class="small muted" style="margin:10px 0 0">Anyone with this link can see your jobs, so share it only with your team.' + (isOwner() ? ' <button type="button" class="link" data-act="cal-reset">Make a new link</button> if it gets out.' : "") + "</p></div></section>";
 }
+
+/* ---------- Xero (17 Dec 2026): connect in Settings, send invoices as drafts ---------- */
+// S.xero: null = not checked, { off: true } = not switched on by Holdsy yet, { connected, org }
+async function fnError(r) { try { if (r && r.error && r.error.context && r.error.context.json) { var j = await r.error.context.json(); return j && j.error; } } catch (e) { /* no body */ } return ""; }
+async function xeroStatus() {
+  try { var r = await sb.functions.invoke("holdsy-xero", { body: { action: "status", company_id: S.cid } }); S.xero = r.error ? { off: true } : r.data; } catch (e) { S.xero = { off: true }; }
+}
+function xeroBtn(kind, id) { return S.xero && S.xero.connected ? '<button class="btn btn-line" data-act="xero-push" data-k="' + kind + '" data-id="' + esc(id) + '">Send to Xero</button>' : ""; }
+function xeroCard() {
+  if (!S.xero) { xeroStatus().then(function () { if (V.view === "settings") render(); }); return '<section class="card"><div class="card-h"><h2>Xero</h2></div><div class="card-b"><p class="small muted" style="margin:0">Checking…</p></div></section>'; }
+  var x = S.xero, own = isOwner(), body;
+  if (x.off) body = '<p class="small" style="margin-top:0">Send your client invoices and crew bills to Xero as drafts, ready for your bookkeeper. <b>Coming very soon:</b> we\'re finishing the connection with Xero.</p>';
+  else if (x.connected) body = '<p style="margin-top:0"><span class="pill s-confirmed">Connected to ' + esc(x.org || "Xero") + '</span></p><p class="small">Open any client invoice or approved crew invoice and press <b>Send to Xero</b>. It arrives as a draft so your bookkeeper can check the account codes.</p>' + (own ? '<button class="btn btn-sm btn-ghost danger" data-act="xero-off">Disconnect</button>' : "");
+  else body = '<p class="small" style="margin-top:0">Send your client invoices and crew bills to Xero as drafts, ready for your bookkeeper. Nothing is approved in Xero without you.</p>' + (own ? '<button class="btn btn-sm" data-act="xero-connect">Connect Xero</button>' : '<p class="small muted">Ask your account owner to connect Xero.</p>');
+  return '<section class="card"><div class="card-h"><h2>Xero</h2></div><div class="card-b">' + body + "</div></section>";
+}
+// Back from Xero sign-in
+(function () {
+  var m = new URLSearchParams(location.search).get("xero"); if (!m) return;
+  history.replaceState(null, "", "/app.html" + location.hash);
+  var msg = { done: "Xero connected. Send invoices from the invoice page.", cancelled: "Xero wasn't connected.", expired: "That took too long. Try connecting Xero again.", "no-org": "No Xero organisation found on that login.", failed: "Couldn't connect Xero. Try again." }[m] || "";
+  var tries = 0, t = setInterval(async function () { if (!S.cid) { if (++tries > 40) clearInterval(t); return; } clearInterval(t); S.xero = null; await xeroStatus(); render(); if (msg) toast(msg, m !== "done"); }, 500);
+})();
 
 /* ---------- card payments on client invoices (Stripe Connect) ---------- */
 function payCard() {
