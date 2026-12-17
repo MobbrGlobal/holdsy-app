@@ -1,5 +1,5 @@
 /* Homepage motion (GSAP, 17 Dec 2026).
-   Hero builds in, the mascot drops onto the phone and sways, the job rows land one by one,
+   Hero builds in and the mascot team pops up along the floor one by one,
    and the "Sound familiar?" group chat fills up as it comes into view. Everything else stays still on purpose. Transforms and opacity only, so it stays smooth on phones.
    Nothing runs for people who've asked for reduced motion, and if GSAP doesn't load the page is simply static. */
 (function () {
@@ -11,25 +11,17 @@
 
   var mm = g.matchMedia();
   mm.add("(prefers-reduced-motion: no-preference)", function () {
-    var hero = document.querySelector(".hero");
+    var hero = document.querySelector(".ohero");
     if (hero) {
-      var q = function (s) { return hero.querySelectorAll(s); };
+      var q = function (sel) { return hero.querySelectorAll(sel); };
       var tl = g.timeline({ defaults: { ease: "power3.out", duration: 0.7 } });
-      tl.from(q(".pill-tag, h1, .lead, .ctas, .checks li"), { y: 26, autoAlpha: 0, stagger: 0.08, clearProps: "transform,opacity,visibility" })
-        // the phone keeps its CSS tilt: GSAP reads it and only adds the lift
-        .from(q(".hphone"), { y: 70, autoAlpha: 0, duration: 0.9, clearProps: "transform,opacity,visibility" }, 0.15)
-        .from(q(".app .r, .suggest, .app-foot"), { x: 18, autoAlpha: 0, stagger: 0.09, duration: 0.45, clearProps: "transform,opacity,visibility" }, 0.6)
-        .from(q(".hero-peek"), { y: -90, rotation: -12, autoAlpha: 0, duration: 0.9, ease: "bounce.out" }, 0.75)
-        .fromTo(q(".suggest .st-ok"), { scale: 1 }, { scale: 1.12, duration: 0.18, yoyo: true, repeat: 3, ease: "power1.inOut", transformOrigin: "50% 50%" }, "+=0.1");
+      tl.from(q(".pill-tag, h1"), { y: 30, autoAlpha: 0, stagger: 0.1, clearProps: "transform,opacity,visibility" })
+        .from(q(".lead, .ctas, .checks li"), { y: 18, autoAlpha: 0, stagger: 0.07, duration: 0.5, clearProps: "transform,opacity,visibility" }, 0.3)
+        // the team pops up along the floor, one after another; the last one puts their feet up
+        .from(q(".oc img"), { y: 70, scaleY: 0.85, autoAlpha: 0, transformOrigin: "50% 100%", stagger: 0.14, duration: 0.65, ease: "back.out(1.8)", clearProps: "transform,opacity,visibility" }, 0.55)
+        .from(q(".oc b, .oc span"), { y: 10, autoAlpha: 0, stagger: 0.05, duration: 0.4, clearProps: "transform,opacity,visibility" }, 0.8)
+        .from(q(".office-k"), { autoAlpha: 0, duration: 0.4, clearProps: "opacity,visibility" }, 0.6);
       off(); // the tweens above now hold the start state, so the CSS pre-hide can go
-
-      // A gentle idle sway once it has landed. Paused when the hero is off screen.
-      var peek = hero.querySelector(".hero-peek");
-      if (peek) {
-        var sway = g.to(peek, { rotation: 3, y: -4, duration: 2.2, ease: "sine.inOut", yoyo: true, repeat: -1, transformOrigin: "50% 100%", paused: true, delay: 0 });
-        tl.call(function () { sway.play(); });
-        if (ST) ST.create({ trigger: hero, start: "top bottom", end: "bottom top", onToggle: function (s) { if (tl.progress() === 1) s.isActive ? sway.play() : sway.pause(); } });
-      }
     } else { off(); }
 
     if (!ST) return;
@@ -45,7 +37,7 @@
 
     // Mascots further down the page give a little hop when they come into view.
     g.utils.toArray("main img[src*='/media/mascot/'], section img[src*='/media/mascot/']").forEach(function (m) {
-      if (m.classList.contains("hero-peek")) return;
+      if (m.closest(".ohero")) return;
       g.from(m, { y: 30, scale: 0.85, autoAlpha: 0, duration: 0.8, ease: "back.out(2)", transformOrigin: "50% 100%", clearProps: "transform,opacity,visibility",
         scrollTrigger: { trigger: m, start: "top 90%", once: true } });
     });
