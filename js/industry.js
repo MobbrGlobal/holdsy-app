@@ -6,6 +6,8 @@ var TV_ROLES = ["Executive Producer", "Series Producer", "Producer", "Producer/D
 var FILM_ROLES = ["Producer", "Line Producer", "Production Manager", "Production Coordinator", "Director", "1st AD", "2nd AD", "3rd AD", "Script Supervisor", "DoP", "Camera Operator", "1st AC", "2nd AC", "DIT", "Steadicam Operator", "Gaffer", "Best Boy", "Spark", "Key Grip", "Grip", "Sound Recordist", "Boom Op", "Production Designer", "Art Director", "Set Decorator", "Props", "Costume Designer", "Wardrobe", "Hair & Make-up", "SFX", "Stunt Coordinator", "Location Manager", "Unit Manager", "Runner", "Driver", "Editor", "Colourist", "Stills Photographer", "Drone Operator", "Unit Medic"];
 var THEATRE_ROLES = ["Production Manager", "Technical Manager", "Company Manager", "Stage Manager", "Deputy Stage Manager", "Assistant Stage Manager", "Head of Stage", "Stage Crew", "Flys", "Head of LX", "Production Electrician", "Lighting Programmer", "Lighting Operator", "Follow Spot", "Head of Sound", "Sound No.1", "Sound No.2", "Radio Mic Technician", "Video Technician", "Automation Operator", "Rigger", "Carpenter", "Scenic Painter", "Head of Wardrobe", "Wardrobe Assistant", "Dresser", "Wigs", "Hair & Make-up", "Props", "Pyrotechnician", "Lighting Designer", "Sound Designer", "Production Assistant", "Driver"];
 
+var FREELANCE_ROLES = ["Videographer", "Second Shooter", "Camera Operator", "Photographer", "Photo Assistant", "Content Creator", "UGC Creator", "Talent / Model", "Presenter", "Studio Manager", "Set Designer", "Food Stylist", "Retoucher", "Producer", "Director", "Sound Recordist", "Gaffer", "Lighting Assistant", "Drone Operator", "Editor", "Colourist", "Motion Designer", "Animator", "Hair & Make-up", "Stylist", "Runner", "Driver"];
+
 // Certificates people look for when booking. Theatre's list leads with rigging and working at height.
 var CERTS_THEATRE = ["ABTT Bronze Award", "IPAF (MEWP)", "PASMA (towers)", "Working at height", "Rigging (NRC)", "Flying / counterweight", "Pyrotechnics", "First aid", "Electrical (PAT testing)", "Forklift", "Manual handling", "Fire marshal", "DBS check"];
 var CERTS_SCREEN = ["First aid", "Drone (A2 CofC / GVC)", "IPAF (MEWP)", "PASMA (towers)", "Working at height", "Electrical (PAT testing)", "Driving licence (C1)", "Water safety", "Fire marshal", "DBS check", "Manual handling", "Covid / medical clearance"];
@@ -58,6 +60,21 @@ export var INDUSTRIES = {
     emptyIcon: "🎭",
     emptyJobs: "No productions yet. Add your next show, build the schedule from get-in to get-out, and Holdsy books crew for each call."
   },
+  // Freelancers and content creators (17 Dec 2026): brand, corporate and social work for clients, bringing in help now and then.
+  freelance: {
+    label: "Freelance and content",
+    short: "Freelance",
+    roles: FREELANCE_ROLES,
+    words: { job: "job", jobs: "jobs", Job: "Job", Jobs: "Jobs", day: "shoot day", schedule: "call sheet", venue: "location", rate: "day" },
+    examples: { jobName: "e.g. Brand film for Northside Coffee", location: "e.g. Manchester" },
+    tools: { shots: true, callsheet: true, calls: false, tour: false },
+    stages: { prep: "Pre-production", shoot: "Shoot", post: "Edit", wrap: "Wrap" },
+    certs: CERTS_SCREEN,
+    emptyIcon: "🎥",
+    emptyJobs: "No jobs yet. Add your next shoot: quote it, plan the shots, bring in help if you need it, then invoice it.",
+    // Type of job (jobs.kind). Each type adds its own tasks to the task bar (public.task_kind_extras).
+    kinds: [["brand", "Brand or commercial film"], ["ugc", "UGC content"], ["social", "Social content"], ["studio", "Studio shoot"], ["photo", "Photo shoot"], ["product", "Product shoot"], ["corporate", "Corporate or interview"], ["event", "Event coverage"], ["podcast", "Podcast or video podcast"], ["music", "Music video"], ["other", "Something else"]]
+  },
   // Not offered in the switcher yet. Kept here so it's ready when Holdsy opens to events.
   events: {
     label: "Events and live experiences",
@@ -71,7 +88,7 @@ export var INDUSTRIES = {
 };
 
 // The dashboards people can pick between, in order.
-export var DASHBOARDS = ["production", "tv", "film", "theatre"];
+export var DASHBOARDS = ["production", "tv", "film", "theatre", "freelance"];
 
 export function industryOf(company) {
   var key = company && company.industry;
@@ -93,7 +110,8 @@ export function industry(company) {
     stages: Object.assign({}, base.stages, it.stages),
     certs: it.certs || base.certs,
     emptyIcon: it.emptyIcon || base.emptyIcon,
-    emptyJobs: it.emptyJobs || base.emptyJobs
+    emptyJobs: it.emptyJobs || base.emptyJobs,
+    kinds: it.kinds || null
   };
 }
 

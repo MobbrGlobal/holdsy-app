@@ -24,7 +24,7 @@ const json = (req: Request, body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors(req), "Content-Type": "application/json" } });
 const clip = (s: unknown, n: number) => String(s ?? "").slice(0, n);
 const escHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
-const PLAN: Record<string, string> = { solo: "Solo PM", production: "Production company", studio: "Studio" };
+const PLAN: Record<string, string> = { freelancer: "Freelancer", solo: "Solo PM", production: "Production company", studio: "Studio" };
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors(req) });

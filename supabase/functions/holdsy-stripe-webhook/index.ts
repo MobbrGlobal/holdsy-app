@@ -24,7 +24,7 @@ export async function verify(raw: string, header: string, secret: string, now = 
 async function apply(sub: any) {
   const item = sub.items?.data?.[0] ?? {};
   const price = item.price ?? {};
-  const plan = (String(price.lookup_key ?? "").match(/^holdsy_(solo|production|studio)_/) ?? [])[1] ?? price.metadata?.plan ?? sub.metadata?.plan ?? null;
+  const plan = (String(price.lookup_key ?? "").match(/^holdsy_(freelancer|solo|production|studio)_/) ?? [])[1] ?? price.metadata?.plan ?? sub.metadata?.plan ?? null;
   // An ended subscription stops at the moment it ended, not at the end of the period it was in.
   const end = (sub.status === "canceled" && sub.ended_at) ? sub.ended_at : (item.current_period_end ?? sub.current_period_end ?? sub.trial_end ?? null);
   const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/billing_apply`, {
@@ -58,7 +58,7 @@ async function notifyTeam(ev: any) {
     const price = sub.items?.data?.[0]?.price ?? {}, founding = String(price.lookup_key ?? "").includes("_founding_");
     const amount = ((sub.items?.data?.[0]?.price?.unit_amount ?? 0) / 100).toFixed(0), cur = String(sub.currency ?? "gbp").toUpperCase();
     const sym = cur === "USD" ? "$" : cur === "EUR" ? "€" : "£";
-    const plan = co.plan === "solo" ? "Solo PM" : co.plan === "studio" ? "Studio" : "Production company";
+    const plan = co.plan === "freelancer" ? "Freelancer" : co.plan === "solo" ? "Solo PM" : co.plan === "studio" ? "Studio" : "Production company";
     const ends = sub.trial_end ? new Date(sub.trial_end * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "long" }) : "";
     const title = { start: `New trial: ${co.name ?? "a company"}`, cancel: `Cancelled: ${co.name ?? "a company"}`, ended: `Subscription ended: ${co.name ?? "a company"}`, paid: `First payment: ${co.name ?? "a company"}` }[kind]!;
     const lines = [

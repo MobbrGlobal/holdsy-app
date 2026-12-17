@@ -439,7 +439,7 @@ label.big-chk input{width:20px;height:20px}
 .ob-list li::before{content:counter(o);position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;background:var(--lil);color:var(--ink);font-weight:800;display:grid;place-items:center;font-size:13px}
 .ob-list li b{font-size:15px;margin:0 0 1px}.ob-list li span{display:block}
 .ob-ind{border:0;padding:0;margin:0 0 14px}.ob-ind legend{font-weight:600;font-size:13px;padding:0;margin-bottom:6px}
-.ob-ind>div{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.ob-ind>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
 .ob-ind label{margin:0;font-weight:600;font-size:14px;cursor:pointer}
 .ob-ind input{position:absolute;opacity:0;width:1px;height:1px}
 .ob-ind span{display:flex;flex-direction:column;align-items:center;gap:4px;border:1.5px solid var(--line);border-radius:12px;padding:12px 6px;text-align:center}
@@ -515,3 +515,8 @@ label.big-chk input{width:20px;height:20px}
 @media (prefers-reduced-motion:reduce){.tseg i{transition:none}}
 .tstage .shot{padding:8px 0;align-items:center}.tstage .shot-move{display:flex;flex-direction:row;gap:2px}.tstage .shot-move .btn{min-height:30px;padding:0 8px}
 .tmini{border-top:1px solid var(--line);margin-top:10px;padding-top:8px}.tmini .tbar.mini{margin:2px 0 6px}
+
+/* Freelancer plan (17 Dec 2026): four plan cards at sign-up, 2x2 until the screen is wide */
+.ob-plans.ob-plans4{grid-template-columns:repeat(2,1fr)}
+@media(min-width:1240px){.ob-wide .ob-in:has(.ob-plans4){width:min(1200px,100%)}.ob-plans.ob-plans4{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:899px){.ob-plans.ob-plans4{grid-template-columns:1fr}}

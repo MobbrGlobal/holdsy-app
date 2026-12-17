@@ -1,5 +1,5 @@
 // Holdsy billing: creates Stripe Checkout and Billing Portal sessions for a company owner.
-// POST { action: "checkout", company_id, plan: "solo"|"production", interval: "month"|"year", from?: "signup" }
+// POST { action: "checkout", company_id, plan: "freelancer"|"solo"|"production", interval: "month"|"year", from?: "signup" }
 // POST { action: "portal", company_id }
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -102,7 +102,7 @@ Deno.serve(async (req) => {
 
     if (body.action === "checkout") {
       const plan = String(body.plan), interval = body.interval === "year" ? "year" : "month";
-      if (!["solo", "production"].includes(plan)) return json(req, { error: "Studio is set up with our team. Email hello@holdsy.app." }, 400);
+      if (!["freelancer", "solo", "production"].includes(plan)) return json(req, { error: "Studio is set up with our team. Email hello@holdsy.app." }, 400);
       if (co.stripe_subscription_id && ["active", "trialing", "past_due"].includes(co.subscription_status)) {
         const s = await portal(co);
         return json(req, { url: s.url, portal: true });
@@ -124,7 +124,9 @@ Deno.serve(async (req) => {
       // Christmas offer: half price for 12 months (monthly) or the first year (yearly), paid now, so no trial days are kept.
       let promo: string | null = null;
       let yearCoupon: string | null = null;
-      if (interval === "month") { try { promo = await xmasPromo(); } catch (e) { console.error("xmas promo", e); } }
+      // Freelancer (17 Dec 2026) isn't part of the Christmas offer: its coupons only cover Solo and Production.
+      if (plan === "freelancer") { /* no Christmas discount */ }
+      else if (interval === "month") { try { promo = await xmasPromo(); } catch (e) { console.error("xmas promo", e); } }
       else { try { yearCoupon = await xmasYearCoupon(); } catch (e) { console.error("xmas year coupon", e); } }
       const keepTrial = !promo && !yearCoupon && co.subscription_status === "trialing" && trialEnd > Date.now() / 1000 + 48 * 3600;
       const s = await stripe("POST", "checkout/sessions", {

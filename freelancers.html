@@ -1,0 +1,635 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Holdsy for freelancers and content creators | Quote it, shoot it, get paid</title>
+<meta name="description" content="Holdsy for freelance videographers, photographers and content creators: enquiries, quotes, shot lists, client sign-off and invoices in one place, with UGC and studio shoot checklists. £19 a month after a 14-day free trial.">
+<meta name="theme-color" content="#ffffff">
+<link rel="canonical" href="https://holdsy.app/freelancers">
+<meta property="og:title" content="Holdsy for freelancers | Quote it, shoot it, get paid">
+<meta property="og:url" content="https://holdsy.app/freelancers">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Holdsy">
+<meta property="og:description" content="Enquiries, quotes, shot lists, client sign-off and invoices for freelance videographers, photographers and content creators. 14 days free, no card.">
+<meta property="og:image" content="https://holdsy.app/icons/holdsy-512.png">
+<meta property="og:locale" content="en_GB">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Holdsy","url":"https://holdsy.app/freelancers","applicationCategory":"BusinessApplication","applicationSubCategory":"Client and job management for freelance videographers, photographers and content creators","operatingSystem":"Web","offers":[{"@type":"Offer","name":"Freelancer","price":"19","priceCurrency":"GBP","url":"https://holdsy.app/freelancers#pricing"}]}
+</script>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400'%3E%3Ccircle cx='200' cy='200' r='196' fill='%231C3019'/%3E%3Cg transform='translate(100 100)' fill='none' stroke='%232BFF9E' stroke-width='32' stroke-linecap='round' stroke-linejoin='round'%3E%3Cline x1='45' y1='30' x2='45' y2='170'/%3E%3Cline x1='155' y1='30' x2='155' y2='170'/%3E%3Cpolyline points='70,108 98,136 150,80'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="manifest" href="/manifest.webmanifest?v=prog1206">
+<link rel="apple-touch-icon" href="/icons/holdsy-apple-touch.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+/* Holdsy homepage, clean version (1 Dec 2026). Previous loud version saved as index-v1-backup.html */
+:root{--k:#101010;--mut:#55554f;--line:#E6E6E0;--bg2:#F6F6F3;--m:#2BFF9E;--mt:#E9FFF4;--g:#1C3019;--r:16px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:#fff;color:var(--k);font-family:Inter,'Helvetica Neue',Arial,sans-serif;font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+img,svg{display:block}
+.wrap{max-width:1160px;margin:0 auto;padding:0 28px}
+h1,h2,h3{margin:0;font-family:"Inter Tight",Inter,sans-serif;font-weight:800;letter-spacing:-.035em;line-height:1.08}
+h2{font-size:clamp(30px,3.6vw,44px)}
+h3{font-size:18px;letter-spacing:-.01em}
+p{margin:0}
+.muted{color:var(--mut)}
+.eyebrow{display:inline-block;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin-bottom:14px}
+.sec{padding:104px 0}
+.sec-alt{background:var(--bg2)}
+.sec-head{max-width:640px;margin-bottom:52px}
+.sec-head p{margin-top:14px;color:var(--mut);font-size:18px}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:10px;font-weight:600;font-size:15px;text-decoration:none;border:1px solid var(--k);background:var(--k);color:#fff;transition:background .15s,border-color .15s,color .15s;cursor:pointer;font-family:inherit}
+.btn:hover{background:#2a2a2a;border-color:#2a2a2a}
+.btn-line{background:#fff;color:var(--k);border-color:var(--line)}
+.btn-line:hover{background:#fff;border-color:var(--k)}
+.btn-mint{background:var(--m);border-color:var(--m);color:var(--k)}
+.btn-mint:hover{background:#5CFFB4;border-color:#5CFFB4}
+.btn:focus-visible,a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--k);outline-offset:3px}
+
+/* nav */
+.top{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.88);backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:72px}
+.logo{display:inline-flex;align-items:center;gap:10px;text-decoration:none;font-family:"Inter Tight",Inter,sans-serif;font-weight:900;font-size:23px;letter-spacing:-.045em;text-transform:lowercase;line-height:1}
+.badge-mark{width:30px;height:30px;flex:none}
+.links{display:flex;align-items:center;gap:28px;font-size:15px;font-weight:500}
+.links a{text-decoration:none;color:var(--mut)}
+.links a:hover{color:var(--k)}
+.links .btn{color:#fff;min-height:40px;padding:0 16px}
+.links .login{color:var(--k)}
+.found{margin:12px 0 16px;padding:10px 12px;border-radius:10px;background:#E9FFF4;color:#0B3D26;font-size:14px;line-height:1.4}
+.links .btn-line{color:var(--k);margin-right:-14px}
+
+/* hero */
+.hero{padding:88px 0 96px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:64px;align-items:center}
+.pill-tag{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:6px 14px 6px 10px;font-size:13px;font-weight:600;color:var(--mut);margin-bottom:24px}
+.pill-tag i{width:8px;height:8px;border-radius:50%;background:var(--m);box-shadow:0 0 0 3px var(--mt)}
+.hero h1{font-size:clamp(40px,5.2vw,66px);letter-spacing:-.04em;line-height:1.02}
+.hl{background:linear-gradient(transparent 64%,var(--m) 64%,var(--m) 92%,transparent 92%);padding:0 2px}
+.lead{font-size:19px;color:var(--mut);margin-top:22px;max-width:540px}
+/* 2-minute tour video (7 Dec 2026) */
+.tour-link{background:none;border:0;padding:0;font:inherit;font-weight:600;color:var(--k);text-decoration:underline;text-underline-offset:3px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.tour-line{margin-top:10px}
+dialog.tour{padding:0;border:0;border-radius:14px;background:#000;width:min(1100px,94vw,calc((100vh - 150px) * 16 / 9));width:min(1100px,94vw,calc((100dvh - 150px) * 16 / 9));min-width:min(320px,94vw);max-width:none;max-height:none;overflow:visible;top:46px}
+dialog.tour::backdrop{background:rgba(10,14,10,.82)}
+dialog.tour video{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:14px;background:#000}
+dialog.tour .tour-x{position:absolute;top:-46px;right:0;width:40px;height:40px;border-radius:50%;border:0;background:#fff;color:#111;font-size:22px;line-height:1;cursor:pointer}
+dialog.tour .tour-cta{display:flex;justify-content:center;padding:14px 0 0}
+dialog.tour .tour-fail{margin:0;padding:12px 16px 0;color:#fff;text-align:center;font-size:15px}
+dialog.tour .tour-fail a{color:var(--m)}
+dialog.tour .tour-cta .btn{background:var(--m);border-color:var(--m);color:var(--k)}
+.ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:34px}
+.checks{display:flex;flex-wrap:wrap;gap:10px 22px;list-style:none;padding:0;margin:28px 0 0;font-size:14px;color:var(--mut)}
+.checks li{display:flex;align-items:center;gap:8px}
+.tick{width:18px;height:18px;flex:none;border-radius:50%;background:var(--mt);color:var(--g);display:inline-flex;align-items:center;justify-content:center}
+.tick svg{width:11px;height:11px}
+
+/* hero on a production photo (5 Dec 2026) */
+.hero{position:relative;isolation:isolate;background:#101010 url("/media/hero-film-crew.webp") center/cover no-repeat;color:#fff}
+.hero::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(10,12,10,.90) 0%,rgba(10,12,10,.74) 52%,rgba(10,12,10,.50) 100%)}
+.hero h1{color:#fff}
+.hero .hl{background:none;color:var(--m);padding:0}
+.hero .lead,.hero .checks{color:rgba(255,255,255,.84)}
+.hero .pill-tag{color:#fff;border-color:rgba(255,255,255,.28);background:rgba(255,255,255,.06)}
+.hero .btn:not(.btn-line){background:var(--m);border-color:var(--m);color:var(--k)}
+.hero .btn:not(.btn-line):hover{background:#5CFFB4;border-color:#5CFFB4}
+.hero .btn-line{background:transparent;color:#fff;border-color:rgba(255,255,255,.55)}
+.hero .btn-line:hover{background:rgba(255,255,255,.08);border-color:#fff}
+.hero .btn:focus-visible,.hero a:focus-visible{outline-color:#fff}
+.photo-credit{position:absolute;right:16px;bottom:10px;font-size:11px;color:rgba(255,255,255,.55)}
+.photo-credit a{color:inherit}
+/* the app in a phone */
+.hphone{width:min(370px,100%);color:var(--k);margin:0 auto;padding:11px;background:#0D0D0D;border-radius:50px;box-shadow:0 0 0 2px #3A3A3A,0 40px 90px rgba(0,0,0,.55);transform:rotate(4deg)}
+.hphone .app{border:0;border-radius:40px;box-shadow:none}
+.hphone .app-bar{display:none}
+.hphone-top{display:flex;justify-content:center;padding:10px 0 4px;background:#fff}
+.hphone-top span{width:100px;height:26px;border-radius:14px;background:#0D0D0D}
+.hphone .app-head{padding-top:12px}
+.hphone .app-foot{padding-bottom:22px}
+@media (max-width:980px){.hero::before{background:rgba(10,12,10,.80)}.hphone{transform:rotate(2deg);width:min(350px,90%)}}
+@media (prefers-reduced-motion:reduce){.hphone{transform:none}}
+
+/* app preview */
+.app{background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:0 1px 2px rgba(16,16,16,.04),0 30px 70px rgba(16,16,16,.10);overflow:hidden}
+.app-bar{display:flex;align-items:center;gap:6px;padding:12px 16px;border-bottom:1px solid var(--line);background:var(--bg2)}
+.app-bar span{width:9px;height:9px;border-radius:50%;background:#D9D9D2}
+.app-head{padding:20px 22px 8px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.app-head h2{font-size:18px;letter-spacing:-.01em}
+.app-head p{font-size:13px;color:var(--mut);margin-top:3px}
+.app-head .n{font-size:12px;font-weight:600;color:var(--mut);white-space:nowrap;padding-top:3px}
+.rows{padding:6px 12px 4px}
+.r{display:flex;align-items:center;gap:12px;padding:11px 10px;border-radius:12px}
+.r+.r{border-top:1px solid var(--line);border-radius:0}
+.av{width:36px;height:36px;border-radius:50%;background:var(--bg2);display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex:none}
+.who{flex:1;min-width:0}
+.who strong{display:block;font-size:15px;font-weight:600}
+.who small{display:block;font-size:13px;color:var(--mut)}
+.who small.warn{color:#A5480A}
+.st{font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.st-ok{background:var(--mt);color:var(--g)}
+.st-pen{background:#FFF3E0;color:#8A4A06}
+.st-btn{background:#fff;border:1px solid var(--line);color:var(--k)}
+.suggest{margin:6px 16px 16px;padding:14px 16px;border-radius:14px;background:var(--bg2)}
+.suggest p{font-size:14px;color:var(--mut)}
+.suggest .r{padding:10px 0 0;border:0}
+.from{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.08em;background:var(--k);color:var(--m);padding:3px 7px;border-radius:5px;margin-left:6px;vertical-align:2px}
+.app-foot{padding:13px 22px;border-top:1px solid var(--line);font-size:13px;color:var(--mut)}
+
+/* facts strip */
+.facts{border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.facts .wrap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.fact{display:flex;align-items:center;gap:14px;padding:26px 24px;font-weight:600;font-size:15px}
+.fact+.fact{border-left:1px solid var(--line)}
+.fact-ico{width:40px;height:40px;border-radius:12px;background:var(--bg2);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.fact-ico svg{width:20px;height:20px}
+.fact small{display:block;font-weight:400;color:var(--mut);font-size:14px}
+
+/* stages */
+.stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;list-style:none;padding:0;margin:0}
+.stage{position:relative;padding-top:30px}
+.stage::before{content:"";position:absolute;left:0;right:-20px;top:8px;height:2px;background:var(--line)}
+.stage:last-child::before{right:0}
+.stage::after{content:"";position:absolute;left:0;top:2px;width:14px;height:14px;border-radius:50%;background:#fff;border:2px solid var(--k)}
+.stage:nth-child(3)::after{background:var(--m);border-color:var(--k)}
+.stage h3{font-size:17px}
+.stage p{font-size:15px;color:var(--mut);margin-top:6px}
+
+/* cards */
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.setup-sec{padding-top:36px}
+.setup{background:var(--k);color:#fff;border-radius:28px;padding:40px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:36px;align-items:center}
+.setup .eyebrow{color:var(--m)}
+.setup h2{color:#fff;margin:6px 0 12px}
+.setup p{color:#C4C4C4}
+.setup p a{color:var(--m)}
+.setup-steps{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:10px}
+.setup-steps li{display:flex;gap:12px;align-items:center;font-weight:600}
+.setup-steps b{flex:none;width:28px;height:28px;border-radius:50%;background:var(--m);color:var(--k);display:grid;place-items:center;font-size:14px}
+.setup-cta{display:flex;flex-direction:column;gap:12px;align-items:stretch;text-align:center}
+.setup-cta .btn{justify-content:center}
+.btn-line-dark{background:transparent;color:#fff;border:1.5px solid #444}
+.btn-line-dark:hover{border-color:#fff}
+.setup-cta .small{font-size:13px;margin:4px 0 0}
+.setup-link{color:inherit;text-decoration:underline;text-decoration-color:var(--m);text-underline-offset:3px}
+@media (max-width:860px){.setup{grid-template-columns:1fr;padding:28px}}
+
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:28px}
+.num{font-size:44px;font-weight:700;letter-spacing:-.04em;line-height:1;margin-bottom:18px}
+.card h3{margin-bottom:8px}
+.card p{color:var(--mut);font-size:15px}
+.step-n{width:36px;height:36px;border-radius:10px;background:var(--k);color:var(--m);display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;margin-bottom:22px}
+.f-ico{width:44px;height:44px;border-radius:12px;background:var(--mt);color:var(--g);display:inline-flex;align-items:center;justify-content:center;margin-bottom:22px}
+.f-ico svg{width:22px;height:22px}
+.card.dark{background:var(--k);border-color:var(--k);color:#fff}
+.card.dark p{color:#C4C4C4}
+.card.dark .f-ico{background:#232323;color:var(--m)}
+.card.dark a{color:var(--m);font-weight:600;font-size:15px;display:inline-block;margin-top:16px}
+
+/* pricing */
+.price-top{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-bottom:44px}
+.price-top .sec-head{margin-bottom:0}
+.cur{display:inline-flex;border:1px solid var(--line);border-radius:10px;padding:4px;background:#fff}
+.cur button{border:0;background:none;font:inherit;font-size:14px;font-weight:600;padding:8px 14px;border-radius:7px;color:var(--mut);cursor:pointer;min-height:38px}
+.cur button[aria-pressed=true]{background:var(--k);color:#fff}
+.plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:start}
+.plan{background:#fff;border:1px solid var(--line);border-radius:20px;padding:30px;display:flex;flex-direction:column;position:relative}
+.plan-hot{border:2px solid var(--k);box-shadow:0 24px 60px rgba(16,16,16,.08)}
+.hot{position:absolute;top:-13px;left:30px;background:var(--m);color:var(--k);font-size:12px;font-weight:700;letter-spacing:.06em;padding:4px 10px;border-radius:999px}
+.plan h3{font-size:20px}
+.plan .for{color:var(--mut);font-size:15px;margin-top:6px;min-height:48px}
+.trial-lead{margin:18px 0 0;display:inline-block;padding:4px 10px;border-radius:999px;background:#E9FFF4;color:#0B3D26;font-size:13px;font-weight:600}
+.trial-lead+.amt{margin-top:10px}
+.amt{font-size:44px;font-weight:700;letter-spacing:-.04em;margin:18px 0 22px;line-height:1}
+.amt small{font-size:15px;font-weight:500;letter-spacing:0;color:var(--mut)}
+.plan .btn{width:100%;margin-bottom:24px}
+.plan ul{list-style:none;padding:0;margin:0;display:grid;gap:10px;font-size:15px}
+.plan li{display:flex;gap:10px;align-items:flex-start}
+.plan li .tick{margin-top:3px}
+.notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:28px;font-size:14px;color:var(--mut)}
+.notes strong{color:var(--k)}
+
+/* faq */
+.faq .wrap{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:64px}
+details{border-bottom:1px solid var(--line)}
+details:first-child{border-top:1px solid var(--line)}
+summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:22px 0;font-weight:600;font-size:17px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-size:22px;font-weight:400;color:var(--mut);transition:transform .2s}
+details[open] summary::after{transform:rotate(45deg)}
+details p{padding:0 0 22px;color:var(--mut);max-width:620px}
+
+/* cta */
+.cta-box{background:var(--k);color:#fff;border-radius:28px;padding:72px 56px;display:grid;grid-template-columns:minmax(0,1.3fr) auto;gap:40px;align-items:center;position:relative;overflow:hidden}
+.cta-box h2{color:#fff}
+.keep{margin-top:20px;border:1px solid var(--line);border-radius:20px;padding:24px 28px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px 28px;align-items:center}
+.keep h3{margin:0 0 4px;font-size:18px}.keep p{margin:0;color:var(--mut);font-size:14px}.keep a{color:inherit}
+.keep-f{display:flex;gap:10px}.keep-f input[type=email]{flex:1;min-width:0;min-height:46px;border:1px solid var(--line);border-radius:12px;padding:0 14px;font:inherit;font-size:15px}
+.keep-msg{grid-column:1/-1;font-size:14px}.keep-msg:empty{display:none}.keep-msg.ok{color:#0B6B43}.keep-msg.bad{color:#B42318}
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (max-width:760px){.keep{grid-template-columns:1fr}.keep-f{flex-direction:column}}
+.cta-box p{color:#C4C4C4;margin-top:14px;max-width:560px;font-size:17px}
+.cta-btns{display:flex;flex-direction:column;align-items:center;gap:12px;position:relative}
+.cta-demo{color:#C4C4C4;font-size:15px;text-decoration:underline}.cta-demo:hover{color:#fff}
+.cta-mark{position:absolute;right:-70px;bottom:-90px;width:320px;height:320px;color:var(--m);opacity:.08;pointer-events:none}
+
+/* footer */
+footer{padding:48px 0 56px}
+footer .wrap{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;font-size:14px;color:var(--mut)}
+footer .logo{font-size:15px;color:var(--k)}
+footer .logo .badge-mark{width:24px;height:24px}
+footer a{color:var(--k)}
+
+@media (max-width:980px){
+.hero .wrap,.faq .wrap{grid-template-columns:1fr;gap:48px}
+.grid3,.plans,.notes{grid-template-columns:1fr}
+.stages{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:34px}
+.stage::before{right:0}
+.facts .wrap{grid-template-columns:1fr}
+.fact+.fact{border-left:0;border-top:1px solid var(--line)}
+.cta-box{grid-template-columns:1fr;padding:48px 28px}
+.links a:not(.btn):not(.login){display:none}
+.plan .for{min-height:0}
+}
+@media (max-width:560px){
+.wrap{padding:0 20px}
+.sec{padding:72px 0}
+.hero{padding:56px 0 72px}
+.stages{grid-template-columns:1fr}
+.links{gap:16px}
+.links .nav-demo{display:none}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+
+/* See it in action: animated product loops (1 Dec 2026). Built in code, so they stay sharp and tiny. */
+.see{padding-top:96px}
+.player{max-width:1100px;margin:0 auto}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:20px}
+.tab{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:999px;background:#fff;font:inherit;font-size:15px;font-weight:600;color:var(--mut);cursor:pointer}
+.tab span{width:22px;height:22px;border-radius:50%;background:var(--bg2);display:inline-flex;align-items:center;justify-content:center;font-size:12px;color:var(--k)}
+.tab[aria-selected=true]{background:var(--k);border-color:var(--k);color:#fff}
+.tab[aria-selected=true] span{background:var(--m);color:var(--k)}
+.tab i{display:none}
+.frame{border:1px solid var(--line);border-radius:20px;overflow:hidden;background:#fff;box-shadow:0 1px 2px rgba(16,16,16,.04),0 30px 70px rgba(16,16,16,.10);container-type:inline-size}
+.chrome{display:flex;align-items:center;gap:6px;padding:11px 16px;border-bottom:1px solid var(--line);background:#fff}
+.chrome span{width:9px;height:9px;border-radius:50%;background:#D9D9D2}
+.chrome em{font-style:normal;font-size:12px;color:var(--mut);margin-left:auto;margin-right:auto;background:var(--bg2);padding:3px 40px;border-radius:7px}
+.screen{display:none;aspect-ratio:16/9;position:relative;overflow:hidden;background:var(--bg2);font-size:1.5cqw;line-height:1.4}
+.screen.active{display:block}
+.prog{height:3px;background:var(--line)}
+.prog i{display:block;height:100%;width:0;background:var(--k);transition:width 1.3s linear}
+.cap{text-align:center;margin:22px auto 0;max-width:720px;color:var(--mut);font-size:17px;min-height:3.2em}
+.cap b{color:var(--k)}
+.cap-note{text-align:center;font-size:13px;color:#8a8a84;margin-top:6px}
+
+/* the app inside the frame, all sizes in em so it scales with the frame */
+.s-top{height:4.2em;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:2.4em;padding:0 2em}
+.s-brand{display:flex;align-items:center;gap:.6em;font-family:"Inter Tight",Inter,sans-serif;font-weight:900;font-size:1.15em;letter-spacing:-.045em;text-transform:lowercase}
+.s-brand svg{width:1.9em;height:1.9em}
+.s-nav{display:flex;gap:.3em;margin:0 auto}
+.s-nav span{padding:.5em .95em;border-radius:.7em;font-size:.85em;color:var(--mut);font-weight:500}
+.s-nav span.cur{background:var(--mt);color:var(--g);font-weight:600}
+.s-body{position:relative;padding:1.9em 2em;height:calc(100% - 4.2em);box-sizing:border-box;display:flex;flex-direction:column;gap:1.3em}
+.g-job,.g-inv{display:grid;gap:1.4em;align-items:start}
+.g-job{grid-template-columns:1fr 1.5fr}
+.g-inv{grid-template-columns:1.65fr 1fr}
+.s-card{background:#fff;border:1px solid var(--line);border-radius:1em;padding:1.3em 1.4em}
+.s-dark{background:#101010;border-color:#101010;color:#fff}
+.s-eye{font-size:.72em;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin:0 0 .4em}
+.s-h{font-size:1.45em;font-weight:700;letter-spacing:-.02em;margin:0}
+.s-mut{color:var(--mut);font-size:.9em}
+.s-need{display:flex;flex-direction:column;gap:.2em;margin:1.2em 0;padding:.9em 1em;border-radius:.8em;background:var(--bg2);font-size:.9em}
+.s-need span{color:var(--mut);font-size:.85em}
+.s-btn{display:inline-flex;align-items:center;justify-content:center;height:2.6em;padding:0 1.2em;border-radius:.65em;background:#101010;color:#fff;font-weight:600;font-size:.9em}
+.s-btn-mint{background:var(--m);color:#101010;margin-top:1.1em}
+.s-note{font-size:.78em;color:var(--mut);margin-top:1em}
+.s-row-h{display:flex;justify-content:space-between;align-items:center;gap:1em;margin-bottom:.7em}
+.s-r{display:flex;align-items:center;gap:.9em;padding:.75em .4em;border-top:1px solid var(--line);transition:background .4s}
+.s-row-h+.s-r{border-top:0}
+.s-r.hl{background:var(--mt);border-radius:.7em}
+.s-av{width:2.3em;height:2.3em;border-radius:50%;background:var(--bg2);display:inline-flex;align-items:center;justify-content:center;font-size:.78em;font-weight:700;flex:none}
+.s-who{flex:1;min-width:0;display:flex;flex-direction:column}
+.s-who b{font-size:.95em}
+.s-who small{font-size:.78em;color:var(--mut)}
+.s-from{display:inline-block;font-size:.62em;font-weight:700;letter-spacing:.08em;background:#101010;color:var(--m);padding:.25em .5em;border-radius:.35em;vertical-align:.2em;margin-left:.3em}
+.s-ok-txt{color:var(--g);font-weight:600}
+.s-warn-txt{color:#A5480A;font-weight:600}
+.amt-s{font-size:.95em;margin-right:.4em}
+.s-big{font-size:2.6em;font-weight:700;letter-spacing:-.04em;margin:.1em 0 .1em;color:var(--m);line-height:1.1}
+.s-hold{font-size:.8em;color:#FFB27A;margin-top:.6em}
+.p{display:inline-block;padding:.32em .8em;border-radius:999px;font-size:.76em;font-weight:600;white-space:nowrap}
+.p-grey{background:#EFEFEA;color:var(--mut)}
+.p-ok{background:var(--mt);color:var(--g)}
+.p-no{background:#FDECEC;color:#9B1C1C}
+.p-may{background:#FFF3E0;color:#8A4A06}
+.p-dark{background:#101010;color:var(--m)}
+.stk{display:inline-grid;justify-items:end}
+.stk>*{grid-area:1/1}
+.s-who .stk{justify-items:start}
+.board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1em;flex:1;min-height:0}
+.col{background:#EFEFEA;border-radius:1em;padding:.9em;display:flex;flex-direction:column;gap:.6em}
+.col-h{display:flex;align-items:center;gap:.5em;font-size:.82em;font-weight:700;margin:0 0 .2em}
+.col-h i{width:.65em;height:.65em;border-radius:50%}
+.board .c{background:#fff;border:1px solid var(--line);border-radius:.75em;padding:.75em .85em;flex-direction:column}
+.board .c b{font-size:.9em}
+.board .c small{font-size:.75em;color:var(--mut)}
+.toast{position:absolute;left:50%;bottom:1.6em;transform:translate(-50%,.6em);background:#101010;color:#fff;font-size:.85em;font-weight:600;padding:.7em 1.2em;border-radius:.8em;white-space:nowrap;box-shadow:0 .6em 1.6em rgba(16,16,16,.18)}
+
+.snd{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border:1px solid var(--k);border-radius:999px;background:#fff;font:inherit;font-size:15px;font-weight:600;color:var(--k);cursor:pointer}
+.snd[hidden]{display:none}
+.snd svg{width:18px;height:18px}
+.snd[aria-pressed=true]{background:var(--m);border-color:var(--m)}
+
+.frame{position:relative}
+.unmute{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);z-index:5;display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 26px;border:0;border-radius:999px;background:rgba(16,16,16,.9);color:#fff;font:inherit;font-size:17px;font-weight:600;cursor:pointer;box-shadow:0 12px 34px rgba(16,16,16,.28);animation:um 2.4s ease-in-out infinite}
+.unmute svg{width:22px;height:22px;color:var(--m)}
+.unmute:hover{background:#101010}
+.unmute[hidden]{display:none}
+@keyframes um{0%,100%{box-shadow:0 12px 34px rgba(16,16,16,.28),0 0 0 0 rgba(43,255,158,.45)}50%{box-shadow:0 12px 34px rgba(16,16,16,.28),0 0 0 10px rgba(43,255,158,0)}}
+@media (prefers-reduced-motion:reduce){.unmute{animation:none}}
+
+/* animation states, driven by the player script */
+.a{opacity:0;transition:opacity .45s ease,transform .45s ease}
+.a.on{opacity:1}
+.toast.a.on{transform:translate(-50%,0)}
+.c{display:none}
+.c.on{display:flex;animation:pop .45s ease}
+.press.on{animation:press .6s ease}
+@keyframes pop{from{opacity:0;transform:translateY(.5em)}to{opacity:1;transform:none}}
+@keyframes press{0%{transform:scale(1)}40%{transform:scale(.92);box-shadow:0 0 0 .4em rgba(43,255,158,.45)}100%{transform:scale(1)}}
+@media (max-width:640px){
+.tab{padding:0 12px;font-size:14px}
+.chrome em{display:none}
+.screen{aspect-ratio:auto;font-size:3.4cqw}
+.s-top{gap:1em;padding:0 1.2em}
+.s-nav span:nth-child(n+4){display:none}
+.s-nav span:not(.cur){display:none}
+.s-body{height:auto;min-height:34em;padding:1.2em 1.2em 5em}
+.g-job,.g-inv{grid-template-columns:1fr}
+.board{grid-template-columns:repeat(2,minmax(0,1fr))}
+.toast{white-space:normal;text-align:center;width:max-content;max-width:90%}
+}
+@media (prefers-reduced-motion:reduce){.a,.prog i{transition:none}.c.on,.press.on{animation:none}}
+/* The tools inside: second demo reel (1 Dec 2026) */
+.vp-sec{background:var(--bg2)}
+.g-memo{display:grid;grid-template-columns:1.5fr 1fr;gap:1.4em;align-items:start}
+.memo-l{display:flex;justify-content:space-between;gap:1em;padding:.6em 0;border-top:1px solid var(--line);font-size:.9em}
+.memo-l span{color:var(--mut)}
+.memo-l.c.on{display:flex}
+.sig{margin-top:1em;padding-top:.6em;border-top:1px dashed #C9C9C2;display:flex;flex-direction:column;min-height:3.6em}
+.sig-name{font-family:'Brush Script MT','Segoe Script','Snell Roundhand',cursive;font-size:1.7em;line-height:1.1}
+.sig small{font-size:.78em;color:var(--mut)}
+.phone{justify-self:center;width:13em;border:.5em solid #101010;border-radius:1.8em;background:#fff;padding:1.2em 1em 1.4em;box-shadow:0 1em 2.4em rgba(16,16,16,.15)}
+.ph-top{font-family:"Inter Tight",Inter,sans-serif;font-weight:900;letter-spacing:-.04em;text-transform:lowercase;font-size:.8em;margin-bottom:1em}
+.ph-h{font-weight:700;font-size:.95em;line-height:1.25}
+.ph-p{font-size:.78em;color:var(--mut);margin:.4em 0 1.2em}
+.tbl{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:1em;align-items:center;padding:.85em .6em;border-top:1px solid var(--line);font-size:.92em}
+.tbl small{color:var(--mut);font-size:.82em}
+.tbl .p{justify-self:start}
+.tbl-h{border-top:0;font-size:.75em;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.tbl.hl{background:var(--mt);border-radius:.7em}
+.bud-bar{position:relative;height:.7em;border-radius:999px;background:#EFEFEA;margin:.4em 0 1em;overflow:hidden}
+.bud-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:#101010}
+.drop-zone{border:2px dashed #C9C9C2;border-radius:1em;min-height:9em;display:flex;align-items:center;justify-content:center;color:var(--mut);font-weight:600;font-size:.95em;text-align:center}
+.file{display:inline-flex;align-items:center;gap:.5em;background:var(--bg2);border:1px solid var(--line);border-radius:.7em;padding:.7em 1em;color:var(--k)}
+.file svg{width:1.3em;height:1.3em}
+@media (max-width:640px){.g-memo{grid-template-columns:1fr}.tbl{grid-template-columns:1.2fr 1fr 1fr;gap:.5em}}
+/* UK-only feature labels (1 Dec 2026) */
+.uk{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.06em;line-height:1.4;padding:1px 6px;border-radius:5px;background:var(--bg2);border:1px solid var(--line);color:var(--mut);margin-left:6px;vertical-align:2px}
+.card.dark .uk{background:#232323;border-color:#333;color:#c4c4c4}
+.intl{margin-top:22px;padding:18px 22px;border:1px solid var(--line);border-radius:14px;background:#fff;font-size:15px;color:var(--mut)}
+.intl strong{color:var(--k)}
+/* Hello from the Holdsy mascot: once per browser, bottom-left, closes itself. */
+#hi{position:fixed;left:18px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:50;display:flex;align-items:flex-end;gap:2px;max-width:min(360px,calc(100vw - 24px));opacity:0;transform:translateY(24px);pointer-events:none;transition:opacity .25s,transform .35s cubic-bezier(.2,1.4,.4,1)}
+#hi.on{opacity:1;transform:none;pointer-events:auto}
+#hi img{width:104px;height:auto;flex:none;margin-bottom:-4px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.2))}
+#hi.on img{animation:hipeek .7s cubic-bezier(.2,1.6,.4,1)}
+#hi .hi-b{position:relative;background:#fff;border:1px solid var(--line);border-left:4px solid var(--m);border-radius:14px;padding:11px 32px 12px 13px;box-shadow:0 10px 30px rgba(0,0,0,.16);font-size:14px;line-height:1.45;color:var(--mut)}
+#hi .hi-b b{display:block;color:var(--k);font-size:16px;margin-bottom:2px}
+#hi .hi-go{margin-top:8px;background:var(--k);color:#fff;border:0;border-radius:8px;padding:7px 12px;font:600 13px Inter,'Helvetica Neue',Arial,sans-serif;cursor:pointer}
+#hi .hi-x{position:absolute;top:2px;right:4px;background:none;border:0;font-size:20px;line-height:1;color:var(--mut);cursor:pointer;padding:8px}
+@keyframes hipeek{0%{transform:translateY(40px)}60%{transform:translateY(-8px)}100%{transform:none}}
+@media (max-width:600px){#hi img{width:80px}#hi{left:8px;bottom:calc(10px + env(safe-area-inset-bottom))}}
+@media (prefers-reduced-motion:reduce){#hi,#hi.on{transition:opacity .15s;transform:none}#hi.on img{animation:none}}
+/* Christmas offer bar (16 Dec 2026): removed by script after 8 Jan */
+.xbar{background:#EAFFF4;color:#111;font-size:15px;line-height:1.35;border-bottom:1px solid #9DF5C8}
+.xbar .wrap{display:flex;align-items:center;gap:14px;padding-top:8px;padding-bottom:8px}
+.xbar img{flex:none;width:62px;height:auto;margin:-4px 0 -8px}
+.xbar p{margin:0;flex:1;min-width:0}.xbar p>b:first-child{color:#C8102E}.xbar span{color:#333}.xbar span b{color:#111}.xbar .xs{display:none}
+.xbar .btn{flex:none;white-space:nowrap}
+@media (max-width:640px){.xbar{font-size:14px}.xbar .wrap{gap:10px}.xbar img{width:44px}.xbar .xl{display:none}.xbar .xs{display:block}.xbar .btn{padding:9px 12px;font-size:14px}}
+/* Christmas offer in pricing (16 Dec 2026): removed by script after 8 Jan */
+.xprice{display:flex;align-items:center;gap:16px;margin:0 0 22px;padding:16px 20px;border:2px solid #D7261E;border-radius:16px;background:#FFF4F2}
+.xprice img{flex:none;width:56px;height:auto}
+.xprice .big{font-size:40px;line-height:1;font-weight:900;color:#D7261E;letter-spacing:-.5px;white-space:nowrap}
+.xprice p{margin:0;font-size:16px;line-height:1.45;color:#222}.xprice p b{color:#111}
+.xdeal{margin:8px 0 16px;font-size:14px;line-height:1.4;color:#333}.xdeal s{color:#888}.xdeal b{color:#D7261E;font-size:17px}
+@media (max-width:640px){.xprice{flex-wrap:wrap;gap:10px}.xprice .big{font-size:32px}.xprice img{width:44px}}
+
+/* New mascot hanging over the hero phone (17 Dec 2026) */
+.hphone{position:relative}
+.hero-peek{position:absolute;top:-96px;right:10%;width:195px;height:auto;z-index:3;pointer-events:none;filter:drop-shadow(0 10px 14px rgba(0,0,0,.4))}
+@media (max-width:980px){.hero-peek{width:120px;top:-58px}}
+
+@media (max-width:980px){.hero{background-image:url("/media/hero-film-crew-1000.webp")}}
+
+/* Monthly / yearly switch on pricing (17 Dec 2026) */
+.ival em{font-style:normal;font-size:11px;font-weight:700;background:#2BFF9E;color:#101010;border-radius:999px;padding:1px 7px;margin-left:4px}
+.price-top .cur.ival{margin-right:8px}
+.amt-y{display:none}
+#pricing.yr .amt-y{display:block}#pricing.yr .amt-m,#pricing.yr .xdeal{display:none}
+.xdealy{display:none}#pricing.yr .xdealy{display:block}
+.ynote{margin:-6px 0 10px;font-size:13px;color:var(--mut)}
+/* ===== Tidier homepage (17 Dec 2026): tools grid + spotlights, Studio Ninja style ===== */
+.tc{text-align:center;margin-left:auto;margin-right:auto;max-width:780px}
+.ptag{display:inline-block;vertical-align:2px;font-size:10.5px;font-weight:700;letter-spacing:.02em;background:var(--mt);color:var(--g);border:1px solid #C9F4DD;border-radius:999px;padding:1px 7px;font-family:Inter,sans-serif}
+.tgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:52px 40px;margin-top:56px}
+.tl svg{width:52px;height:52px;fill:none;stroke:var(--k);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;display:block;margin-bottom:18px}
+.tl h3{font-size:20px;letter-spacing:-.02em;margin:0 0 6px;line-height:1.25}
+.tl h3 .ptag{margin-left:4px}
+.tl p{margin:0;color:var(--mut);font-size:16px;line-height:1.55}
+.spots{background:var(--bg2);overflow:hidden}
+.spot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:56px;align-items:center;padding:40px 0}
+.spot+.spot{border-top:1px solid var(--line)}
+.spot.rev .spot-c{order:2}
+.spot h2{font-size:clamp(32px,3.6vw,50px);line-height:1.04;letter-spacing:-.04em;margin:10px 0 18px}
+.spot p{font-size:18px;color:#3d3d38;line-height:1.6;margin:0 0 28px;max-width:520px}
+.spot .eyebrow{font-size:13px;letter-spacing:.08em}
+.spot-note{font-size:13px!important;color:var(--mut)!important;margin:12px 0 0!important}
+.btn-pillm{background:var(--m);border-color:var(--m);color:var(--k);border-radius:999px;min-height:54px;padding:0 30px;font-size:16px}
+.btn-pillm:hover{background:#5CFFB4;border-color:#5CFFB4}
+.spot-v{position:relative;padding:30px 10px}
+.spot-v::before{content:"";position:absolute;inset:6% 4% 2% 10%;background:var(--mt);border-radius:48px;transform:rotate(-8deg);z-index:0}
+.spot.rev .spot-v::before{transform:rotate(8deg)}
+.tilt{position:relative;z-index:1;background:#101010;border-radius:26px;padding:12px;box-shadow:0 40px 70px -30px rgba(0,0,0,.45);transform:perspective(1600px) rotateY(-14deg) rotateX(5deg) rotate(-3deg);transition:transform .5s ease}
+.spot.rev .tilt{transform:perspective(1600px) rotateY(14deg) rotateX(5deg) rotate(3deg)}
+.tilt img{display:block;width:100%;height:auto;border-radius:16px}
+.spot:hover .tilt{transform:perspective(1600px) rotateY(-6deg) rotateX(2deg) rotate(-1deg)}
+.spot.rev:hover .tilt{transform:perspective(1600px) rotateY(6deg) rotateX(2deg) rotate(1deg)}
+.sample{text-align:center;font-size:12.5px;color:var(--mut);margin:18px 0 0}
+@media (prefers-reduced-motion:reduce){.tilt,.spot:hover .tilt{transition:none}}
+@media (max-width:1000px){.tgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:40px 28px}.spot{grid-template-columns:1fr;gap:20px;padding:30px 0}.spot.rev .spot-c{order:0}.tilt,.spot.rev .tilt{transform:none}}
+@media (max-width:560px){.tgrid{grid-template-columns:1fr 1fr;gap:30px 18px}.tl svg{width:40px;height:40px;margin-bottom:12px}.tl h3{font-size:16.5px}.tl p{font-size:14px}.spot p{font-size:16px}}
+
+.alt{margin:-4px 0 12px}
+.alt-b{background:none;border:0;padding:0;font:inherit;font-size:14px;color:var(--k);cursor:pointer;text-align:left;line-height:1.5}
+.alt-b b{text-decoration:underline;text-underline-offset:3px}
+.alt-b em{font-style:normal;font-size:11px;font-weight:700;background:#2BFF9E;color:#101010;border-radius:999px;padding:1px 7px;margin-left:4px;white-space:nowrap}
+.alt-b:hover b{color:#0B6B43}
+
+.ptoggles{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
+.price-top .ptoggles .cur.ival{margin-right:0}
+@media (max-width:760px){.ptoggles{justify-content:flex-start}}
+</style>
+<style>
+.hero.fl-hero{background:radial-gradient(1200px 600px at 85% 20%,#1f3b2a 0%,#101a14 60%)!important}.fl-hero::before{display:none}
+.fl-jobs .card h3{font-size:17px;margin:0 0 6px}.fl-jobs .card p{margin:0}
+.fl-jobs .grid4,.fl-who .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.fl-plans{display:grid;grid-template-columns:1.2fr 1fr;gap:18px;max-width:860px}
+.tbar{display:flex;gap:4px;margin:10px 0 4px}.tbar i{height:8px;border-radius:4px;background:#e4e6df;flex:1}.tbar i.g{background:#2fbf71}.tbar i.a{background:#f2b233}
+@media(max-width:980px){.fl-jobs .grid4,.fl-who .grid4{grid-template-columns:1fr 1fr}.fl-plans{grid-template-columns:1fr}}
+@media(max-width:600px){.fl-jobs .grid4,.fl-who .grid4{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="top">
+<div class="wrap">
+<a href="/" class="logo" aria-label="Holdsy home"><svg class="badge-mark" viewBox="0 0 400 400" aria-hidden="true" focusable="false"><circle cx="200" cy="200" r="196" fill="#1C3019"/><g transform="translate(100 100)" fill="none" stroke="#2BFF9E" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><line x1="45" y1="30" x2="45" y2="170"/><line x1="155" y1="30" x2="155" y2="170"/><polyline points="70,108 98,136 150,80"/></g></svg>Holdsy</a>
+<nav class="links" aria-label="Main">
+<a href="#tools">Tools</a>
+<a href="#jobs">Jobs you do</a>
+<a href="#pricing">Pricing</a>
+<a href="/">For production companies</a>
+<a href="/app.html" class="login">Log in</a>
+<a href="/app.html#signup-freelancer" class="btn">Start free trial</a>
+</nav>
+</div>
+</header>
+
+<main id="top">
+
+<section class="hero fl-hero">
+<div class="wrap">
+<div>
+<span class="pill-tag"><i aria-hidden="true"></i>For freelancers &amp; content creators</span>
+<h1>Quote it. Shoot it. <span class="hl">Get paid.</span></h1>
+<p class="lead">Holdsy keeps your client work in one place: enquiries, quotes, shot lists, client sign-off and invoices, with a checklist for every job. When a job needs more hands, bring in a second shooter or an editor without the group chat.</p>
+<div class="ctas">
+<a href="/app.html#signup-freelancer" class="btn">Start your free trial</a>
+<a href="#pricing" class="btn btn-line">&pound;19 a month after</a>
+</div>
+<ul class="checks">
+<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>14 days free. No card needed</li>
+<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>No commission, ever</li>
+<li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Your clients don&rsquo;t need an account</li>
+</ul>
+</div>
+
+<div class="hphone">
+<img class="hero-peek" src="/media/mascot/psst.webp" alt="" width="356" height="224" aria-hidden="true">
+<div class="app" role="img" aria-label="Example of a UGC job in Holdsy: tasks on track, quote accepted, cut waiting for sign-off">
+<div class="hphone-top" aria-hidden="true"><span></span></div>
+<div class="app-bar" aria-hidden="true"><span></span><span></span><span></span></div>
+<div class="app-head">
+<div><h2>Glow skincare UGC</h2><p>UGC content &middot; Manchester &middot; 14 Jan</p></div>
+<span class="n">8 of 14 done</span>
+</div>
+<div class="tbar" aria-hidden="true"><i class="g"></i><i class="g"></i><i class="g"></i><i class="g"></i><i class="g"></i><i class="a"></i><i class="a"></i><i></i><i></i><i></i></div>
+<div class="rows">
+<div class="r"><span class="av">&pound;</span><div class="who"><strong>Quote accepted</strong><small>&pound;1,450 &middot; signed by Glow</small></div><span class="st st-ok">Done</span></div>
+<div class="r"><span class="av">&#9654;</span><div class="who"><strong>First cut, v2</strong><small>Waiting for client sign-off</small></div><span class="st st-pen">With client</span></div>
+<div class="r"><span class="av">&#10003;</span><div class="who"><strong>Usage rights agreed</strong><small>Organic + paid ads, 6 months</small></div><span class="st st-ok">Done</span></div>
+</div>
+<div class="suggest">
+<p>Sam Hill, your second shooter, said yes for 14 Jan.</p>
+<div class="r"><span class="av" style="background:#fff">SH</span><div class="who"><strong>Call sheet ready</strong><small>Send it to Sam with the shot list</small></div><span class="st st-ok">Send</span></div>
+</div>
+<p class="app-foot">Invoice goes out when the final is delivered</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="sec sec-alt fl-who" id="who">
+<div class="wrap">
+<div class="sec-head"><span class="eyebrow">Who it&rsquo;s for</span><h2>Made for people who make content for clients.</h2></div>
+<div class="grid4"><div class="card"><h3>Videographers and self-shooters</h3><p>Brand films, corporate work, events and social, often on your own, sometimes with a second shooter.</p></div><div class="card"><h3>Content and UGC creators</h3><p>Making content for brands and agencies, with briefs, usage rights and deliverables to keep straight.</p></div><div class="card"><h3>Commercial photographers</h3><p>Product, brand, campaign and headshot work, from moodboard to final images and invoice.</p></div><div class="card"><h3>Editors and motion designers</h3><p>Client cuts, versions and sign-off in one place, and other freelancers brought in when it&rsquo;s busy.</p></div></div>
+</div>
+</section>
+
+<section class="sec tgrid-sec" id="tools" aria-labelledby="tools-t">
+<div class="wrap">
+<div class="sec-head tc"><span class="eyebrow">The tools</span><h2 id="tools-t">From enquiry to paid.<br>Without the spreadsheet.</h2><p>Everything here is on the Freelancer plan.</p></div>
+<div class="tgrid"><div class="tl"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 10h28v20H18l-8 7v-7H8z"/><path d="M15 18h14M15 23h9"/></svg><h3>Enquiries in one place</h3><p>A form for your site and socials, so every enquiry lands in Holdsy, with where they found you.</p></div><div class="tl"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="9" y="6" width="30" height="36" rx="3"/><path d="M16 15h16M16 21h16M16 27h9"/><path d="M27 33l3 3 6-6"/></svg><h3>Quotes clients sign</h3><p>Line items, VAT and a link your client accepts with a signature.</p></div><div class="tl"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 6h28v36l-5-3-4 3-5-3-4 3-5-3-5 3z"/><path d="M17 16h14M17 23h14M17 30h8"/></svg><h3>Invoices and card payments</h3><p>Invoice from the accepted quote. Clients pay by card or bank transfer, and it marks itself paid.</p></div><div class="tl"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="10" width="38" height="26" rx="3"/><path d="M20 18l9 5-9 5z"/><path d="M16 42h16"/></svg><h3>Client sign-off on cuts</h3><p>Post a version link. Your client approves it or asks for changes, with notes, from one page.</p></div><div class="tl"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="7" width="34" height="34" rx="3"/><path d="M14 16h4M14 24h4M14 32h4M23 16h11M23 24h11M23 32h11"/></svg><h3>Shot lists</h3><p>Plan every shot, tick them off on the day, print it or share it with whoever&rsquo;s helping.</p></div><div class="tl"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="19" width="38" height="10" rx="5"/><path d="M5 24h14" stroke-width="10" stroke-linecap="round" opacity=".35"/><path d="M10 12h10M28 12h10M10 36h28"/></svg><h3>A task bar on every job</h3><p>A checklist from brief to paid that fills up as you go: green done, amber under way, red behind.</p></div><div class="tl"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="18" cy="16" r="7"/><path d="M5 40c1.5-7.5 6.5-11 13-11s11.5 3.5 13 11"/><path d="M36 14v12M30 20h12"/></svg><h3>Bring in help</h3><p>A second shooter, sound or an editor: ask, hold and book up to 5 crew of your own, with call sheets.</p></div><div class="tl"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 38V22M18 38V12M28 38V26M38 38V16"/><path d="M5 41h38"/></svg><h3>Know where the money is</h3><p>What&rsquo;s been paid this month, what&rsquo;s owed, what&rsquo;s overdue and what&rsquo;s out on quotes.</p></div></div>
+</div>
+</section>
+
+<section class="sec sec-alt fl-jobs" id="jobs">
+<div class="wrap">
+<div class="sec-head"><span class="eyebrow">Jobs you do</span><h2>A checklist for every kind of job.</h2><p>Pick the type of job and Holdsy starts it with the right tasks, from brief to paid. Change any of them, any time.</p></div>
+<div class="grid4"><div class="card"><h3>UGC content</h3><p>Product received, hooks approved, usage rights and paid-ads access agreed, raw files and captions delivered.</p></div><div class="card"><h3>Studio shoots</h3><p>Studio booked with hours and hire fee, kit and backdrops confirmed, access sent, hire paid.</p></div><div class="card"><h3>Brand and commercial films</h3><p>Brief, quote, deposit, usage and licence, cutdowns for social.</p></div><div class="card"><h3>Social content</h3><p>Formats and aspect ratios agreed, content plan approved, captions, subtitles and cutdowns.</p></div><div class="card"><h3>Photo and product shoots</h3><p>Moodboard, props and styling, selects, retouching, every size delivered, products returned.</p></div><div class="card"><h3>Corporate and interviews</h3><p>Interviewees confirmed, questions approved, release forms ready and signed.</p></div><div class="card"><h3>Event coverage</h3><p>Run of show, access passes and parking, same-day highlights.</p></div><div class="card"><h3>Podcasts and music videos</h3><p>Guests or artist confirmed, room booked, treatment approved, clips cut for social.</p></div></div>
+</div>
+</section>
+
+<section class="sec" id="pricing">
+<div class="wrap">
+<div class="sec-head"><span class="eyebrow">Pricing</span><h2>&pound;19 a month. No cut of anything.</h2><p><b>14 days free</b> with every tool switched on and no card. Pay monthly and cancel any time, or pay yearly and get two months free.</p></div>
+<div class="plans fl-plans">
+<div class="plan plan-hot">
+<span class="hot">FOR FREELANCERS</span>
+<h3>Freelancer</h3><p class="for">For freelancers and content creators working for clients.</p>
+<p class="trial-lead">14 days free, then</p>
+<p class="amt"><span>&pound;19</span><small> / month</small></p>
+<p class="alt">or <b>&pound;190 a year</b>, paid up front &middot; 2 months free<br><span class="small">$24 / &euro;22 a month</span></p>
+<a href="/app.html#signup-freelancer" class="btn">Try free for 14 days</a>
+<ul><li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>1 user</li><li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Enquiries, quotes and client invoices</li><li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Card payments on your invoices</li><li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Client sign-off on cuts and versions</li><li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Shot lists, call sheets and a task bar on every job</li><li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Starter checklists for UGC, studio days, photo shoots and more</li><li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Bring in up to 5 crew of your own</li><li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Calendar feeds and a money dashboard</li></ul>
+</div>
+<div class="plan">
+<h3>Solo PM</h3><p class="for">When you&rsquo;re booking crew most weeks.</p>
+<p class="trial-lead">14 days free, then</p>
+<p class="amt"><span>&pound;49</span><small> / month</small></p>
+<a href="/app.html#signup-solo" class="btn btn-line">Try free for 14 days</a>
+<ul><li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Everything in Freelancer</li><li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Unlimited crew of your own</li><li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>&ldquo;Who&rsquo;s free?&rdquo; to several crew at once</li><li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>1st and 2nd holds, crew files and start forms</li></ul>
+<p class="small" style="margin-top:12px">Running a team? <a href="/#pricing">See Production company</a>.</p>
+</div>
+</div>
+<div class="notes"><p><strong>Switch any time:</strong> start on Freelancer and move to Solo PM in Settings when you need unlimited crew. Prices exclude VAT where it applies. Yearly plans can be refunded in full within 14 days of paying.</p></div>
+</div>
+</section>
+
+<section class="sec sec-alt faq">
+<div class="wrap">
+<div class="sec-head"><span class="eyebrow">Fair questions</span><h2>Ask away.</h2><p>Anything else, drop us a line at <a href="mailto:hello@holdsy.app">hello@holdsy.app</a>.</p></div>
+<div><details open><summary>Is it worth it if I work on my own?</summary><p>Yes. Most of Freelancer is the client side: enquiries, quotes, invoices, sign-off on cuts, shot lists and a checklist for every job. Bringing in crew is there for when you need it.</p></details><details><summary>Do my clients need an account?</summary><p>No. They accept quotes, pay invoices and approve cuts from a link. No app, no password.</p></details><details><summary>What if I need more than 5 crew?</summary><p>Switch to Solo PM (&pound;49 a month) in Settings for unlimited crew, holds and start forms. If you take on a team, Production company adds up to 5 logins.</p></details><details><summary>Do the people I bring in pay anything?</summary><p>Never. Crew reply, confirm and send their invoice from a link in their email. And we never take a cut of what you earn or pay.</p></details><details><summary>Can I change the checklists?</summary><p>Yes. Every job starts with a list for its type, like usage rights for UGC or studio hire for a studio day. Add, rename or remove tasks on any job, or change your own defaults.</p></details><details><summary>Do I need a card for the free trial?</summary><p>No. You get 14 days with every tool switched on. Pick a plan when you&rsquo;re ready. If you don&rsquo;t, nothing is charged.</p></details><details><summary>Can I use it outside the UK?</summary><p>Yes. Quote and invoice in pounds, dollars or euros. Freelancer is &pound;19 a month, $24 or &euro;22.</p></details></div>
+</div>
+</section>
+
+<section class="sec" id="start">
+<div class="wrap">
+<div class="cta-box">
+<div>
+<h2>Your next job, sorted in ten minutes.</h2>
+<p>Sign up, add your next job and send your first quote. 14 days free, no card needed.</p>
+</div>
+<div class="cta-btns"><a href="/app.html#signup-freelancer" class="btn btn-mint">Start free trial</a></div>
+</div>
+</div>
+</section>
+
+</main>
+
+<footer>
+<div class="wrap">
+<a href="/" class="logo" aria-label="Holdsy home"><svg class="badge-mark" viewBox="0 0 400 400" aria-hidden="true" focusable="false"><circle cx="200" cy="200" r="196" fill="#1C3019"/><g transform="translate(100 100)" fill="none" stroke="#2BFF9E" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><line x1="45" y1="30" x2="45" y2="170"/><line x1="155" y1="30" x2="155" y2="170"/><polyline points="70,108 98,136 150,80"/></g></svg>Holdsy</a>
+<span>A Mobbr production · Built by freelancers, for the people who hire them</span>
+<span><a href="mailto:hello@holdsy.app">hello@holdsy.app</a> · <a href="https://mobbr.co">mobbr.co</a> · <a href="/app.html">Log in</a> · <a href="/help.html">Help</a> · <a href="/security.html">Security</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></span>
+</div>
+</footer>
+</body>
+</html>

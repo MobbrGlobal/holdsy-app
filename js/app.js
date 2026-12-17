@@ -20,6 +20,7 @@ var ICON = {
   settings: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>'
 };
 var PLANS = {
+  freelancer: { name: "Freelancer", price: { GBP: 19, USD: 24, EUR: 22 }, seats: 1, crew: 5, blurb: "For freelancers and content creators working for clients." },
   solo: { name: "Solo PM", price: { GBP: 49, USD: 59, EUR: 55 }, seats: 1, blurb: "For one production manager or coordinator." },
   production: { name: "Production company", price: { GBP: 129, USD: 159, EUR: 149 }, seats: 5, blurb: "For a small team running several jobs at once." },
   studio: { name: "Studio", price: { GBP: 349, USD: 449, EUR: 399 }, seats: null, blurb: "For bigger teams and broadcasters." }
@@ -34,15 +35,19 @@ function xmasOn() { return Date.now() < XMAS_END; }
 function halfOf(p, c) { var v = PLANS[p].price[c || "GBP"] / 2; return SYM[c || "GBP"] + (v % 1 ? v.toFixed(2) : v); }
 function xmasStrip(btn) {
   if (!xmasOn()) return "";
-  return '<div class="xmas"><img src="/media/mascot/xmas.webp" alt="" width="58" height="76"><div><b>Christmas offer: 50% off</b><span>Pay by 8 January: half price for 12 months on monthly, or half your first year on yearly. It goes on automatically.</span></div>' + (btn || "") + "</div>";
+  return '<div class="xmas"><img src="/media/mascot/xmas.webp" alt="" width="58" height="76"><div><b>Christmas offer: 50% off</b><span>Pay by 8 January: Solo PM or Production company at half price for 12 months on monthly, or half your first year on yearly. It goes on automatically.</span></div>' + (btn || "") + "</div>";
 }
 function viewAs() { if (!S.admin) return ""; try { var v = localStorage.getItem("holdsy-view-as") || ""; return PLANS[v] ? v : ""; } catch (e) { return ""; } }
+// Plans that can send urgent call-outs (the database checks this too: public.can_urgent_callout).
+function callOutOn() { var k = planKey(); return k === "production" || k === "studio"; }
+// Most crew a plan can keep on file (null = no limit). Freelancer: 5 (17 Dec 2026).
+function crewCap() { return PLANS[planKey()].crew || null; }
 function planKey() { return viewAs() || (S.company && PLANS[S.company.plan] ? S.company.plan : "production"); }
 function seatsUsed() { return S.members.length + S.invites.filter(function (i) { return new Date(i.created_at).getTime() + 14 * 864e5 > Date.now(); }).length; }
 function wantedPlan() {
-  var m = location.hash.match(/^#signup-(solo|production)$/);
+  var m = location.hash.match(/^#signup-(freelancer|solo|production)$/);
   if (m) { try { localStorage.setItem("holdsy-plan", m[1]); } catch (e) { /* storage off */ } return m[1]; }
-  try { var v = localStorage.getItem("holdsy-plan"); return v === "solo" ? "solo" : "production"; } catch (e) { return "production"; }
+  try { var v = localStorage.getItem("holdsy-plan"); return v === "solo" || v === "freelancer" ? v : "production"; } catch (e) { return "production"; }
 }
 // What the page was opened with (Supabase clears its own tokens from the address bar).
 var ARRIVED = location.hash;
@@ -331,12 +336,14 @@ var OB_TAGS = {
   production: ["DoP", "Gaffer", "Sound", "Stage Manager", "Runner"],
   tv: ["Floor Manager", "Vision Mixer", "Researcher", "Self-shooting PD", "Sound"],
   film: ["DoP", "1st AC", "Gaffer", "Key Grip", "Script Supervisor"],
-  theatre: ["Stage Manager", "DSM", "Head of LX", "Flys", "Wardrobe"]
+  theatre: ["Stage Manager", "DSM", "Head of LX", "Flys", "Wardrobe"],
+  freelance: ["Second Shooter", "Sound Recordist", "Editor", "Photo Assistant", "Motion Designer"]
 };
-var OB_IND = [["tv", "TV", "📺"], ["film", "Film", "🎬"], ["theatre", "Theatre", "🎭"], ["production", "A mix", "✨"]];
+var OB_IND = [["tv", "TV", "📺"], ["film", "Film", "🎬"], ["theatre", "Theatre", "🎭"], ["freelance", "Freelance & content", "🎥"], ["production", "A mix", "✨"]];
 var OB_FEAT = {
-  solo: ["1 user", "Unlimited crew of your own", "\u201cWho\u2019s free?\u201d to several crew at once", "1st and 2nd holds, call sheets, crew files"],
-  production: ["Up to 5 users", "Everything in Solo PM", "Urgent call-outs to all your crew", "Deal memos, e-sign and start forms", "Crew invoices and payment runs", "Enquiry to paid: quotes, client invoices, portal"],
+  freelancer: ["1 user", "Enquiries, quotes and client invoices", "Card payments and client sign-off on cuts", "Shot lists, call sheets and a task bar on every job", "Bring in up to 5 crew of your own"],
+  solo: ["1 user", "Everything in Freelancer", "Unlimited crew of your own", "\u201cWho\u2019s free?\u201d to several crew at once", "1st and 2nd holds, crew files and start forms"],
+  production: ["Up to 5 users", "Everything in Solo PM", "Urgent call-outs to all your crew", "Deal memos, e-sign and start forms", "Crew invoices and payment runs"],
   studio: ["Unlimited users", "Everything in Production company", "We move your crew list over for you", "Priority support"]
 };
 function fmtAmt(v, c) { return SYM[c || "GBP"] + (v % 1 ? v.toFixed(2) : v.toLocaleString("en-GB")); }
@@ -403,15 +410,17 @@ function onboardView() {
     });
   });
   f.elements.country.addEventListener("change", function (e) { if (e.target.value === "US") f.elements.cur.value = "USD"; else if (e.target.value === "GB") f.elements.cur.value = "GBP"; });
-  f.addEventListener("submit", function (e) { e.preventDefault(); keep(); ob.name = ob.name.trim(); ob.me = ob.me.trim(); ob.step = 3; obPlanStep(ob); window.scrollTo(0, 0); });
+  f.addEventListener("submit", function (e) { e.preventDefault(); keep(); ob.name = ob.name.trim(); ob.me = ob.me.trim(); ob.step = 3;
+    if (!ob.planPicked) ob.plan = ob.ind === "freelance" ? "freelancer" : (ob.plan === "freelancer" && !/#signup-freelancer/.test(ARRIVED) ? "production" : ob.plan); obPlanStep(ob); window.scrollTo(0, 0); });
 }
 function obIndCap(k) {
-  var words = { production: ["shoot day", "all types of production"], tv: ["record day", "TV"], film: ["shoot day", "film"], theatre: ["show and rehearsal", "theatre"] }[k] || ["shoot day", "production"];
+  var words = { production: ["shoot day", "all types of production"], tv: ["record day", "TV"], film: ["shoot day", "film"], theatre: ["show and rehearsal", "theatre"], freelance: ["shoot day", "freelance and content work"] }[k] || ["shoot day", "production"];
   return "<b>Holdsy, set up for " + esc(words[1]) + "</b><p>Your role list starts with " + esc(OB_TAGS[k].slice(0, 3).join(", ")) + " and more, and crew messages talk about the " + esc(words[0]) + ".</p><p>Prices, quotes and invoices use your currency. Type any role you like; nothing is fixed.</p>";
 }
 function obPlanStep(ob) {
-  var cur = ob.cur || "GBP", xm = xmasOn();
+  var cur = ob.cur || "GBP", xmOn = xmasOn(), xm = xmOn;
   function price(k) {
+    var xm = xmOn && k !== "freelancer"; // the Christmas offer covers Solo and Production only
     if (ob.interval === "year") return '<span class="tp-free">Free for 14 days</span><span class="tp-then">then <b>' + yearOf(k, cur) + "/year</b></span>" + (xm ? '<span class="tp-note">Christmas: ' + halfYearOf(k, cur) + " for your first year if you pay by 8 Jan</span>" : "<span class=\"tp-note\">Works out at " + perMonthYearly(k, cur) + "/month</span>");
     return '<span class="tp-free">Free for 14 days</span><span class="tp-then">then <b>' + priceOf(k, cur) + "/month</b></span>" + (xm ? '<span class="tp-note">Christmas: ' + halfOf(k, cur) + "/month for 12 months if you pay by 8 Jan</span>" : '<span class="tp-note">Cancel any time</span>');
   }
@@ -419,7 +428,7 @@ function obPlanStep(ob) {
     '<div class="ob-plan-h"><div><h1 class="ob-h">Pick the plan to try</h1><p class="ob-sub">Free for 14 days with no card. Switch plans any time while you try it.</p></div><img src="/media/mascot/sorted.webp" alt="" width="85" height="100"></div>' +
     (xm ? xmasStrip() : "") +
     '<form id="of">' + intervalSwitch(ob.interval, "int") +
-    '<div class="ob-plans">' + ["solo", "production"].map(function (k) {
+    '<div class="ob-plans ob-plans4">' + ["freelancer", "solo", "production"].map(function (k) {
       return '<label class="ob-plan"><input type="radio" name="plan" value="' + k + '"' + (ob.plan === k ? " checked" : "") + ">" + (k === "production" ? '<em class="ob-pop">Most teams</em>' : "") +
         "<b>" + esc(PLANS[k].name) + '</b><span class="small muted">' + esc(PLANS[k].blurb) + '</span><span class="pp">' + price(k) + "</span>" +
         "<ul>" + OB_FEAT[k].map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul></label>";
@@ -429,6 +438,7 @@ function obPlanStep(ob) {
     '<p class="small muted ob-fine" style="text-align:right">Nothing is taken today. Near the end of your trial we\'ll ask if you want to carry on' + (ob.interval === "year" ? ", paying yearly" : "") + '. Prices exclude VAT where it applies.</p></form>',
     null, true);
   var f = $("#of");
+  f.querySelectorAll("[name=plan]").forEach(function (r) { r.addEventListener("change", function () { ob.plan = r.value; ob.planPicked = true; }); });
   app.querySelectorAll("[data-int]").forEach(function (b) { b.addEventListener("click", function () { var p = f.querySelector("[name=plan]:checked"); if (p) ob.plan = p.value; ob.interval = b.getAttribute("data-int"); obPlanStep(ob); }); });
   app.querySelector("[data-ob-back]").addEventListener("click", function () { var p = f.querySelector("[name=plan]:checked"); if (p) ob.plan = p.value; ob.step = 2; onboardView(); });
   f.addEventListener("submit", async function (e) {
@@ -537,7 +547,7 @@ function checklistSteps() {
     { done: S.jobs.length > 0, t: "Add a job", s: "Dates, location and the roles you need, with day rates.", btn: 'data-act="new-job"', b: "Add a job" },
     { done: S.asks.some(function (a) { return a.status !== "queued"; }), t: "Send your first ask", s: "Put people in the order you'd ring them and press start. Holdsy asks, chases and books the first yes.", btn: draft ? 'data-go="job/' + esc(draft.id) + '"' : 'data-act="new-job"', b: "Pick who to ask" }
   ];
-  if (isOwner() && planKey() !== "solo") steps.push({ done: S.members.length > 1 || (S.invites || []).length > 0, t: "Invite your team", s: "Bookers share the same crew list, jobs and paperwork.", btn: 'data-go="team"', b: "Invite" });
+  if (isOwner() && PLANS[planKey()].seats !== 1) steps.push({ done: S.members.length > 1 || (S.invites || []).length > 0, t: "Invite your team", s: "Bookers share the same crew list, jobs and paperwork.", btn: 'data-go="team"', b: "Invite" });
   return steps;
 }
 function checklistHidden() { try { return localStorage.getItem("holdsy-checklist-" + S.cid) === "hidden"; } catch (e) { return false; } }
@@ -748,6 +758,7 @@ function jobForm(j) {
   openDrawer(j.id ? "Edit " + WD().job : "New " + WD().job,
     '<form id="jf" novalidate><div class="f">' + (!j.id && (S.templates || []).some(function (t) { return t.kind === "job"; }) ? '<label class="full">Start from a template<select id="jtpl"><option value="">No template</option>' + S.templates.filter(function (t) { return t.kind === "job"; }).map(function (t) { return '<option value="' + esc(t.id) + '">' + esc(t.name) + "</option>"; }).join("") + "</select></label>" : "") + '<label class="full">' + esc(WD().Job) + ' name<input name="title" required maxlength="160" value="' + esc(j.title) + '" placeholder="' + esc(IND().examples.jobName) + '"></label>' +
     '<label>Starts<input name="start" type="date" value="' + esc(j.start_date) + '"></label><label>Ends<input name="end" type="date" value="' + esc(j.end_date) + '"></label>' +
+    (IND().kinds ? '<label class="full">Type of job<select name="kind"><option value="">Pick one</option>' + IND().kinds.map(function (x) { return '<option value="' + x[0] + '"' + (j.kind === x[0] ? " selected" : "") + ">" + esc(x[1]) + "</option>"; }).join("") + '</select><span class="small muted">Sets the starting tasks for the job, e.g. usage rights for UGC, studio hire for a studio shoot.</span></label>' : "") +
     '<label class="full">' + (WD().venue === "venue" ? "Venue" : "Location") + '<input name="location" value="' + esc(j.location) + '" placeholder="' + esc(IND().examples.location) + '"></label>' +
     (IND().tools.calls && !j.id ? '<p class="small muted full" style="margin:-6px 0 10px">Rough dates are fine. You\'ll build the schedule, from get-in to get-out, on the next screen.</p>' : "") +
     jobClientField(j) +
@@ -787,6 +798,7 @@ function jobForm(j) {
     if (el.start.value && el.end.value && el.end.value < el.start.value) { err.textContent = "The end date is before the start date."; return; }
     var data = { title: el.title.value.trim(), start_date: el.start.value || null, end_date: el.end.value || el.start.value || null, location: el.location.value.trim() || null, notes: el.notes.value.trim() || null, chase_after_hours: Math.min(168, Math.max(1, +el.chase.value || 24)), give_up_after_hours: Math.min(336, Math.max(2, +el.giveup.value || 48)), auto_next: el.auto.checked, release_when_full: el.release.checked };
     if (el.client) data.client_id = el.client.value || null;
+    if (el.kind) data.kind = el.kind.value || null;
     if (data.give_up_after_hours <= data.chase_after_hours) { err.textContent = "\"Move on after\" needs to be longer than \"Chase after\"."; return; }
     await run(async function () {
       if (j.id) { q(await sb.from("jobs").update(data).eq("id", j.id)); toast("Job saved"); closeDrawer(); await refresh(); return; }
@@ -808,7 +820,8 @@ function roleList() { return '<datalist id="rolelist">' + IND().roles.map(functi
 function viewJob(page, title, acts) {
   var j = byId(S.jobs, V.id);
   if (!j) { title.textContent = WD().Job; page.innerHTML = '<div class="card empty">That job isn\'t here. <button class="link" data-go="jobs">Back to jobs</button></div>'; return; }
-  title.innerHTML = esc(j.title) + " " + pill(j.status, JOB_LABEL[j.status]);
+  var kindName = j.kind && IND().kinds ? (IND().kinds.find(function (x) { return x[0] === j.kind; }) || [])[1] : "";
+  title.innerHTML = esc(j.title) + " " + pill(j.status, JOB_LABEL[j.status]) + (kindName ? ' <span class="pill s-queued">' + esc(kindName) + "</span>" : "");
   var rs = S.roles.filter(function (r) { return r.job_id === j.id; });
   var hasAsks = S.asks.some(function (a) { return a.job_id === j.id; });
   acts.innerHTML = '<button class="btn btn-ghost" data-act="save-tpl" data-id="' + esc(j.id) + '">Save as template</button><button class="btn btn-line" data-act="edit-job" data-id="' + esc(j.id) + '">Edit</button>' +
@@ -846,7 +859,7 @@ function roleCard(j, r) {
       else if (a.status === "confirmed" && roleCalls(r).some(function (c) { return c.day >= todayStr(); })) btns = '<button class="btn btn-sm btn-ghost" data-act="dep-new" data-id="' + esc(a.id) + '" title="Someone else covers one of their calls">Dep</button>';
       return '<li style="align-items:flex-start"><span class="rank">' + (i + 1) + "</span>" + av(c.name) + '<div class="grow"><div class="t">' + esc(c.name || "Removed crew") + ' <span class="small muted" style="font-weight:400">' + esc(c.role || "") + "</span></div><div class=\"small muted\">" + esc(when) + (a.agreed_rate != null && a.status === "confirmed" ? " · " + esc(money(a.agreed_rate, cur())) + "/" + esc(rateWord(j)) : "") + (a.counter_rate != null && a.status === "maybe" ? " · asked for " + esc(money(a.counter_rate, cur())) + "/" + esc(rateWord(j)) : "") + "</div>" + (a.reply_note ? '<div class="note">“' + esc(a.reply_note) + '”</div>' : "") + (["queued", "asked", "maybe", "confirmed", "no_reply"].indexOf(a.status) > -1 ? clashNote(a, j) : "") + (a.status === "confirmed" ? depChips(a) : "") + (IND().tools.calls ? '<div class="chips">' + certChips(a.crew_id, 4) + "</div>" : "") + "</div>" + pill(a.status, ASK_LABEL[a.status]) + '<div class="acts">' + btns + "</div></li>";
     }).join("") + "</ul>" : '<p class="muted small" style="margin:6px 0">Nobody on the list yet.</p>') +
-    '<div class="toolbar" style="margin:8px 0 0"><button class="btn btn-sm btn-line" data-act="add-ask" data-id="' + esc(r.id) + '">+ Add people to ask</button>' + (bizOn() && r.status !== "filled" && j.status !== "done" && j.status !== "cancelled" ? '<button class="btn btn-sm btn-line" data-act="urgent" data-id="' + esc(r.id) + '">Urgent call-out</button>' : "") + rolePostBtn(r) + "</div></div>";
+    '<div class="toolbar" style="margin:8px 0 0"><button class="btn btn-sm btn-line" data-act="add-ask" data-id="' + esc(r.id) + '">+ Add people to ask</button>' + (callOutOn() && r.status !== "filled" && j.status !== "done" && j.status !== "cancelled" ? '<button class="btn btn-sm btn-line" data-act="urgent" data-id="' + esc(r.id) + '">Urgent call-out</button>' : "") + rolePostBtn(r) + "</div></div>";
 }
 function roleForm(jobId, r, presetCalls) {
   r = r || {};
@@ -904,7 +917,8 @@ function viewCrew(page, title, acts) {
   var cs = S.crew.filter(function (c) { return (!v || [c.name, c.role, c.town, c.email].join(" ").toLowerCase().indexOf(v) > -1) && (!V.certF || crewCerts(c.id).some(function (x) { return x.kind === V.certF && certValid(x); })) && rtwPass(c); });
   page.innerHTML = '<div class="toolbar"><input id="cq" class="search" placeholder="Search name, role, town" value="' + esc(V.crewQ) + '">' + (kinds.length ? '<select id="certf" class="mini-sel" aria-label="Filter by certificate" style="min-height:40px"><option value="">Any certificate</option>' + kinds.map(function (k) { return '<option' + (V.certF === k ? " selected" : "") + ">" + esc(k) + "</option>"; }).join("") + "</select>" : "") +
     (rtwOn && S.crew.length ? '<select id="rtwflt" class="mini-sel" aria-label="Filter by right to work" style="min-height:40px"><option value="">Right to work: everyone</option><option value="booked"' + (V.rtwF === "booked" ? " selected" : "") + ">Booked soon, not covered (" + rtwN.booked + ')</option><option value="need"' + (V.rtwF === "need" ? " selected" : "") + ">Needs a check (" + rtwN.need + ')</option><option value="ok"' + (V.rtwF === "ok" ? " selected" : "") + ">Checked (" + rtwN.ok + ")</option></select>" : "") +
-    '<span class="sp"></span><span class="small muted">' + S.crew.length + " on your list</span></div>" +
+    '<span class="sp"></span><span class="small muted">' + S.crew.length + (crewCap() ? " of " + crewCap() : "") + " on your list</span></div>" +
+    (crewCap() && S.crew.length >= crewCap() ? '<div class="note" style="margin:0 0 12px">' + esc(PLANS[planKey()].name) + " has room for " + crewCap() + " crew. " + (isOwner() && !viewAs() ? 'To bring in more people, switch to <b>Solo PM</b> for unlimited crew. <button class="link" data-go="settings">See plans</button>' : "Ask your account owner about switching to Solo PM.") + "</div>" : "") +
     (S.crew.length ? '<section class="card"><div class="card-b" style="padding-top:6px"><table class="tbl"><thead><tr><th>Name</th><th>Role</th><th class="hide-m">Town</th><th class="hide-m">Day rate</th><th class="hide-m">Booked</th><th class="hide-m">Availability</th><th class="hide-m">Paperwork</th>' + (showCerts ? '<th class="hide-m">Certificates</th>' : "") + '</tr></thead><tbody>' +
       cs.map(function (c) { var n = S.asks.filter(function (a) { return a.crew_id === c.id && a.status === "confirmed"; }).length; return '<tr data-act="edit-crew" data-id="' + esc(c.id) + '"><td><b>' + esc(c.name) + '</b><div class="small muted">' + esc(c.email) + "</div></td><td>" + esc(c.role) + '</td><td class="hide-m">' + esc(c.town) + '</td><td class="hide-m">' + esc(money(c.day_rate, cur())) + '</td><td class="hide-m">' + (n ? n + " job" + (n === 1 ? "" : "s") : "") + '</td><td class="hide-m small">' + availSummary(c) + '</td><td class="hide-m"><div class="pw">' + paperChips(c.id) + "</div></td>" + (showCerts ? '<td class="hide-m"><div class="pw">' + certChips(c.id, 3) + "</div></td>" : "") + "</tr>"; }).join("") + "</tbody></table>" + (cs.length ? "" : '<div class="empty">No matches.</div>') + "</div></section>"
       : '<div class="card empty"><div class="big">👥</div><p>Your crew list is empty. Add the people you book, or import a spreadsheet.</p><div class="toolbar" style="justify-content:center"><button class="btn" data-act="add-crew">+ Add crew</button><button class="btn btn-line" data-act="import">Import a list</button></div></div>');
@@ -1395,7 +1409,8 @@ var ENQ_ST = [["new", "New"], ["contacted", "Contacted"], ["quoted", "Quoted"], 
 var Q_ST = { draft: "Draft", sent: "Sent", viewed: "Viewed", accepted: "Accepted", declined: "Declined", withdrawn: "Withdrawn" };
 var Q_PILL = { draft: "draft", sent: "asked", viewed: "maybe", accepted: "confirmed", declined: "declined", withdrawn: "cancelled" };
 var E_PILL = { new: "maybe", contacted: "asked", quoted: "live", won: "confirmed", lost: "cancelled" };
-function bizOn() { return planKey() !== "solo"; }
+// Enquiry to paid (quotes, pipeline, client invoices, portal, post sign-off) is on every plan since 17 Dec 2026.
+function bizOn() { return !!PLANS[planKey()]; }
 function portalUrl(c) { return location.origin + "/portal.html?c=" + c.portal_token; }
 function quoteUrl(qq) { return location.origin + "/portal.html?q=" + qq.token; }
 function enquiryUrl() { return location.origin + "/enquire.html?k=" + S.company.enquiry_key; }
@@ -1571,7 +1586,7 @@ function viewTeam(page, title, acts) {
   var seats = PLANS[planKey()].seats, used = seatsUsed(), full = seats != null && used >= seats;
   acts.innerHTML = isOwner() && !full ? '<button class="btn" data-act="invite">+ Invite someone</button>' : "";
   var seatLine = '<p class="small muted" style="margin:0 0 8px">' + (seats == null ? "Unlimited team logins on " + esc(PLANS[planKey()].name) + "." : used + " of " + seats + " team login" + (seats === 1 ? "" : "s") + " used on " + esc(PLANS[planKey()].name) + " (invites waiting count too).") + "</p>" +
-    (full && isOwner() ? '<div class="note" style="margin:0 0 10px">' + (planKey() === "solo" ? "Solo PM is just you. Switch to <b>Production company</b> to add up to 5 people." + (S.company.subscription_status === "trialing" ? ' <button class="link" data-act="set-plan" data-plan="production">Try Production free</button>' : "") : "All your team logins are in use. Remove someone or cancel an invite to add someone new.") + "</div>" : "");
+    (full && isOwner() ? '<div class="note" style="margin:0 0 10px">' + (PLANS[planKey()].seats === 1 ? esc(PLANS[planKey()].name) + " is just you. Switch to <b>Production company</b> to add up to 5 people." + (S.company.subscription_status === "trialing" ? ' <button class="link" data-act="set-plan" data-plan="production">Try Production free</button>' : "") : "All your team logins are in use. Remove someone or cancel an invite to add someone new.") + "</div>" : "");
   page.innerHTML = '<div class="cols"><section class="card"><div class="card-h"><h2>' + esc(S.company.name) + '</h2></div><div class="card-b">' + seatLine + '<ul class="rows">' +
     S.members.map(function (m) { var me = m.user_id === S.user.id; return "<li>" + av(m.name || m.email) + '<div class="grow"><div class="t">' + esc(m.name || m.email) + (me ? ' <span class="small muted">(you)</span>' : "") + '</div><div class="small muted">' + esc(m.email) + "</div></div>" + pill(m.role === "owner" ? "confirmed" : "asked", m.role === "owner" ? "Owner" : "Booker") + (isOwner() && !me ? '<button class="btn btn-sm btn-ghost danger" data-act="remove-member" data-id="' + esc(m.user_id) + '">Remove</button>' : "") + "</li>"; }).join("") + "</ul>" +
     (S.invites.length ? '<div style="font-weight:800;margin-top:14px">Invites waiting</div><ul class="rows">' + S.invites.map(function (i) { var exp = new Date(i.created_at).getTime() + 14 * 864e5 < Date.now(); return '<li><div class="grow">' + esc(i.email) + '<div class="small muted">' + (exp ? "Expired" : "Sent " + ago(i.created_at)) + '</div></div><button class="btn btn-sm btn-ghost danger" data-act="cancel-invite" data-id="' + esc(i.id) + '">Cancel</button></li>'; }).join("") + "</ul>" : "") +
@@ -1778,8 +1793,8 @@ function billingBlock(c, cur) {
     var xm = xmasOn();
     if (xm) out += xmasStrip();
     // Plan cards (17 Dec 2026): monthly and yearly side by side on each plan, so paying for the year up front is obvious.
-    out += '<div class="plancards">' + ["solo", "production"].map(function (p) {
-      var cur2 = cur || "GBP";
+    out += '<div class="plancards">' + ["freelancer", "solo", "production"].map(function (p) {
+      var cur2 = cur || "GBP", xm = xmasOn() && p !== "freelancer";
       return '<div class="plancard' + (p === planKey() ? " on" : "") + '"><b>' + esc(PLANS[p].name) + '</b><span class="small muted">' + esc(PLANS[p].blurb) + '</span>' +
         '<div class="pc-btns"><button class="btn btn-sm" data-act="billing-checkout" data-plan="' + p + '" data-int="month">Monthly · ' + (xm ? "<s>" + priceOf(p, cur2) + "</s> " + halfOf(p, cur2) : priceOf(p, cur2)) + '/mo</button>' +
         '<button class="btn btn-sm btn-line" data-act="billing-checkout" data-plan="' + p + '" data-int="year">Yearly · ' + (xm ? "<s>" + yearOf(p, cur2) + "</s> " + halfYearOf(p, cur2) : yearOf(p, cur2)) + '/yr<em class="pc-save">' + (xm ? "half your first year" : "2 months free") + '</em></button></div></div>';
@@ -1791,7 +1806,7 @@ function billingBlock(c, cur) {
 function billingBanner() {
   var c = S.company; if (!c || viewAs()) return "";
   if (!coActive(c)) return '<div class="paywall"><b>' + (c.subscription_status === "cancelled" ? "Your Holdsy plan has ended." : c.subscription_status === "past_due" ? "Holdsy is paused because a payment didn't go through." : "Your free trial has ended.") + "</b> Everything you've added is safe, but Holdsy can't ask, chase or book crew until " + (isOwner() ? 'you choose a plan. <button class="btn btn-sm" data-go="settings">Choose a plan</button>' : "your account owner chooses a plan.") + "</div>";
-  if (xmasOn() && isOwner() && !hasSub(c) && c.subscription_status !== "comped") return xmasStrip('<button class="btn btn-sm" data-go="settings">Get 50% off</button>');
+  if (xmasOn() && isOwner() && !hasSub(c) && c.subscription_status !== "comped" && planKey() !== "freelancer") return xmasStrip('<button class="btn btn-sm" data-go="settings">Get 50% off</button>');
   if (c.subscription_status === "past_due" && isOwner()) return '<div class="paywall warn"><b>Your last payment didn\'t go through.</b> Update your card so Holdsy keeps running. <button class="btn btn-sm" data-act="billing-portal">Update card</button></div>';
   return "";
 }
@@ -1812,8 +1827,7 @@ function planCard() {
   if (c.subscription_status === "trialing") {
     out += '<p style="margin:0 0 8px">' + trialLine() + "</p>";
     if (isOwner() && !hasSub(c) && coActive(c)) {
-      var other = k === "solo" ? "production" : "solo";
-      out += '<p class="small" style="margin:0 0 6px">Free to switch while you\'re trying Holdsy:</p><div class="toolbar" style="margin:0"><button class="btn btn-sm' + (other === "production" ? "" : " btn-line") + '" data-act="set-plan" data-plan="' + other + '">Switch to ' + esc(PLANS[other].name) + " (" + priceOf(other, cur) + '/mo)</button><a class="btn btn-sm btn-ghost" href="mailto:hello@holdsy.app?subject=Holdsy%20Studio">Talk to us about Studio</a></div>';
+      out += '<p class="small" style="margin:0 0 6px">Free to switch while you\'re trying Holdsy:</p><div class="toolbar" style="margin:0">' + ["freelancer", "solo", "production"].filter(function (o) { return o !== k; }).map(function (other) { return '<button class="btn btn-sm' + (other === "production" ? "" : " btn-line") + '" data-act="set-plan" data-plan="' + other + '">Switch to ' + esc(PLANS[other].name) + " (" + priceOf(other, cur) + '/mo)</button>'; }).join("") + '<a class="btn btn-sm btn-ghost" href="mailto:hello@holdsy.app?subject=Holdsy%20Studio">Talk to us about Studio</a></div>';
     }
     if (isOwner()) out += '<p class="small" style="margin:8px 0 0">Tips by email from Kieran during your trial: <b>' + (c.tips_off ? "off" : "on") + '</b> <button class="link" data-act="tips">' + (c.tips_off ? "Turn on" : "Turn off") + "</button></p>";
   }
@@ -1821,7 +1835,7 @@ function planCard() {
   if (S.admin) {
     var v = viewAs();
     out += '<div style="border-top:1px solid var(--line);margin-top:14px;padding-top:12px"><div class="small" style="font-weight:700;margin-bottom:6px">Holdsy admin · preview the app as</div><div class="toolbar" style="margin:0">' +
-      [["", "My real plan"], ["solo", "Solo PM"], ["production", "Production"], ["studio", "Studio"]].map(function (x) { return '<button class="btn btn-sm' + (v === x[0] ? "" : " btn-line") + '" data-act="view-as" data-plan="' + x[0] + '">' + x[1] + "</button>"; }).join("") +
+      [["", "My real plan"], ["freelancer", "Freelancer"], ["solo", "Solo PM"], ["production", "Production"], ["studio", "Studio"]].map(function (x) { return '<button class="btn btn-sm' + (v === x[0] ? "" : " btn-line") + '" data-act="view-as" data-plan="' + x[0] + '">' + x[1] + "</button>"; }).join("") +
       '</div><p class="small muted" style="margin:6px 0 0">Only changes what you see. Your company stays on ' + esc(PLANS[S.company.plan] ? PLANS[S.company.plan].name : S.company.plan) + ".</p></div>";
   }
   return out;

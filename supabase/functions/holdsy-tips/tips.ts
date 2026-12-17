@@ -8,7 +8,7 @@ export function esc(v: unknown): string {
   return String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 function longDate(v: unknown): string { const t = new Date(String(v ?? "")); return isNaN(t.getTime()) ? "the day your trial ends" : t.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/London" }); }
-function planName(p: unknown): string { return p === "solo" ? "Solo PM" : p === "studio" ? "Studio" : "Production company"; }
+function planName(p: unknown): string { return p === "freelancer" ? "Freelancer" : p === "solo" ? "Solo PM" : p === "studio" ? "Studio" : "Production company"; }
 function first(name: unknown): string { return String(name ?? "").trim().split(/\s+/)[0] || "there"; }
 function shell(company: string, subject: string, preview: string, why: string, body: string, appUrl: string): string {
   const pad = "&#847;&zwnj;&nbsp;".repeat(40);
