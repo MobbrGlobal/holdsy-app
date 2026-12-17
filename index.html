@@ -449,17 +449,6 @@ footer a{color:var(--k)}
 .hphone{position:relative}
 .hero-peek{position:absolute;top:-96px;right:10%;width:195px;height:auto;z-index:3;pointer-events:none;filter:drop-shadow(0 10px 14px rgba(0,0,0,.4))}
 @media (max-width:980px){.hero-peek{width:120px;top:-58px}}
-
-/* Hero: TV, film and theatre photos side by side (17 Dec 2026) */
-.hero{background:#101010}
-.hero-photos{position:absolute;inset:0;z-index:-2;display:grid;grid-template-columns:repeat(3,1fr)}
-.hero-photos div{position:relative;background:#1a1a1a center/cover no-repeat}
-.hero-photos div+div{border-left:2px solid rgba(255,255,255,.08)}
-.hero-photos span{position:absolute;left:16px;bottom:44px;z-index:1;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#fff;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:3px 10px}
-.hero::before{background:linear-gradient(90deg,rgba(10,12,10,.92) 0%,rgba(10,12,10,.78) 45%,rgba(10,12,10,.45) 100%)}
-@media (max-width:980px){.hero-photos{grid-template-columns:1fr 1fr 1fr}.hero-photos span{bottom:auto;top:12px;left:10px}}
-.ind-card{overflow:hidden;padding-top:0}
-.ind-photo{display:block;width:calc(100% + 2*var(--cardpad,28px));max-width:none;margin:0 calc(-1*var(--cardpad,28px)) 18px;aspect-ratio:16/10;height:auto;object-fit:cover;background:#E9EDE9}
 </style>
 </head>
 <body>
@@ -489,7 +478,6 @@ footer a{color:var(--k)}
 <main id="top">
 
 <section class="hero">
-<div class="hero-photos" aria-hidden="true"><div style="background-image:url('https://images.unsplash.com/photo-1471341971476-ae15ff5dd4ea?fm=jpg&q=70&w=900&auto=format&fit=crop')"><span>TV</span></div><div style="background-image:url('https://images.unsplash.com/photo-1612544409025-e1f6a56c1152?fm=jpg&q=70&w=900&auto=format&fit=crop')"><span>Film</span></div><div style="background-image:url('https://images.unsplash.com/photo-1558970439-add78fc68990?fm=jpg&q=70&w=900&auto=format&fit=crop')"><span>Theatre</span></div></div>
 <div class="wrap">
 <div>
 <span class="pill-tag"><i aria-hidden="true"></i>For TV, film &amp; theatre production</span>
@@ -528,7 +516,7 @@ footer a{color:var(--k)}
 </div>
 </div>
 </div>
-<p class="photo-credit">Photos (Unsplash): <a href="https://unsplash.com/photos/camera-studio-set-up-aS4Duj2j7r4" target="_blank" rel="noopener">Alexander Dummer</a> · <a href="https://unsplash.com/photos/film-crew-on-soundstage-workspace-br2HgQuvq6I" target="_blank" rel="noopener">Brands&amp;People</a> · <a href="https://unsplash.com/photos/stage-set-with-chairs-and-tables-jhPSJDhiRyQ" target="_blank" rel="noopener">stefano stacchini</a></p>
+<p class="photo-credit">Photo: <a href="https://unsplash.com/photos/film-crew-on-soundstage-workspace-br2HgQuvq6I" target="_blank" rel="noopener">Brands&amp;People / Unsplash</a></p>
 </section>
 
 <section class="facts" aria-label="The basics">
@@ -569,9 +557,9 @@ footer a{color:var(--k)}
 <p>Different calendars, same crew headaches. Holdsy works whether it's a one-day commercial, a twelve-week series or a six-month run.</p>
 </div>
 <div class="grid3">
-<div class="card ind-card"><img class="ind-photo" src="https://images.unsplash.com/photo-1471341971476-ae15ff5dd4ea?fm=jpg&q=70&w=800&auto=format&fit=crop" alt="A TV studio camera set up under studio lights" width="800" height="500" loading="lazy"><div class="num">TV</div><h3>Series, studio and location days</h3><p>Book the same camera and sound teams across a whole series, hold crew for studio and location days, and keep start forms and invoices tidy, episode after episode.</p></div>
-<div class="card ind-card"><img class="ind-photo" src="https://images.unsplash.com/photo-1612544409025-e1f6a56c1152?fm=jpg&q=70&w=800&auto=format&fit=crop" alt="A film crew on a soundstage" width="800" height="500" loading="lazy"><div class="num">Film</div><h3>Features, shorts and commercials</h3><p>Pencil your heads of department early, confirm the rest as prep firms up, and send deal memos and call sheets without another spreadsheet.</p></div>
-<div class="card ind-card"><img class="ind-photo" src="https://images.unsplash.com/photo-1558970439-add78fc68990?fm=jpg&q=70&w=800&auto=format&fit=crop" alt="A theatre stage set under blue lights" width="800" height="500" loading="lazy"><div class="num">Theatre</div><h3>Rehearsals, tech and the run</h3><p>Book stage management, LX, sound, crew and wardrobe for rehearsals, tech week and the run. Someone off sick? Send an urgent call-out and the first yes gets it.</p></div>
+<div class="card"><div class="num">TV</div><h3>Series, studio and location days</h3><p>Book the same camera and sound teams across a whole series, hold crew for studio and location days, and keep start forms and invoices tidy, episode after episode.</p></div>
+<div class="card"><div class="num">Film</div><h3>Features, shorts and commercials</h3><p>Pencil your heads of department early, confirm the rest as prep firms up, and send deal memos and call sheets without another spreadsheet.</p></div>
+<div class="card"><div class="num">Theatre</div><h3>Rehearsals, tech and the run</h3><p>Book stage management, LX, sound, crew and wardrobe for rehearsals, tech week and the run. Someone off sick? Send an urgent call-out and the first yes gets it.</p></div>
 </div>
 </div>
 </section>
