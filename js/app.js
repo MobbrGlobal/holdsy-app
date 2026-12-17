@@ -388,7 +388,7 @@ function onboardView() {
     '<p class="small muted" style="margin:-4px 0 14px">Currency is used for your crew rates, quotes and invoices, and for your plan price.</p>' +
     '<p class="err"></p><button class="btn ob-go">Continue</button></form>' +
     '<p class="small muted ob-alt">Been invited to a team? Use the link in your invite email. <button class="link" data-act="signout">Sign out</button></p>',
-    obArt("star-eyes", OB_TAGS[ind], obIndCap(ind)));
+    obArt("clipboard", OB_TAGS[ind], obIndCap(ind)));
   var f = $("#of");
   function keep() { var el = f.elements; ob.name = el.name.value; ob.me = el.me.value; var r = f.querySelector("[name=ind]:checked"); ob.ind = r ? r.value : ""; ob.country = el.country.value; ob.cur = el.cur.value; }
   f.querySelectorAll("[name=ind]").forEach(function (r) {
