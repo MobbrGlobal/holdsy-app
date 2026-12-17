@@ -72,8 +72,8 @@ async function xmasYearCoupon(): Promise<string | null> {
 // Freelancer Christmas (17 Dec 2026, Kieran): £15/$19/€17 a month for the first 12 months, or £150/$190/€175 for the first year.
 // Fixed amounts off the Freelancer prices (£4/$5/€5 a month; £40/$50/€45 a year), only on the Freelancer product, applied at checkout.
 const XMAS_FL = {
-  month: { id: "holdsy_xmas_fl_month", name: "Christmas: Freelancer £15 a month for 12 months", amount: { gbp: 400, usd: 500, eur: 500 }, duration: "repeating", months: 12 },
-  year: { id: "holdsy_xmas_fl_year", name: "Christmas: Freelancer £150 for the first year", amount: { gbp: 4000, usd: 5000, eur: 4500 }, duration: "once", months: 0 },
+  month: { id: "holdsy_xmas_fl_month", name: "Christmas: £15/month for 12 months", amount: { gbp: 400, usd: 500, eur: 500 }, duration: "repeating", months: 12 },
+  year: { id: "holdsy_xmas_fl_year", name: "Christmas: £150 for the first year", amount: { gbp: 4000, usd: 5000, eur: 4500 }, duration: "once", months: 0 },
 } as const;
 async function xmasFreelancerCoupon(interval: "month" | "year"): Promise<string | null> {
   if (Date.now() >= XMAS_END) return null;
