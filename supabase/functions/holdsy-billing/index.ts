@@ -58,6 +58,17 @@ async function xmasPromo(): Promise<string | null> {
   const pc = await stripe("POST", "promotion_codes", { coupon: coupon.id, code: XMAS_CODE, expires_at: Math.floor(XMAS_END / 1000), metadata: { offer: "xmas2026" } });
   return pc.id;
 }
+// Yearly Christmas (17 Dec 2026, Kieran): 50% off the first year only, so it renews at the full yearly price.
+// A separate one-off coupon on the yearly prices, applied straight to the checkout (no code box on yearly).
+const XMAS_YEAR_COUPON = "holdsy_xmas50_year";
+async function xmasYearCoupon(): Promise<string | null> {
+  if (Date.now() >= XMAS_END) return null;
+  try { const c = await stripe("GET", `coupons/${XMAS_YEAR_COUPON}`); if (c?.valid) return c.id; if (c?.id) return null; } catch { /* not made yet */ }
+  const pr = await stripe("GET", "prices", { lookup_keys: ["holdsy_solo_yearly", "holdsy_production_yearly"], active: true });
+  const products = [...new Set((pr.data ?? []).map((x: any) => x.product))];
+  const c = await stripe("POST", "coupons", { id: XMAS_YEAR_COUPON, name: "Christmas: 50% off your first year", percent_off: 50, duration: "once", redeem_by: Math.floor(XMAS_END / 1000), metadata: { offer: "xmas2026" }, ...(products.length ? { applies_to: { products } } : {}) });
+  return c.id;
+}
 async function db(path: string, init: RequestInit = {}) {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { ...init, headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, "Content-Type": "application/json", ...(init.headers ?? {}) } });
   if (!res.ok) throw new Error(`db ${res.status}: ${await res.text()}`);
@@ -110,10 +121,12 @@ Deno.serve(async (req) => {
       }
       // Keep any trial days they have left (Stripe needs at least 48 hours).
       const trialEnd = co.trial_ends_at ? Math.floor(new Date(co.trial_ends_at).getTime() / 1000) : 0;
-      // Christmas offer: half price for 12 months, paid now (the offer is for paying before it ends, so no trial days are kept).
+      // Christmas offer: half price for 12 months (monthly) or the first year (yearly), paid now, so no trial days are kept.
       let promo: string | null = null;
+      let yearCoupon: string | null = null;
       if (interval === "month") { try { promo = await xmasPromo(); } catch (e) { console.error("xmas promo", e); } }
-      const keepTrial = !promo && co.subscription_status === "trialing" && trialEnd > Date.now() / 1000 + 48 * 3600;
+      else { try { yearCoupon = await xmasYearCoupon(); } catch (e) { console.error("xmas year coupon", e); } }
+      const keepTrial = !promo && !yearCoupon && co.subscription_status === "trialing" && trialEnd > Date.now() / 1000 + 48 * 3600;
       const s = await stripe("POST", "checkout/sessions", {
         mode: "subscription", customer, client_reference_id: co.id,
         managed_payments: { enabled: false }, // Mobbr Ltd sells directly (not Stripe as merchant of record)
@@ -121,8 +134,8 @@ Deno.serve(async (req) => {
         line_items: [{ price: prices.data[0].id, quantity: 1 }],
         subscription_data: { metadata: { company_id: co.id, plan }, ...(keepTrial ? { trial_end: trialEnd } : {}) },
         metadata: { company_id: co.id, plan },
-        // Yearly: no promo codes (17 Dec 2026, Kieran), so XMAS50 or any other code can't be stacked on the yearly price.
-        ...(promo ? { discounts: [{ promotion_code: promo }] } : interval === "year" ? {} : { allow_promotion_codes: true }), billing_address_collection: "required", tax_id_collection: { enabled: true },
+        // Yearly: no promo code box (17 Dec 2026, Kieran); the Christmas first-year coupon goes on by itself until 8 Jan.
+        ...(promo ? { discounts: [{ promotion_code: promo }] } : yearCoupon ? { discounts: [{ coupon: yearCoupon }] } : interval === "year" ? {} : { allow_promotion_codes: true }), billing_address_collection: "required", tax_id_collection: { enabled: true },
         customer_update: { name: "auto", address: "auto" },
         success_url: body.from === "signup" ? `${APP_URL}/app.html#welcome` : `${APP_URL}/app.html#settings/billing-done`,
         cancel_url: body.from === "signup" ? `${APP_URL}/app.html#card` : `${APP_URL}/app.html#settings/billing-cancelled`,

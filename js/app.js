@@ -34,7 +34,7 @@ function xmasOn() { return Date.now() < XMAS_END; }
 function halfOf(p, c) { var v = PLANS[p].price[c || "GBP"] / 2; return SYM[c || "GBP"] + (v % 1 ? v.toFixed(2) : v); }
 function xmasStrip(btn) {
   if (!xmasOn()) return "";
-  return '<div class="xmas"><img src="/media/mascot/xmas.webp" alt="" width="58" height="76"><div><b>Christmas offer: 50% off for 12 months</b><span>Pick a plan and pay by 8 January. Code <b>XMAS50</b> goes on automatically.</span></div>' + (btn || "") + "</div>";
+  return '<div class="xmas"><img src="/media/mascot/xmas.webp" alt="" width="58" height="76"><div><b>Christmas offer: 50% off</b><span>Pay by 8 January: half price for 12 months on monthly, or half your first year on yearly. It goes on automatically.</span></div>' + (btn || "") + "</div>";
 }
 function viewAs() { if (!S.admin) return ""; try { var v = localStorage.getItem("holdsy-view-as") || ""; return PLANS[v] ? v : ""; } catch (e) { return ""; } }
 function planKey() { return viewAs() || (S.company && PLANS[S.company.plan] ? S.company.plan : "production"); }
@@ -340,6 +340,8 @@ var OB_FEAT = {
 function fmtAmt(v, c) { return SYM[c || "GBP"] + (v % 1 ? v.toFixed(2) : v.toLocaleString("en-GB")); }
 // Yearly is ten months' price (two months free), the same as the yearly prices in Stripe.
 function yearOf(p, c) { return fmtAmt(PLANS[p].price[c || "GBP"] * 10, c); }
+// Christmas yearly (17 Dec 2026): 50% off the first year only.
+function halfYearOf(p, c) { return fmtAmt(PLANS[p].price[c || "GBP"] * 5, c); }
 function perMonthYearly(p, c) { return fmtAmt(Math.round(PLANS[p].price[c || "GBP"] * 1000 / 12) / 100, c); }
 function wantedInterval() { try { return localStorage.getItem("holdsy-interval") === "year" ? "year" : "month"; } catch (e) { return "month"; } }
 function setWantedInterval(v) { try { localStorage.setItem("holdsy-interval", v === "year" ? "year" : "month"); } catch (e) { /* storage off */ } }
@@ -408,13 +410,13 @@ function obIndCap(k) {
 function obPlanStep(ob) {
   var cur = ob.cur || "GBP", xm = xmasOn();
   function price(k) {
-    if (ob.interval === "year") return '<span class="tp-free">Free for 14 days</span><span class="tp-then">then <b>' + yearOf(k, cur) + "/year</b></span><span class=\"tp-note\">Works out at " + perMonthYearly(k, cur) + "/month</span>";
+    if (ob.interval === "year") return '<span class="tp-free">Free for 14 days</span><span class="tp-then">then <b>' + yearOf(k, cur) + "/year</b></span>" + (xm ? '<span class="tp-note">Christmas: ' + halfYearOf(k, cur) + " for your first year if you pay by 8 Jan</span>" : "<span class=\"tp-note\">Works out at " + perMonthYearly(k, cur) + "/month</span>");
     return '<span class="tp-free">Free for 14 days</span><span class="tp-then">then <b>' + priceOf(k, cur) + "/month</b></span>" + (xm ? '<span class="tp-note">Christmas: ' + halfOf(k, cur) + "/month for 12 months if you pay by 8 Jan</span>" : '<span class="tp-note">Cancel any time</span>');
   }
   app.innerHTML = obShell(3,
     '<div class="ob-plan-h"><div><h1 class="ob-h">Pick the plan to try</h1><p class="ob-sub">Free for 14 days with no card. Switch plans any time while you try it.</p></div><img src="/media/mascot/sorted.webp" alt="" width="85" height="100"></div>' +
-    (xm && ob.interval !== "year" ? xmasStrip() : "") +
-    '<form id="of">' + intervalSwitch(ob.interval, "int") + (xm && ob.interval === "year" ? '<p class="small muted" style="margin:-8px 0 14px">The Christmas half-price offer is on monthly plans only.</p>' : "") +
+    (xm ? xmasStrip() : "") +
+    '<form id="of">' + intervalSwitch(ob.interval, "int") +
     '<div class="ob-plans">' + ["solo", "production"].map(function (k) {
       return '<label class="ob-plan"><input type="radio" name="plan" value="' + k + '"' + (ob.plan === k ? " checked" : "") + ">" + (k === "production" ? '<em class="ob-pop">Most teams</em>' : "") +
         "<b>" + esc(PLANS[k].name) + '</b><span class="small muted">' + esc(PLANS[k].blurb) + '</span><span class="pp">' + price(k) + "</span>" +
@@ -1758,9 +1760,9 @@ function billingBlock(c, cur) {
       var cur2 = cur || "GBP";
       return '<div class="plancard' + (p === planKey() ? " on" : "") + '"><b>' + esc(PLANS[p].name) + '</b><span class="small muted">' + esc(PLANS[p].blurb) + '</span>' +
         '<div class="pc-btns"><button class="btn btn-sm" data-act="billing-checkout" data-plan="' + p + '" data-int="month">Monthly · ' + (xm ? "<s>" + priceOf(p, cur2) + "</s> " + halfOf(p, cur2) : priceOf(p, cur2)) + '/mo</button>' +
-        '<button class="btn btn-sm btn-line" data-act="billing-checkout" data-plan="' + p + '" data-int="year">Yearly · ' + yearOf(p, cur2) + '/yr<em class="pc-save">2 months free</em></button></div></div>';
+        '<button class="btn btn-sm btn-line" data-act="billing-checkout" data-plan="' + p + '" data-int="year">Yearly · ' + (xm ? "<s>" + yearOf(p, cur2) + "</s> " + halfYearOf(p, cur2) : yearOf(p, cur2)) + '/yr<em class="pc-save">' + (xm ? "half your first year" : "2 months free") + '</em></button></div></div>';
     }).join("") + '<div class="plancard studio"><b>Studio</b><span class="small muted">' + esc(PLANS.studio.blurb) + '</span><a class="btn btn-sm btn-ghost" href="mailto:hello@holdsy.app?subject=Holdsy%20Studio">Talk to us</a></div></div>';
-    out += '<p class="small muted" style="margin:8px 0 0">' + (xm ? "Christmas: half price for your first 12 months on monthly plans, paid today. " : "") + "Yearly is paid up front for 12 months" + (trial ? "; if your trial has days left, the payment is taken when it ends" : "") + ". Secure checkout by Stripe. Cancel any time.</p>";
+    out += '<p class="small muted" style="margin:8px 0 0">' + (xm ? "Christmas: half price for 12 months on monthly, or half your first year on yearly, paid today. " : "") + "Yearly is paid up front for 12 months" + (trial && !xm ? "; if your trial has days left, the payment is taken when it ends" : "") + ", with a full refund if you ask within 14 days. Secure checkout by Stripe. Cancel monthly any time.</p>";
   }
   return out + "</div>";
 }
