@@ -114,14 +114,16 @@ async function loadAll() {
     sb.from("tour_stops").select("*").eq("company_id", S.cid).order("start_date"),
     sb.from("deps").select("*").eq("company_id", S.cid).order("created_at"),
     sb.from("crew_certs").select("*").eq("company_id", S.cid).order("kind"),
-    sb.from("rtw_checks").select("*").eq("company_id", S.cid).order("checked_on", { ascending: false }).order("created_at", { ascending: false })
+    sb.from("rtw_checks").select("*").eq("company_id", S.cid).order("checked_on", { ascending: false }).order("created_at", { ascending: false }),
+    sb.from("job_tasks").select("*").eq("company_id", S.cid).order("pos").order("created_at"),
+    sb.from("task_defaults").select("*").eq("company_id", S.cid).order("pos").order("created_at")
   ]);
   S.company = q(res[0]); setCountry(S.company && S.company.country); S.crew = q(res[1]); S.jobs = q(res[2]); S.roles = q(res[3]); S.asks = q(res[4]); S.activity = q(res[5]); S.members = q(res[6]);
   S.clients = res[7].error ? [] : res[7].data; S.enquiries = res[8].error ? [] : res[8].data; S.quotes = res[9].error ? [] : res[9].data; S.posts = res[10].error ? [] : res[10].data; S.apps = res[11].error ? [] : res[11].data; S.off = res[12] && !res[12].error ? res[12].data || [] : [];
   var opt = function (i) { return res[i] && !res[i].error ? res[i].data || [] : []; };
   S.files = opt(13); S.forms = opt(14);
   // Bank, NI and UTR are encrypted in the database; only this company's signed-in team can get them back.
-  if (S.forms.length) { try { var sec = await sb.rpc("start_form_secrets", { p_company: S.cid }); (sec.data || []).forEach(function (x) { var f = S.forms.find(function (y) { return y.crew_id === x.crew_id; }); if (f) { var cp = Object.assign({}, x); delete cp.crew_id; f.data = Object.assign({}, f.data || {}, cp); } }); } catch (e) { /* older database: details are already in data */ } } S.templates = opt(15); S.sheets = opt(16); S.recips = opt(17); S.memos = opt(18); S.invoices = opt(19); S.cinv = opt(20); S.shots = opt(21); S.versions = opt(22); S.calls = opt(23); S.stops = opt(24); S.deps = opt(25); S.certs = opt(26); S.rtw = opt(27);
+  if (S.forms.length) { try { var sec = await sb.rpc("start_form_secrets", { p_company: S.cid }); (sec.data || []).forEach(function (x) { var f = S.forms.find(function (y) { return y.crew_id === x.crew_id; }); if (f) { var cp = Object.assign({}, x); delete cp.crew_id; f.data = Object.assign({}, f.data || {}, cp); } }); } catch (e) { /* older database: details are already in data */ } } S.templates = opt(15); S.sheets = opt(16); S.recips = opt(17); S.memos = opt(18); S.invoices = opt(19); S.cinv = opt(20); S.shots = opt(21); S.versions = opt(22); S.calls = opt(23); S.stops = opt(24); S.deps = opt(25); S.certs = opt(26); S.rtw = opt(27); S.tasks = opt(28); S.taskDefs = opt(29); S.tasksOn = !res[28].error;
   S.member = S.members.find(function (m) { return m.user_id === S.user.id; }) || null;
   S.invites = isOwner() ? q(await sb.from("invites").select("*").eq("company_id", S.cid).is("accepted_at", null).order("created_at", { ascending: false })) : [];
 }
@@ -736,7 +738,7 @@ function viewJobs(page, title, acts) {
   var F = { active: ["draft", "live"], done: ["done"], all: ["draft", "live", "done", "cancelled"] };
   var js = S.jobs.filter(function (j) { return F[V.jobsF].indexOf(j.status) > -1; });
   page.innerHTML = jobsTabs() +
-    (js.length ? '<div class="jobs">' + js.map(function (j) { var st = jobStats(j); return '<div class="job" data-go="job/' + esc(j.id) + '"><div style="display:flex;gap:8px;align-items:center"><h3 class="d up grow">' + esc(j.title) + "</h3>" + pill(j.status, JOB_LABEL[j.status]) + '</div>' + (jobClashCount(j) ? '<div class="chips"><span class="chip bad">' + jobClashCount(j) + " double-booked</span></div>" : "") + '<div class="small muted">' + esc(dates(j.start_date, j.end_date)) + (j.location ? " · " + esc(j.location) : "") + '</div>' + (jobCalls(j).length ? '<div class="small muted">' + esc(kindsSummary(jobCalls(j))) + (jobStops(j).length ? " · " + jobStops(j).length + " venues" : "") + "</div>" : "") + '<div class="bar"><i style="width:' + st.pct + '%"></i></div><div class="small">' + st.booked + " of " + st.need + " booked · " + st.roles + " role" + (st.roles === 1 ? "" : "s") + "</div></div>"; }).join("") + "</div>"
+    (js.length ? '<div class="jobs">' + js.map(function (j) { var st = jobStats(j); return '<div class="job" data-go="job/' + esc(j.id) + '"><div style="display:flex;gap:8px;align-items:center"><h3 class="d up grow">' + esc(j.title) + "</h3>" + pill(j.status, JOB_LABEL[j.status]) + '</div>' + (jobClashCount(j) ? '<div class="chips"><span class="chip bad">' + jobClashCount(j) + " double-booked</span></div>" : "") + miniTaskBar(j) + '<div class="small muted">' + esc(dates(j.start_date, j.end_date)) + (j.location ? " · " + esc(j.location) : "") + '</div>' + (jobCalls(j).length ? '<div class="small muted">' + esc(kindsSummary(jobCalls(j))) + (jobStops(j).length ? " · " + jobStops(j).length + " venues" : "") + "</div>" : "") + '<div class="bar"><i style="width:' + st.pct + '%"></i></div><div class="small">' + st.booked + " of " + st.need + " booked · " + st.roles + " role" + (st.roles === 1 ? "" : "s") + "</div></div>"; }).join("") + "</div>"
       : '<div class="card empty"><div class="big">' + IND().emptyIcon + '</div><p>' + (S.jobs.length ? "Nothing here." : esc(IND().emptyJobs)) + '</p><button class="btn" data-act="new-job">+ New ' + esc(WD().job) + '</button></div>') +
     (S.company && S.company.cal_token ? '<p class="small muted" style="margin:16px 0 0">&#128197; See every job, with who\'s booked and pencilled, in Google, Outlook or Apple Calendar. <button type="button" class="link" data-go="settings">Add Holdsy to your calendar</button></p>' : "");
 }
@@ -817,14 +819,15 @@ function viewJob(page, title, acts) {
   var jc = jobCalls(j);
   if ((V.jtab === "schedule" || V.jtab === "tour") && !IND().tools.calls && !jc.length) V.jtab = "crew";
   if (V.jtab === "shots" && !IND().tools.shots && !jobShots(j).length) V.jtab = "crew";
-  page.innerHTML = '<p class="muted" style="margin-top:-8px">' + esc(dates(j.start_date, j.end_date)) + (j.location ? " · " + esc(j.location) : "") + (jc.length ? " · " + jc.length + " call" + (jc.length === 1 ? "" : "s") : "") + " · chases after " + j.chase_after_hours + "h, moves on after " + j.give_up_after_hours + "h" + (j.auto_next ? "" : " · asks one at a time only when you say") + "</p>" + jobBizCard(j) +
+  page.innerHTML = '<p class="muted" style="margin-top:-8px">' + esc(dates(j.start_date, j.end_date)) + (j.location ? " · " + esc(j.location) : "") + (jc.length ? " · " + jc.length + " call" + (jc.length === 1 ? "" : "s") : "") + " · chases after " + j.chase_after_hours + "h, moves on after " + j.give_up_after_hours + "h" + (j.auto_next ? "" : " · asks one at a time only when you say") + "</p>" + jobBizCard(j) + taskBarCard(j) +
     (j.status === "draft" ? '<div class="card" style="background:var(--lil3);border-color:var(--lil2)"><div class="card-b"><b>Next:</b> add people to each role in the order you\'d like them asked, then press <b>Start asking crew</b>. Holdsy emails the first person, chases, and moves down the list until each role is full.</div></div>' : "") +
-    jobTabs(j) + (V.jtab === "schedule" ? scheduleHTML(j) : V.jtab === "tour" ? tourHTML(j) : V.jtab === "post" && bizOn() ? postHTML(j) : V.jtab === "client" && bizOn() ? clientViewHTML(j) : V.jtab === "shots" ? shotsHTML(j) : V.jtab === "callsheet" ? callsheetHTML(j) : V.jtab === "paperwork" ? paperworkHTML(j) :
+    jobTabs(j) + (V.jtab === "schedule" ? scheduleHTML(j) : V.jtab === "tour" ? tourHTML(j) : V.jtab === "post" && bizOn() ? postHTML(j) : V.jtab === "client" && bizOn() ? clientViewHTML(j) : V.jtab === "shots" ? shotsHTML(j) : V.jtab === "tasks" && S.tasksOn ? tasksHTML(j) : V.jtab === "callsheet" ? callsheetHTML(j) : V.jtab === "paperwork" ? paperworkHTML(j) :
     '<div class="cols"><div>' + (rs.length ? rs.map(function (r) { return roleCard(j, r); }).join("") : '<div class="card empty">No roles yet.</div>') +
     '<button class="btn btn-line" data-act="add-role" data-id="' + esc(j.id) + '">+ Add a role</button></div>' +
     '<section class="card"><div class="card-h"><h2>Activity</h2></div><div class="card-b">' + activityHTML(jact) + "</div>" + (j.notes ? '<div class="card-b" style="border-top:1px solid var(--line)"><div class="small muted" style="font-weight:800">Notes for crew</div><div style="white-space:pre-wrap">' + esc(j.notes) + "</div></div>" : "") + "</section></div>");
   if (V.jtab === "callsheet") bindCallsheet(j);
   if (V.jtab === "shots") bindShots(j);
+  if (V.jtab === "tasks") bindTasks(j);
   if (V.jtab === "post") bindPost(j);
   if (V.jtab === "client") bindClientView(j);
 }
@@ -2062,6 +2065,7 @@ function jobTabs(j) {
   var n = (S.memos || []).filter(function (m) { return m.job_id === j.id && m.status === "declined"; }).length;
   var T = IND().tools, nc = jobCalls(j).length, dw = (S.deps || []).filter(function (d) { var a = byId(S.asks, d.ask_id); return d.status === "requested" && a && a.job_id === j.id; }).length;
   var tabs = [["crew", "Crew" + (dw ? " (" + dw + ")" : "")]];
+  if (S.tasksOn) { var tl = jobTasks(j); tabs.push(["tasks", "Tasks" + (tl.length ? " (" + tl.filter(function (x) { return x.done; }).length + "/" + tl.length + ")" : "")]); }
   if (T.calls || nc) tabs.push(["schedule", "Schedule" + (nc ? " (" + nc + ")" : "")]);
   if (T.tour || jobStops(j).length) tabs.push(["tour", "Tour" + (jobStops(j).length ? " (" + jobStops(j).length + ")" : "")]);
   if (T.shots || jobShots(j).length) tabs.push(["shots", "Shot list" + shotCount(j)]);
@@ -2085,6 +2089,86 @@ function paperworkHTML(j) {
     }).join("") + "</ul></div></section>";
 }
 var CS_FIELDS = [["shoot_date", "Shoot date", "date"], ["call_time", "Unit call", "text", "e.g. 07:30"], ["location", "Location", "text"], ["address", "Address", "text"], ["parking", "Parking", "textarea"], ["hospital", "Nearest A&E", "textarea"], ["weather", "Weather", "text"], ["contacts", "Contacts on the day", "textarea", "e.g. Producer: Sam 07700 900123"], ["schedule", "Schedule", "textarea", "e.g. 07:30 Crew call\n08:30 First shot\n13:00 Lunch\n18:00 Wrap"], ["notes", "Notes", "textarea", "Kit, dress, safety, anything else"]];
+/* ---------- task bar: per-job tasks in four stages (prep → shoot → post → wrap) ---------- */
+var TSTAGES = ["prep", "shoot", "post", "wrap"];
+function TLABEL(st) { return IND().stages[st] || st; }
+function jobTasks(j) { return (S.tasks || []).filter(function (x) { return x.job_id === j.id; }).sort(function (a, b) { return TSTAGES.indexOf(a.stage) - TSTAGES.indexOf(b.stage) || a.pos - b.pos || (a.created_at < b.created_at ? -1 : 1); }); }
+function stageTasks(j, st) { return jobTasks(j).filter(function (x) { return x.stage === st; }); }
+function taskStats(j) {
+  var l = jobTasks(j), t = { total: l.length, done: 0, st: {}, cur: null };
+  TSTAGES.forEach(function (st) { var s = l.filter(function (x) { return x.stage === st; }); t.st[st] = { n: s.length, d: s.filter(function (x) { return x.done; }).length }; t.done += t.st[st].d; if (!t.cur && t.st[st].d < t.st[st].n) t.cur = st; });
+  t.pct = t.total ? Math.round(t.done / t.total * 100) : 0; t.complete = !!t.total && t.done === t.total; return t;
+}
+function taskSegs(t) {
+  return TSTAGES.filter(function (st) { return t.st[st].n; }).map(function (st) { var s = t.st[st], p = Math.round(s.d / s.n * 100); return '<div class="tseg' + (p === 100 ? " full" : st === t.cur ? " now" : "") + '" style="flex:' + s.n + '"><i style="width:' + p + '%"></i></div>'; }).join("");
+}
+function taskBarCard(j) {
+  if (!S.tasksOn) return "";
+  var t = taskStats(j);
+  if (!t.total) return '<section class="card tbar-card"><div class="card-b tbar-empty"><div class="grow"><b>Task bar</b><div class="small muted">No tasks on this ' + esc(WD().job) + ' yet. Add your default list, then tick things off and watch the bar fill up.</div></div><button class="btn btn-sm" data-act="task-seed" data-id="' + esc(j.id) + '">Add the default tasks</button><button class="btn btn-sm btn-line" data-act="jtab" data-p="tasks">Add my own</button></div></section>';
+  return '<section class="card tbar-card' + (t.complete ? " complete" : "") + '"><div class="card-b"><div class="tbar-top"><b>' + (t.complete ? "Complete ✓" : "Now: " + esc(TLABEL(t.cur))) + '</b><span class="small muted grow">' + t.done + " of " + t.total + " tasks done · " + t.pct + '%</span><button class="btn btn-sm btn-line" data-act="jtab" data-p="tasks">' + (V.jtab === "tasks" ? "Tasks" : "Open tasks") + '</button></div>' +
+    '<div class="tbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + t.pct + '" aria-label="Tasks done">' + taskSegs(t) + "</div>" +
+    '<div class="tbar-labels">' + TSTAGES.filter(function (st) { return t.st[st].n; }).map(function (st) { var s = t.st[st]; return '<span style="flex:' + s.n + '" class="' + (s.d === s.n ? "ok" : st === t.cur ? "now" : "") + '">' + (s.d === s.n ? "✓ " : "") + esc(TLABEL(st)) + "</span>"; }).join("") + "</div></div></section>";
+}
+function miniTaskBar(j) {
+  if (!S.tasksOn) return ""; var t = taskStats(j); if (!t.total) return "";
+  return '<div class="tbar mini' + (t.complete ? " complete" : "") + '" title="' + t.done + " of " + t.total + " tasks done" + (t.cur ? " · now: " + esc(TLABEL(t.cur)) : "") + '">' + taskSegs(t) + "</div>";
+}
+function tasksHTML(j) {
+  var all = jobTasks(j);
+  var head = '<div class="toolbar" style="margin:0 0 12px"><span class="small muted">Tick tasks off as you go. The bar moves through each stage until it\'s full.</span><span class="sp"></span>' + (all.length ? "" : '<button class="btn btn-sm" data-act="task-seed" data-id="' + esc(j.id) + '">Add the default tasks</button>') + '<button class="btn btn-sm btn-line" data-act="task-defs">Edit default tasks</button></div>';
+  return head + TSTAGES.map(function (st) {
+    var l = stageTasks(j, st), d = l.filter(function (x) { return x.done; }).length;
+    return '<section class="card tstage"><div class="card-h"><h2>' + esc(TLABEL(st)) + '</h2><span class="small muted">' + (l.length ? (d === l.length ? "All done ✓" : d + " of " + l.length) : "") + '</span></div><div class="card-b" style="padding:6px 14px"><ul class="shots">' +
+      l.map(function (x, i) {
+        return '<li class="shot' + (x.done ? " done" : "") + '"><button class="shot-tick" data-act="task-tick" data-id="' + esc(x.id) + '" aria-pressed="' + !!x.done + '" aria-label="' + (x.done ? "Mark as not done" : "Mark as done") + '">' + (x.done ? "✓" : "") + "</button>" +
+          '<div class="grow shot-main" data-act="task-edit" data-id="' + esc(x.id) + '"><div class="t">' + esc(x.title) + "</div>" + (x.done ? '<div class="small" style="margin-top:2px;color:#0B6B43">Done' + (x.done_by ? " · " + esc(x.done_by) : "") + (x.done_at ? " " + esc(ago(x.done_at)) : "") + "</div>" : "") + "</div>" +
+          '<div class="shot-move"><button class="btn btn-sm btn-ghost" data-act="task-up" data-id="' + esc(x.id) + '" aria-label="Move up"' + (i ? "" : " disabled") + '>↑</button><button class="btn btn-sm btn-ghost" data-act="task-down" data-id="' + esc(x.id) + '" aria-label="Move down"' + (i < l.length - 1 ? "" : " disabled") + ">↓</button></div></li>";
+      }).join("") + '</ul><form class="tadd" data-stage="' + st + '"><input name="t" maxlength="200" aria-label="New task for ' + esc(TLABEL(st)) + '" placeholder="Add a task to ' + esc(TLABEL(st)) + '"><button class="btn btn-sm btn-line">Add</button></form></div></section>';
+  }).join("");
+}
+function bindTasks(j) {
+  document.querySelectorAll("form.tadd").forEach(function (f) {
+    f.addEventListener("submit", async function (e) {
+      e.preventDefault(); var st = f.getAttribute("data-stage"), v = f.elements.t.value.trim(); if (!v) return;
+      var l = stageTasks(j, st);
+      await run(async function () { q(await sb.from("job_tasks").insert({ company_id: S.cid, job_id: j.id, stage: st, pos: l.length ? l[l.length - 1].pos + 1 : 1, title: v.slice(0, 200) })); await refresh(); var nf = document.querySelector('form.tadd[data-stage="' + st + '"]'); if (nf) nf.elements.t.focus(); }, e.submitter).catch(function () { });
+    });
+  });
+}
+async function taskTick(id) {
+  var x = byId(S.tasks, id); if (!x) return; var j = byId(S.jobs, x.job_id), before = taskStats(j), nv = !x.done;
+  x.done = nv; x.done_by = nv ? (S.member && S.member.name) || null : null; x.done_at = nv ? new Date().toISOString() : null; render();
+  var r = await sb.from("job_tasks").update({ done: nv }).eq("id", id).select().single();
+  if (r.error) { x.done = !nv; render(); toast("Couldn't save that tick. Check your signal and try again.", true); return; }
+  Object.assign(x, r.data); render();
+  var after = taskStats(j);
+  if (after.complete && !before.complete) mascot({ pose: "big-win", title: WD().Job + " complete", msg: j.title + ": every task ticked off. Bar's full. Lovely work." });
+  else if (nv && before.st[x.stage].d < before.st[x.stage].n && after.st[x.stage].d === after.st[x.stage].n) toast(TLABEL(x.stage) + " done ✓" + (after.cur ? " On to " + TLABEL(after.cur) + "." : ""));
+}
+function taskForm(x) {
+  openDrawer("Edit task", '<form id="tkf" novalidate><label>Task<input name="title" required maxlength="200" value="' + esc(x.title) + '"></label><label>Stage<select name="stage">' + TSTAGES.map(function (st) { return '<option value="' + st + '"' + (x.stage === st ? " selected" : "") + ">" + esc(TLABEL(st)) + "</option>"; }).join("") + '</select></label><p class="err"></p></form>',
+    '<button class="btn btn-ghost danger" data-act="task-del" data-id="' + esc(x.id) + '">Delete</button><button class="btn btn-line" data-close>Cancel</button><button class="btn" type="submit" form="tkf">Save</button>');
+  $("#tkf").addEventListener("submit", async function (e) {
+    e.preventDefault(); var el = e.target.elements, t = el.title.value.trim(); if (!t) { $("#tkf .err").textContent = "Give the task a name."; return; }
+    var data = { title: t }; if (el.stage.value !== x.stage) { var l = stageTasks(byId(S.jobs, x.job_id), el.stage.value); data.stage = el.stage.value; data.pos = l.length ? l[l.length - 1].pos + 1 : 1; }
+    await run(async function () { q(await sb.from("job_tasks").update(data).eq("id", x.id)); closeDrawer(); await refresh(); }, e.submitter).catch(function () { });
+  });
+}
+async function taskDefsForm() {
+  var mine = (S.taskDefs || []).length, list = S.taskDefs || [];
+  if (!mine) { var r = await sb.rpc("task_defaults_builtin"); list = r.data || []; }
+  var by = function (st) { return list.filter(function (x) { return x.stage === st; }).sort(function (a, b) { return a.pos - b.pos; }).map(function (x) { return x.title; }).join("\n"); };
+  openDrawer("Default tasks", '<p class="muted" style="margin-top:0">Every new ' + esc(WD().job) + ' starts with these tasks. One task per line. Changes apply to new ' + esc(WD().jobs) + '; ones you already have keep their own list, which you can change on the ' + esc(WD().job) + "." + (mine ? "" : " This is Holdsy's starter list until you save your own.") + '</p><form id="tdf" novalidate>' +
+    TSTAGES.map(function (st) { return "<label>" + esc(TLABEL(st)) + '<textarea name="' + st + '" rows="5">' + esc(by(st)) + "</textarea></label>"; }).join("") + '<p class="err"></p></form>',
+    (mine ? '<button class="btn btn-ghost" data-act="task-defs-reset">Use Holdsy\'s list</button>' : "") + '<button class="btn btn-line" data-close>Cancel</button><button class="btn" type="submit" form="tdf">Save defaults</button>');
+  $("#tdf").addEventListener("submit", async function (e) {
+    e.preventDefault(); var el = e.target.elements, rows = [];
+    TSTAGES.forEach(function (st) { el[st].value.split(/\r?\n/).map(function (s) { return s.trim().slice(0, 200); }).filter(Boolean).slice(0, 60).forEach(function (t, i) { rows.push({ company_id: S.cid, stage: st, pos: i + 1, title: t }); }); });
+    if (!rows.length) { $("#tdf .err").textContent = "Add at least one task, or press Use Holdsy's list."; return; }
+    await run(async function () { q(await sb.from("task_defaults").delete().eq("company_id", S.cid)); q(await sb.from("task_defaults").insert(rows)); closeDrawer(); await refresh(); toast("Default tasks saved. New " + WD().jobs + " start with these."); }, e.submitter).catch(function () { });
+  });
+}
 /* ---------- post production + client view ---------- */
 var POST_STAGES = ["ingest", "assembly", "rough", "fine", "grade", "mix", "lock", "delivered"];
 var POST_LABEL = { ingest: "Ingest", assembly: "Assembly", rough: "Rough cut", fine: "Fine cut", grade: "Grade", mix: "Sound mix", lock: "Picture lock", delivered: "Delivered" };
@@ -2506,6 +2590,15 @@ document.addEventListener("click", async function (e) {
     if (a === "shot-add") { shotForm(byId(S.jobs, id)); return; }
     if (a === "shot-paste") { shotPasteForm(byId(S.jobs, id)); return; }
     if (a === "shot-print") { printShots(byId(S.jobs, id)); return; }
+    if (a === "task-tick") { await taskTick(id); return; }
+    if (a === "task-edit") { var te = byId(S.tasks, id); if (te) taskForm(te); return; }
+    if (a === "task-del") { if (!confirm("Delete this task?")) return; await run(async function () { q(await sb.from("job_tasks").delete().eq("id", id)); closeDrawer(); await refresh(); }, b); return; }
+    if (a === "task-up" || a === "task-down") { var tm = byId(S.tasks, id), tl2 = stageTasks(byId(S.jobs, tm.job_id), tm.stage), ti = tl2.indexOf(tm), to = tl2[a === "task-up" ? ti - 1 : ti + 1]; if (!to) return;
+      var ta = tm.pos, tb = to.pos; if (ta === tb) { tb = ta + (a === "task-up" ? -1 : 1); } tm.pos = tb; to.pos = ta; render();
+      await run(async function () { q(await sb.from("job_tasks").update({ pos: tb }).eq("id", tm.id)); q(await sb.from("job_tasks").update({ pos: ta }).eq("id", to.id)); }, b).catch(function () { refresh(); }); return; }
+    if (a === "task-seed") { await run(async function () { var n = q(await sb.rpc("job_tasks_seed", { p_job: id })); await refresh(); toast(n ? n + " tasks added" : "This job already has tasks"); }, b).catch(function () { }); return; }
+    if (a === "task-defs") { taskDefsForm(); return; }
+    if (a === "task-defs-reset") { if (!confirm("Go back to Holdsy's starter list for new jobs?")) return; await run(async function () { q(await sb.from("task_defaults").delete().eq("company_id", S.cid)); closeDrawer(); await refresh(); toast("New jobs will use Holdsy's starter list"); }, b); return; }
     if (a === "shot-edit") { var se = byId(S.shots, id); if (se) shotForm(byId(S.jobs, se.job_id), se); return; }
     if (a === "shot-tick") { var st0 = byId(S.shots, id); if (!st0) return; var nv = !st0.done; st0.done = nv; st0.done_by = nv ? (S.member && S.member.name) || null : null; st0.done_at = nv ? new Date().toISOString() : null; render();
       var rt = await sb.from("shots").update({ done: nv }).eq("id", id).select().single(); if (rt.error) { st0.done = !nv; render(); toast("Couldn't save that tick. Check your signal and try again.", true); } else { Object.assign(st0, rt.data); render(); } return; }

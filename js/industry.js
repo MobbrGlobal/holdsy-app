@@ -18,6 +18,7 @@ export var INDUSTRIES = {
     words: { job: "job", jobs: "jobs", Job: "Job", Jobs: "Jobs", day: "shoot day", schedule: "call sheet", venue: "location", rate: "day" },
     examples: { jobName: "e.g. Spring campaign, Leeds", location: "e.g. Leeds" },
     tools: { shots: true, callsheet: true, calls: false, tour: false },
+    stages: { prep: "Pre-production", shoot: "Shoot", post: "Post", wrap: "Wrap" },
     certs: CERTS_SCREEN,
     emptyIcon: "🎬",
     emptyJobs: "No jobs yet. Add your next shoot, pick the roles and who to ask, and Holdsy does the asking."
@@ -26,6 +27,7 @@ export var INDUSTRIES = {
     label: "TV production",
     short: "TV",
     roles: TV_ROLES,
+    stages: { shoot: "Record" },
     words: { job: "production", jobs: "productions", Job: "Production", Jobs: "Productions", day: "record day", schedule: "call sheet", venue: "location", rate: "day" },
     examples: { jobName: "e.g. Series 3, studio block 2", location: "e.g. MediaCityUK, Salford" },
     tools: { shots: true, callsheet: true, calls: false, tour: false },
@@ -51,6 +53,7 @@ export var INDUSTRIES = {
     words: { job: "production", jobs: "productions", Job: "Production", Jobs: "Productions", day: "call", schedule: "schedule", venue: "venue", rate: "call" },
     examples: { jobName: "e.g. A Christmas Carol, main house", location: "e.g. Leeds Playhouse" },
     tools: { shots: false, callsheet: false, calls: true, tour: true },
+    stages: { shoot: "Get-in & tech", post: "The run", wrap: "Get-out" },
     certs: CERTS_THEATRE,
     emptyIcon: "🎭",
     emptyJobs: "No productions yet. Add your next show, build the schedule from get-in to get-out, and Holdsy books crew for each call."
@@ -87,6 +90,7 @@ export function industry(company) {
     words: Object.assign({}, base.words, it.words),
     examples: Object.assign({}, base.examples, it.examples),
     tools: Object.assign({}, base.tools, it.tools),
+    stages: Object.assign({}, base.stages, it.stages),
     certs: it.certs || base.certs,
     emptyIcon: it.emptyIcon || base.emptyIcon,
     emptyJobs: it.emptyJobs || base.emptyJobs

@@ -491,3 +491,22 @@ label.big-chk input{width:20px;height:20px}
 @media (max-width:820px){.plancards{grid-template-columns:1fr}}
 .plancard .pc-btns .btn{display:block;min-height:46px;padding:7px 10px;font-size:13.5px}
 .plancard .pc-save{display:block;width:max-content;margin:3px auto 0}
+/* task bar (per job): segments per stage fill as tasks are ticked; full = complete */
+.tbar-card .card-b{padding:14px 18px}
+.tbar-top{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}.tbar-top .grow{flex:1}
+.tbar-empty{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.tbar-empty .grow{flex:1;min-width:220px}
+.tbar{display:flex;gap:4px;height:12px}
+.tseg{background:#EFEBE6;border-radius:9px;overflow:hidden;min-width:14px}
+.tseg i{display:block;height:100%;background:var(--ok);border-radius:9px;transition:width .4s ease}
+.tseg.now{box-shadow:0 0 0 2px var(--lil2)}
+.tseg.full i{background:var(--ok)}
+.tbar-card.complete .tseg i,.tbar.mini.complete .tseg i{background:var(--lil)}
+.tbar-card.complete{border-color:var(--lil2);background:var(--lil3)}
+.tbar-labels{display:flex;gap:4px;margin-top:6px;font-size:12px;color:var(--mut);font-weight:600}
+.tbar-labels span{min-width:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tbar-labels .now{color:var(--ink)}.tbar-labels .ok{color:var(--ok)}
+.tbar.mini{height:6px;gap:3px;margin:6px 0 4px}.tbar.mini .tseg{min-width:6px}
+.tstage .card-h{display:flex;align-items:center;justify-content:space-between}
+.tadd{display:flex;gap:8px;padding:8px 0 10px}.tadd input{margin:0;flex:1;min-height:38px}
+@media (prefers-reduced-motion:reduce){.tseg i{transition:none}}
+.tstage .shot{padding:8px 0;align-items:center}.tstage .shot-move{display:flex;flex-direction:row;gap:2px}.tstage .shot-move .btn{min-height:30px;padding:0 8px}
