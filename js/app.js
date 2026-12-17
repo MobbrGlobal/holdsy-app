@@ -4,6 +4,7 @@ import { sb, esc, money, dates, first, initials, ago, friendly, setCountry, isUS
 import { ARTICLES, HELP_CATS, searchHelp, helpMd } from "/js/help.js";
 import { cvToText, parseCv, cvNote } from "/js/cvread.js";
 import { industry, allCerts, DASHBOARDS } from "/js/industry.js";
+import { setBrand } from "/js/brand.js";
 import { pwaInit, install as pwaInstall, appCardHtml, fillPushBox, pushOn, pushOff, pushTest } from "/js/pwa.js";
 import { mascot, mascotWatch, mascotOn, mascotSet, mascotDemo } from "/js/mascot.js";
 
@@ -1609,12 +1610,12 @@ function viewSettings(page, title, acts) {
     '<div class="f"><label>Currency<select name="cur"' + (own ? "" : " disabled") + ">" + ["GBP", "EUR", "USD"].map(function (x) { return "<option" + (c.currency === x ? " selected" : "") + ">" + x + "</option>"; }).join("") + "</select></label>" + tzField(c, own) + "</div>" +
     ("country" in c ? '<label>Country<select name="country"' + (own ? "" : " disabled") + '><option value="GB"' + (c.country !== "US" ? " selected" : "") + '>United Kingdom (or elsewhere)</option><option value="US"' + (c.country === "US" ? " selected" : "") + '>United States</option></select></label><p class="small muted" style="margin-top:-6px">Sets date format, wording and which paperwork crew are asked for.</p>' : "") +
     (isUS() || !("rtw_warnings" in c) ? "" : '<label class="inline"><input type="checkbox" name="rtww"' + (c.rtw_warnings !== false ? " checked" : "") + (own ? "" : " disabled") + '> Warn me about crew booked without a right to work check</label><p class="small muted" style="margin-top:-6px">Shows on Today and on their profile. Since Oct 2026 UK checks cover freelancers too.</p>') +
-    '<label>Payment details for client invoices <span class="muted" style="font-weight:400">(' + w("bank name, account, sort code or a payment link", "bank name, routing and account number, or a payment link") + ')</span><textarea name="pay" maxlength="1000" placeholder="' + w("e.g. Mobbr Ltd · Starling · Sort code 00-00-00 · Account 12345678", "e.g. Your Company LLC · Chase · Routing 000000000 · Account 000000000") + '"' + (own ? "" : " disabled") + ">" + esc(c.payment_details || "") + "</textarea></label>" + "<p class=\"err\"></p>" + (own ? '<button class="btn">Save</button>' : '<p class="small muted">Only the owner can change these.</p>') + "</form>" + logoBlock() + "</div></section>" +
+    '<label>Payment details for client invoices <span class="muted" style="font-weight:400">(' + w("bank name, account, sort code or a payment link", "bank name, routing and account number, or a payment link") + ')</span><textarea name="pay" maxlength="1000" placeholder="' + w("e.g. Mobbr Ltd · Starling · Sort code 00-00-00 · Account 12345678", "e.g. Your Company LLC · Chase · Routing 000000000 · Account 000000000") + '"' + (own ? "" : " disabled") + ">" + esc(c.payment_details || "") + "</textarea></label>" + "<p class=\"err\"></p>" + (own ? '<button class="btn">Save</button>' : '<p class="small muted">Only the owner can change these.</p>') + "</form>" + logoBlock() + brandBlock() + "</div></section>" +
     '<section class="card"><div class="card-h"><h2>Your plan</h2></div><div class="card-b">' + planCard() + '</div><div class="card-h"><h2>You</h2></div><div class="card-b small">' + esc(S.user.email) + '<p class="mkt-line">Holdsy updates by email: <b>' + (S.mkt ? "on" : "off") + '</b> <button class="link" data-act="mkt">' + (S.mkt ? "Turn off" : "Turn on") + '</button></p><p class="mkt-line">Celebrations on this device: <b>' + (mascotOn() ? "on" : "off") + '</b> <button class="link" data-act="mascot-toggle">' + (mascotOn() ? "Turn off" : "Turn on") + '</button>' + (mascotOn() ? ' · <button class="link" data-act="mascot-demo">Preview celebrations</button>' : "") + '</p><p><button class="btn btn-line btn-sm" data-act="signout">Sign out</button>' + (checklistHidden() && checklistSteps().some(function (x) { return !x.done; }) ? ' <button class="btn btn-ghost btn-sm" data-act="show-checklist">Show the getting-started list</button>' : "") + '</p></div></section></div>' +
     '<section class="card"><div class="card-h"><h2>Dashboard</h2></div><div class="card-b"><p class="small muted" style="margin-top:0">Pick what you mostly crew. It changes the role list, the wording and the tools on each ' + esc(WD().job) + ': Theatre adds the schedule of calls, tours, dep cover and certificates. ' + (isOwner() ? "This sets it for your whole team." : "Only your owner can change it for the team, so this changes your own view on this device.") + "</p>" + dashSwitch() + "</div></section>" +
     '<div class="cols">' + appCardHtml() + templatesCard() + "</div>" + '<div class="cols">' + calendarCard() + payCard() + "</div>" + '<div class="cols">' + dataCard() + "</div>";
   fillPushBox().catch(function () { });
-  wireLogo();
+  wireLogo(); wireBrand();
   if (own) $("#sf").addEventListener("submit", async function (e) {
     e.preventDefault(); var el = e.target.elements;
     var upd = { name: el.name.value.trim(), reply_to_email: el.reply.value.trim() || null, currency: el.cur.value, timezone: el.tz.value.trim() || "Europe/London", payment_details: el.pay.value.trim() || null };
@@ -3146,6 +3147,35 @@ function logoBlock() {
     '<div class="logo-row"><div class="logo-prev">' + (c.logo_url ? '<img src="' + esc(c.logo_url) + '" alt="Your logo">' : '<span class="small muted">No logo yet</span>') + "</div>" +
     (own ? '<div class="toolbar" style="margin:0"><label class="btn btn-sm btn-line" style="margin:0">' + (c.logo_url ? "Change" : "Upload logo") + '<input type="file" id="logofile" accept="image/png,image/jpeg,image/webp" hidden></label>' + (c.logo_url ? '<button type="button" class="btn btn-sm btn-ghost danger" id="logodel">Remove</button>' : "") + "</div>" : "") +
     '</div><p class="small muted" style="margin:6px 0 0">Shows on your quotes, client invoices, client portal and job board. PNG with a see-through background looks best.</p></div>';
+}
+/* ---------- brand colour (17 Dec 2026): buttons and header line on quotes, invoices, the client portal and enquiry form ---------- */
+var BRAND_SWATCHES = ["#101010", "#1C3019", "#0B5FFF", "#6C2BD9", "#D7261E", "#E8590C", "#0E8A6A", "#C2185B"];
+function brandBlock() {
+  var c = S.company, own = isOwner(), v = c.brand_color || "";
+  if (!("brand_color" in c)) return "";
+  return '<div class="brand-set"><div style="font-weight:700;margin-bottom:6px">Brand colour</div>' +
+    (own ? '<div class="brand-row"><input type="color" id="brandpick" value="' + esc(v || "#101010") + '" aria-label="Pick your brand colour"><input type="text" id="brandhex" maxlength="7" value="' + esc(v) + '" placeholder="#101010" aria-label="Brand colour as a hex code">' +
+      BRAND_SWATCHES.map(function (x) { return '<button type="button" class="swatch" data-sw="' + x + '" aria-label="Use ' + x + '" style="width:24px;height:24px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);background:' + x + ';cursor:pointer;padding:0"></button>'; }).join("") + "</div>" : '<p class="small">' + (v ? "<b>" + esc(v) + "</b>" : "Holdsy's standard colours") + "</p>") +
+    '<div class="brand-prev" id="brandprev"><span class="small muted">Preview</span><span class="btn btn-sm">Accept quote</span><span class="btn btn-sm btn-line">Download</span></div>' +
+    (own ? '<div class="toolbar" style="margin:10px 0 0"><button type="button" class="btn btn-sm" id="brandsave">Save colour</button>' + (v ? '<button type="button" class="btn btn-sm btn-ghost" id="brandreset">Use Holdsy\'s colours</button>' : "") + "</div>" : "") +
+    '<p class="small muted" style="margin:6px 0 0">Used for the buttons and header line on your quotes, client invoices, client portal and enquiry form. Text on the buttons switches to black or white so it stays readable.</p></div>';
+}
+function wireBrand() {
+  var pick = $("#brandpick"), hex = $("#brandhex"), prev = $("#brandprev"), save = $("#brandsave"), reset = $("#brandreset");
+  if (prev) setBrand(S.company.brand_color || "", prev);
+  if (!pick) return;
+  function show(v) { if (/^#[0-9a-f]{6}$/i.test(v)) { pick.value = v.toLowerCase(); setBrand(v.toLowerCase(), prev); } }
+  pick.addEventListener("input", function () { hex.value = pick.value; show(pick.value); });
+  hex.addEventListener("input", function () { var v = hex.value.trim(); if (v && v[0] !== "#") v = "#" + v; show(v); });
+  document.querySelectorAll("[data-sw]").forEach(function (b) { b.addEventListener("click", function () { hex.value = b.getAttribute("data-sw"); show(hex.value); }); });
+  save.addEventListener("click", async function () {
+    var v = hex.value.trim().toLowerCase(); if (v && v[0] !== "#") v = "#" + v;
+    if (!/^#[0-9a-f]{6}$/.test(v)) { toast("Pick a colour, or type a code like #1C3019.", true); return; }
+    await run(async function () { q(await sb.from("companies").update({ brand_color: v }).eq("id", S.cid)); await refresh(); toast("Brand colour saved. Your quotes and invoices now use it."); }, save).catch(function () { });
+  });
+  if (reset) reset.addEventListener("click", async function () {
+    await run(async function () { q(await sb.from("companies").update({ brand_color: null }).eq("id", S.cid)); await refresh(); toast("Back to Holdsy's colours"); }, reset).catch(function () { });
+  });
 }
 function logoPath(url) { var i = (url || "").indexOf(LOGO_PREFIX); return i > -1 ? url.slice(i + LOGO_PREFIX.length).split("?")[0] : ""; }
 // Shrink to fit 800×400 and re-save as PNG: keeps transparency, drops photo metadata, keeps the file small.

@@ -1,8 +1,10 @@
 // Public enquiry form for a production company: /enquire.html?k=<enquiry_key>
 import { sb, esc, friendly } from "/js/sb.js";
+import { applyBrand } from "/js/brand.js";
 var box = document.getElementById("r");
 var QS = new URLSearchParams(location.search), key = QS.get("k") || "", EMBED = QS.get("embed") === "1";
 if (EMBED) document.body.classList.add("embed");
+if (/^[0-9a-f-]{36}$/i.test(key)) applyBrand("enquiry", key);
 // Where the visitor came from, passed in by embed.js (or read from this page's own link when shared directly)
 var TRACK = { page: QS.get("src_page") || "", referrer: QS.get("src_ref") || (EMBED ? "" : document.referrer || "") };
 ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"].forEach(function (k) { if (QS.get(k)) TRACK[k] = QS.get(k); });

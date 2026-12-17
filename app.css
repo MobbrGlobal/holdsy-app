@@ -520,3 +520,11 @@ label.big-chk input{width:20px;height:20px}
 .ob-plans.ob-plans4{grid-template-columns:repeat(2,1fr)}
 @media(min-width:1240px){.ob-wide .ob-in:has(.ob-plans4){width:min(1200px,100%)}.ob-plans.ob-plans4{grid-template-columns:repeat(4,1fr)}}
 @media(max-width:899px){.ob-plans.ob-plans4{grid-template-columns:1fr}}
+/* Company brand colour on client pages (17 Dec 2026) */
+.branded .btn:not(.btn-line):not(.btn-ghost){background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.branded .btn-line{border-color:var(--brand)}
+.branded .ptop{border-bottom:3px solid var(--brand);padding-bottom:14px}
+.brand-set{margin-top:16px}.brand-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.brand-row input[type=color]{width:46px;height:42px;padding:2px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
+.brand-row input[type=text]{width:110px;font-family:ui-monospace,Menlo,monospace}
+.brand-prev{display:flex;gap:8px;align-items:center;margin-top:10px;padding:12px;border:1px dashed var(--line);border-radius:12px}

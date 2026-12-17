@@ -1,5 +1,6 @@
 // Client portal: /portal.html?c=<client portal token> (shared job progress, quotes and invoices), ?q=<quote token> (one quote) or ?i=<invoice token> (one invoice)
 import { sb, esc, money, friendly, countryFromToken, w, locale, dates } from "/js/sb.js";
+import { applyBrand } from "/js/brand.js";
 var box = document.getElementById("r"), P = new URLSearchParams(location.search), ctok = P.get("c") || "", qtok = P.get("q") || "", itok = P.get("i") || "";
 var IST = { sent: "To pay", viewed: "To pay", paid: "Paid" }, IPILL = { sent: "maybe", viewed: "maybe", paid: "confirmed" };
 var ST = { sent: "Waiting for you", viewed: "Waiting for you", accepted: "Accepted", declined: "Declined", withdrawn: "Withdrawn" };
@@ -130,4 +131,5 @@ async function quote() {
   f.addEventListener("submit", function (e) { e.preventDefault(); send(true, f.querySelector('[data-a="1"]')); });
   f.querySelector('[data-a="0"]').addEventListener("click", function (e) { send(false, e.target); });
 }
+if (itok && uuid.test(itok)) applyBrand("invoice", itok); else if (qtok && uuid.test(qtok)) applyBrand("quote", qtok); else if (ctok && uuid.test(ctok)) applyBrand("portal", ctok);
 (itok && uuid.test(itok) ? invoice() : qtok && uuid.test(qtok) ? quote() : ctok && uuid.test(ctok) ? portal() : Promise.resolve(gone())).catch(function (e) { console.warn(e); gone("Something went wrong"); });
