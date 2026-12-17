@@ -492,6 +492,7 @@ footer a{color:var(--k)}
 .fl-jobs .card h3{font-size:17px;margin:0 0 6px}.fl-jobs .card p{margin:0}
 .fl-jobs .grid4,.fl-who .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
 .fl-plans{display:grid;grid-template-columns:1.2fr 1fr;gap:18px;max-width:860px}
+.no-xmas{display:none}
 .tbar{display:flex;gap:4px;margin:10px 0 4px}.tbar i{height:8px;border-radius:4px;background:#e4e6df;flex:1}.tbar i.g{background:#2fbf71}.tbar i.a{background:#f2b233}
 @media(max-width:980px){.fl-jobs .grid4,.fl-who .grid4{grid-template-columns:1fr 1fr}.fl-plans{grid-template-columns:1fr}}
 @media(max-width:600px){.fl-jobs .grid4,.fl-who .grid4{grid-template-columns:1fr}}
@@ -522,7 +523,7 @@ footer a{color:var(--k)}
 <p class="lead">Holdsy keeps your client work in one place: enquiries, quotes, shot lists, client sign-off and invoices, with a checklist for every job. When a job needs more hands, bring in a second shooter or an editor without the group chat.</p>
 <div class="ctas">
 <a href="/app.html#signup-freelancer" class="btn">Start your free trial</a>
-<a href="#pricing" class="btn btn-line">&pound;19 a month after</a>
+<a href="#pricing" class="btn btn-line"><span data-xmas>&pound;15 a month this Christmas</span><span class="no-xmas">&pound;19 a month after</span></a>
 </div>
 <ul class="checks">
 <li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>14 days free. No card needed</li>
@@ -580,6 +581,7 @@ footer a{color:var(--k)}
 <section class="sec" id="pricing">
 <div class="wrap">
 <div class="sec-head"><span class="eyebrow">Pricing</span><h2>&pound;19 a month. No cut of anything.</h2><p><b>14 days free</b> with every tool switched on and no card. Pay monthly and cancel any time, or pay yearly and get two months free.</p></div>
+<div class="xprice" data-xmas><img src="/media/mascot/xmas.webp" alt="" width="56" height="74"><span class="big">&pound;15</span><p><b>Christmas offer on Freelancer.</b> Pay by 8 January and get your first 12 months at &pound;15 a month, or your first year for &pound;150 (normally &pound;190). It goes on automatically at checkout.</p></div>
 <div class="plans fl-plans">
 <div class="plan plan-hot">
 <span class="hot">FOR FREELANCERS</span>
@@ -587,6 +589,7 @@ footer a{color:var(--k)}
 <p class="trial-lead">14 days free, then</p>
 <p class="amt"><span>&pound;19</span><small> / month</small></p>
 <p class="alt">or <b>&pound;190 a year</b>, paid up front &middot; 2 months free<br><span class="small">$24 / &euro;22 a month</span></p>
+<p class="xdeal" data-xmas>Christmas: <s>&pound;19</s> <b>&pound;15</b> / month for 12 months, or <s>&pound;190</s> <b>&pound;150</b> for your first year</p>
 <a href="/app.html#signup-freelancer" class="btn">Try free for 14 days</a>
 <ul><li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>1 user</li><li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Enquiries, quotes and client invoices</li><li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Card payments on your invoices</li><li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Client sign-off on cuts and versions</li><li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Shot lists, call sheets and a task bar on every job</li><li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Starter checklists for UGC, studio days, photo shoots and more</li><li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Bring in up to 5 crew of your own</li><li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>Calendar feeds and a money dashboard</li></ul>
 </div>
@@ -631,5 +634,6 @@ footer a{color:var(--k)}
 <span><a href="mailto:hello@holdsy.app">hello@holdsy.app</a> · <a href="https://mobbr.co">mobbr.co</a> · <a href="/app.html">Log in</a> · <a href="/help.html">Help</a> · <a href="/security.html">Security</a> · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a></span>
 </div>
 </footer>
+<script>if(Date.now()>=Date.parse("2027-01-09T00:00:00Z")){document.querySelectorAll("[data-xmas]").forEach(function(e){e.remove();});document.querySelectorAll(".no-xmas").forEach(function(e){e.classList.remove("no-xmas");});}</script>
 </body>
 </html>

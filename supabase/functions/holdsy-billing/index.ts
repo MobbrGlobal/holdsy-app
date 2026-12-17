@@ -69,6 +69,27 @@ async function xmasYearCoupon(): Promise<string | null> {
   const c = await stripe("POST", "coupons", { id: XMAS_YEAR_COUPON, name: "Christmas: 50% off your first year", percent_off: 50, duration: "once", redeem_by: Math.floor(XMAS_END / 1000), metadata: { offer: "xmas2026" }, ...(products.length ? { applies_to: { products } } : {}) });
   return c.id;
 }
+// Freelancer Christmas (17 Dec 2026, Kieran): £15/$19/€17 a month for the first 12 months, or £150/$190/€175 for the first year.
+// Fixed amounts off the Freelancer prices (£4/$5/€5 a month; £40/$50/€45 a year), only on the Freelancer product, applied at checkout.
+const XMAS_FL = {
+  month: { id: "holdsy_xmas_fl_month", name: "Christmas: Freelancer £15 a month for 12 months", amount: { gbp: 400, usd: 500, eur: 500 }, duration: "repeating", months: 12 },
+  year: { id: "holdsy_xmas_fl_year", name: "Christmas: Freelancer £150 for the first year", amount: { gbp: 4000, usd: 5000, eur: 4500 }, duration: "once", months: 0 },
+} as const;
+async function xmasFreelancerCoupon(interval: "month" | "year"): Promise<string | null> {
+  if (Date.now() >= XMAS_END) return null;
+  const c = XMAS_FL[interval];
+  try { const ex = await stripe("GET", `coupons/${c.id}`); if (ex?.valid) return ex.id; if (ex?.id) return null; } catch { /* not made yet */ }
+  const pr = await stripe("GET", "prices", { lookup_keys: [`holdsy_freelancer_${interval}ly`], active: true });
+  const products = [...new Set((pr.data ?? []).map((x: any) => x.product))];
+  if (!products.length) return null; // never make a coupon that could land on another plan
+  const made = await stripe("POST", "coupons", {
+    id: c.id, name: c.name, amount_off: c.amount.gbp, currency: "gbp",
+    currency_options: { usd: { amount_off: c.amount.usd }, eur: { amount_off: c.amount.eur } },
+    duration: c.duration, ...(c.duration === "repeating" ? { duration_in_months: c.months } : {}),
+    redeem_by: Math.floor(XMAS_END / 1000), applies_to: { products }, metadata: { offer: "xmas2026", plan: "freelancer" },
+  });
+  return made.id;
+}
 async function db(path: string, init: RequestInit = {}) {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { ...init, headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, "Content-Type": "application/json", ...(init.headers ?? {}) } });
   if (!res.ok) throw new Error(`db ${res.status}: ${await res.text()}`);
@@ -123,12 +144,12 @@ Deno.serve(async (req) => {
       const trialEnd = co.trial_ends_at ? Math.floor(new Date(co.trial_ends_at).getTime() / 1000) : 0;
       // Christmas offer: half price for 12 months (monthly) or the first year (yearly), paid now, so no trial days are kept.
       let promo: string | null = null;
-      let yearCoupon: string | null = null;
-      // Freelancer (17 Dec 2026) isn't part of the Christmas offer: its coupons only cover Solo and Production.
-      if (plan === "freelancer") { /* no Christmas discount */ }
+      let directCoupon: string | null = null;
+      // Freelancer has its own Christmas coupons (the 50% ones only cover Solo and Production).
+      if (plan === "freelancer") { try { directCoupon = await xmasFreelancerCoupon(interval); } catch (e) { console.error("xmas freelancer coupon", e); } }
       else if (interval === "month") { try { promo = await xmasPromo(); } catch (e) { console.error("xmas promo", e); } }
-      else { try { yearCoupon = await xmasYearCoupon(); } catch (e) { console.error("xmas year coupon", e); } }
-      const keepTrial = !promo && !yearCoupon && co.subscription_status === "trialing" && trialEnd > Date.now() / 1000 + 48 * 3600;
+      else { try { directCoupon = await xmasYearCoupon(); } catch (e) { console.error("xmas year coupon", e); } }
+      const keepTrial = !promo && !directCoupon && co.subscription_status === "trialing" && trialEnd > Date.now() / 1000 + 48 * 3600;
       const s = await stripe("POST", "checkout/sessions", {
         mode: "subscription", customer, client_reference_id: co.id,
         managed_payments: { enabled: false }, // Mobbr Ltd sells directly (not Stripe as merchant of record)
@@ -137,7 +158,7 @@ Deno.serve(async (req) => {
         subscription_data: { metadata: { company_id: co.id, plan }, ...(keepTrial ? { trial_end: trialEnd } : {}) },
         metadata: { company_id: co.id, plan },
         // Yearly: no promo code box (17 Dec 2026, Kieran); the Christmas first-year coupon goes on by itself until 8 Jan.
-        ...(promo ? { discounts: [{ promotion_code: promo }] } : yearCoupon ? { discounts: [{ coupon: yearCoupon }] } : interval === "year" ? {} : { allow_promotion_codes: true }), billing_address_collection: "required", tax_id_collection: { enabled: true },
+        ...(promo ? { discounts: [{ promotion_code: promo }] } : directCoupon ? { discounts: [{ coupon: directCoupon }] } : interval === "year" ? {} : { allow_promotion_codes: true }), billing_address_collection: "required", tax_id_collection: { enabled: true },
         customer_update: { name: "auto", address: "auto" },
         success_url: body.from === "signup" ? `${APP_URL}/app.html#welcome` : `${APP_URL}/app.html#settings/billing-done`,
         cancel_url: body.from === "signup" ? `${APP_URL}/app.html#card` : `${APP_URL}/app.html#settings/billing-cancelled`,

@@ -32,10 +32,13 @@ function priceOf(p, c) { return SYM[c || "GBP"] + PLANS[p].price[c || "GBP"]; }
    Checkout (holdsy-billing) applies the code itself and charges straight away. Everything here hides itself once it ends. */
 var XMAS_END = Date.parse("2027-01-09T00:00:00Z");
 function xmasOn() { return Date.now() < XMAS_END; }
-function halfOf(p, c) { var v = PLANS[p].price[c || "GBP"] / 2; return SYM[c || "GBP"] + (v % 1 ? v.toFixed(2) : v); }
+// Christmas price: 50% off Solo and Production; Freelancer has its own (17 Dec 2026): £15/$19/€17 a month for 12 months, or £150/$190/€175 for the first year.
+var XMAS_FL = { month: { GBP: 15, USD: 19, EUR: 17 }, year: { GBP: 150, USD: 190, EUR: 175 } };
+function halfOf(p, c) { if (p === "freelancer") return SYM[c || "GBP"] + XMAS_FL.month[c || "GBP"]; var v = PLANS[p].price[c || "GBP"] / 2; return SYM[c || "GBP"] + (v % 1 ? v.toFixed(2) : v); }
+function xmFl() { var c = (S.company && S.company.currency) || (S.ob && S.ob.cur) || "GBP"; return halfOf("freelancer", c) + " a month for 12 months, or " + halfYearOf("freelancer", c) + " for your first year"; }
 function xmasStrip(btn) {
   if (!xmasOn()) return "";
-  return '<div class="xmas"><img src="/media/mascot/xmas.webp" alt="" width="58" height="76"><div><b>Christmas offer: 50% off</b><span>Pay by 8 January: Solo PM or Production company at half price for 12 months on monthly, or half your first year on yearly. It goes on automatically.</span></div>' + (btn || "") + "</div>";
+  return '<div class="xmas"><img src="/media/mascot/xmas.webp" alt="" width="58" height="76"><div><b>Christmas offer: ' + (S.company && planKey() === "freelancer" ? "Freelancer for " + halfOf("freelancer", S.company.currency || "GBP") + " a month" : "50% off") + '</b><span>Pay by 8 January: Solo PM or Production company at half price for 12 months on monthly, or half your first year on yearly. Freelancer: ' + xmFl() + '. It goes on automatically.</span></div>' + (btn || "") + "</div>";
 }
 function viewAs() { if (!S.admin) return ""; try { var v = localStorage.getItem("holdsy-view-as") || ""; return PLANS[v] ? v : ""; } catch (e) { return ""; } }
 // Plans that can send urgent call-outs (the database checks this too: public.can_urgent_callout).
@@ -350,7 +353,7 @@ function fmtAmt(v, c) { return SYM[c || "GBP"] + (v % 1 ? v.toFixed(2) : v.toLoc
 // Yearly is ten months' price (two months free), the same as the yearly prices in Stripe.
 function yearOf(p, c) { return fmtAmt(PLANS[p].price[c || "GBP"] * 10, c); }
 // Christmas yearly (17 Dec 2026): 50% off the first year only.
-function halfYearOf(p, c) { return fmtAmt(PLANS[p].price[c || "GBP"] * 5, c); }
+function halfYearOf(p, c) { if (p === "freelancer") return fmtAmt(XMAS_FL.year[c || "GBP"], c); return fmtAmt(PLANS[p].price[c || "GBP"] * 5, c); }
 function perMonthYearly(p, c) { return fmtAmt(Math.round(PLANS[p].price[c || "GBP"] * 1000 / 12) / 100, c); }
 function wantedInterval() { try { return localStorage.getItem("holdsy-interval") === "year" ? "year" : "month"; } catch (e) { return "month"; } }
 function setWantedInterval(v) { try { localStorage.setItem("holdsy-interval", v === "year" ? "year" : "month"); } catch (e) { /* storage off */ } }
@@ -420,7 +423,7 @@ function obIndCap(k) {
 function obPlanStep(ob) {
   var cur = ob.cur || "GBP", xmOn = xmasOn(), xm = xmOn;
   function price(k) {
-    var xm = xmOn && k !== "freelancer"; // the Christmas offer covers Solo and Production only
+    var xm = xmOn;
     if (ob.interval === "year") return '<span class="tp-free">Free for 14 days</span><span class="tp-then">then <b>' + yearOf(k, cur) + "/year</b></span>" + (xm ? '<span class="tp-note">Christmas: ' + halfYearOf(k, cur) + " for your first year if you pay by 8 Jan</span>" : "<span class=\"tp-note\">Works out at " + perMonthYearly(k, cur) + "/month</span>");
     return '<span class="tp-free">Free for 14 days</span><span class="tp-then">then <b>' + priceOf(k, cur) + "/month</b></span>" + (xm ? '<span class="tp-note">Christmas: ' + halfOf(k, cur) + "/month for 12 months if you pay by 8 Jan</span>" : '<span class="tp-note">Cancel any time</span>');
   }
@@ -1794,19 +1797,19 @@ function billingBlock(c, cur) {
     if (xm) out += xmasStrip();
     // Plan cards (17 Dec 2026): monthly and yearly side by side on each plan, so paying for the year up front is obvious.
     out += '<div class="plancards">' + ["freelancer", "solo", "production"].map(function (p) {
-      var cur2 = cur || "GBP", xm = xmasOn() && p !== "freelancer";
+      var cur2 = cur || "GBP", xm = xmasOn();
       return '<div class="plancard' + (p === planKey() ? " on" : "") + '"><b>' + esc(PLANS[p].name) + '</b><span class="small muted">' + esc(PLANS[p].blurb) + '</span>' +
         '<div class="pc-btns"><button class="btn btn-sm" data-act="billing-checkout" data-plan="' + p + '" data-int="month">Monthly · ' + (xm ? "<s>" + priceOf(p, cur2) + "</s> " + halfOf(p, cur2) : priceOf(p, cur2)) + '/mo</button>' +
-        '<button class="btn btn-sm btn-line" data-act="billing-checkout" data-plan="' + p + '" data-int="year">Yearly · ' + (xm ? "<s>" + yearOf(p, cur2) + "</s> " + halfYearOf(p, cur2) : yearOf(p, cur2)) + '/yr<em class="pc-save">' + (xm ? "half your first year" : "2 months free") + '</em></button></div></div>';
+        '<button class="btn btn-sm btn-line" data-act="billing-checkout" data-plan="' + p + '" data-int="year">Yearly · ' + (xm ? "<s>" + yearOf(p, cur2) + "</s> " + halfYearOf(p, cur2) : yearOf(p, cur2)) + '/yr<em class="pc-save">' + (xm ? (p === "freelancer" ? "Christmas price, first year" : "half your first year") : "2 months free") + '</em></button></div></div>';
     }).join("") + '<div class="plancard studio"><b>Studio</b><span class="small muted">' + esc(PLANS.studio.blurb) + '</span><a class="btn btn-sm btn-ghost" href="mailto:hello@holdsy.app?subject=Holdsy%20Studio">Talk to us</a></div></div>';
-    out += '<p class="small muted" style="margin:8px 0 0">' + (xm ? "Christmas: half price for 12 months on monthly, or half your first year on yearly, paid today. " : "") + "Yearly is paid up front for 12 months" + (trial && !xm ? "; if your trial has days left, the payment is taken when it ends" : "") + ", with a full refund if you ask within 14 days. Secure checkout by Stripe. Cancel monthly any time.</p>";
+    out += '<p class="small muted" style="margin:8px 0 0">' + (xm ? "Christmas, paid today: Solo PM and Production at half price for 12 months on monthly or half your first year on yearly; Freelancer " + xmFl() + ". " : "") + "Yearly is paid up front for 12 months" + (trial && !xm ? "; if your trial has days left, the payment is taken when it ends" : "") + ", with a full refund if you ask within 14 days. Secure checkout by Stripe. Cancel monthly any time.</p>";
   }
   return out + "</div>";
 }
 function billingBanner() {
   var c = S.company; if (!c || viewAs()) return "";
   if (!coActive(c)) return '<div class="paywall"><b>' + (c.subscription_status === "cancelled" ? "Your Holdsy plan has ended." : c.subscription_status === "past_due" ? "Holdsy is paused because a payment didn't go through." : "Your free trial has ended.") + "</b> Everything you've added is safe, but Holdsy can't ask, chase or book crew until " + (isOwner() ? 'you choose a plan. <button class="btn btn-sm" data-go="settings">Choose a plan</button>' : "your account owner chooses a plan.") + "</div>";
-  if (xmasOn() && isOwner() && !hasSub(c) && c.subscription_status !== "comped" && planKey() !== "freelancer") return xmasStrip('<button class="btn btn-sm" data-go="settings">Get 50% off</button>');
+  if (xmasOn() && isOwner() && !hasSub(c) && c.subscription_status !== "comped") return xmasStrip('<button class="btn btn-sm" data-go="settings">' + (planKey() === "freelancer" ? "Get the Christmas price" : "Get 50% off") + "</button>");
   if (c.subscription_status === "past_due" && isOwner()) return '<div class="paywall warn"><b>Your last payment didn\'t go through.</b> Update your card so Holdsy keeps running. <button class="btn btn-sm" data-act="billing-portal">Update card</button></div>';
   return "";
 }
