@@ -31,6 +31,67 @@ function button(href: string, label: string): string {
 <p style="margin:8px 0 0;font-size:12px;color:#6B6B65">Or copy this link: <a href="${esc(href)}" style="color:#6B6B65;word-break:break-all">${esc(href)}</a></p>`;
 }
 
+// Freelancer plan (17 Dec 2026): trial emails about clients, quotes and invoices, not booking crew.
+const XMAS_END = Date.parse("2027-01-09T00:00:00Z");
+function xmasFl(price: string): string {
+  if (Date.now() >= XMAS_END) return "";
+  const sym = price.charAt(0);
+  const m = sym === "$" ? ["$19", "$190"] : sym === "€" ? ["€17", "€175"] : ["£15", "£150"];
+  return ` Pick it by 8 January and it's ${m[0]} a month for your first 12 months, or ${m[1]} for your first year.`;
+}
+function freelancerPart(o: Tip, d: Record<string, any>, app: string, settings: string): { subject: string; preview: string; paras: string[]; cta: string; ctaLabel: string } {
+  const jobs = +d.jobs_n || 0, clients = +d.clients_n || 0, quotes = +d.quotes_n || 0, accepted = +d.accepted_n || 0, invoices = +d.invoices_n || 0, paid = +d.paid_n || 0;
+  const price = String(d.price || "");
+  const n = (x: number, one: string, many = one + "s") => `${x} ${x === 1 ? one : many}`;
+  const stats = `${n(jobs, "job")}, ${n(clients, "client")}, ${n(quotes, "quote")} sent${accepted ? ` (${accepted} accepted)` : ""} and ${n(invoices, "invoice")} out${paid ? `, ${paid} paid` : ""}.`;
+  const clientsUrl = app.replace("#today", "#clients");
+  if (o.kind === "trial_d1") {
+    if (!jobs) return { subject: "Add your next job to Holdsy", preview: "Pick the type of job and Holdsy starts it with the right checklist.",
+      paras: ["Kieran here. Thanks for trying Holdsy.", "The quickest way to see it working is to add your next job. Pick the type (UGC, studio shoot, photo shoot, brand film and so on) and Holdsy starts it with a checklist from brief to paid: usage rights for UGC, studio hire for a studio day, and the rest.", "Tick things off as you go and the bar on the job fills up until it's done."],
+      cta: app, ctaLabel: "Add a job" };
+    if (!quotes) return { subject: "Send your first quote from Holdsy", preview: "Your client signs it from a link. Then you invoice straight from it.",
+      paras: ["Kieran here. Your job's in, so here's the bit that saves the most time: quotes.", "Add your client, send a quote with your line items and VAT, and they accept it with a signature from a link. When the work's done, you invoice from the accepted quote in one tap, and they can pay by card or bank transfer."],
+      cta: clientsUrl, ctaLabel: "Send a quote" };
+    return { subject: "You're up and running", preview: "One tip: put your enquiry form link in your bio.",
+      paras: ["Kieran here. You've sent your first quote, which is the hard bit done.", "One tip: copy your enquiry form link (Clients, then Get enquiries in) into your Instagram bio, your website and your email signature. New enquiries land straight in Holdsy, with where they found you."],
+      cta: clientsUrl, ctaLabel: "Get my enquiry link" };
+  }
+  if (o.kind === "trial_d3") {
+    if (!quotes) return { subject: "Try it on yourself (two minutes)", preview: "Send yourself a quote and see exactly what your clients get.",
+      paras: ["Kieran here. The best way to get a feel for Holdsy is to be the client for a minute.", "Add yourself as a client with your own email, send yourself a quote, accept it on your phone, then turn it into an invoice. You'll see exactly what your clients see."],
+      cta: clientsUrl, ctaLabel: "Try it on myself" };
+    return { subject: "Three things freelancers miss in their first week", preview: "Client sign-off on cuts, card payments and your money at a glance.",
+      paras: [`Kieran here. You've sent ${n(quotes, "quote")}${accepted ? ` and ${accepted} ${accepted === 1 ? "has" : "have"} been accepted` : ""}, so here are three things that save the most time after that:`,
+        "1. Post each cut on the job (a Frame.io, Vimeo or Drive link). Your client approves it or asks for changes from their link, so feedback stops getting lost in email.",
+        "2. Turn on card payments in Settings and clients can pay your invoice there and then. It marks itself paid.",
+        "3. The top of Today shows what's been paid this month, what you're owed and what's out on quotes."],
+      cta: app, ctaLabel: "Open Holdsy" };
+  }
+  if (o.kind === "trial_d10") {
+    const when = longDate(d.trial_ends_at);
+    return { subject: `${d.days_left || 4} days left of your free trial`,
+      preview: d.has_card ? `Your plan starts on ${when}. Nothing to do if you're happy.` : `Your trial ends on ${when}. Pick a plan to keep going.`,
+      paras: ["Kieran here. Your free trial has a few days left, so here's where you're at:", stats,
+        d.has_card
+          ? `On ${when} your Freelancer plan starts at ${price} a month. You don't need to do anything to keep going.`
+          : `Your trial ends on ${when}. To keep your quotes, invoices and client links working after that, pick a plan in Settings. Freelancer is ${price} a month, and there's nothing to pay until your trial ends.${xmasFl(price)}`,
+        d.has_card ? "Not for you? Cancel in Settings before then and you won't pay a penny. I'd really like to know why, though." : "If it's not for you, there's nothing to cancel. I'd really like to know why, though: just reply."],
+      cta: d.has_card ? app : settings, ctaLabel: d.has_card ? "Open Holdsy" : "Pick my plan" };
+  }
+  if (o.kind === "trial_d13") {
+    return { subject: "Your free trial ends tomorrow",
+      preview: d.has_card ? `Tomorrow your plan starts at ${price} a month. Everything stays as it is.` : "Pick a plan today so your quotes and invoices keep working.",
+      paras: d.has_card
+        ? ["Kieran here. A quick heads up that your free trial ends tomorrow.", `From then your Freelancer plan is ${price} a month, taken from the card you added. Your jobs, clients, quotes and invoices all stay exactly as they are.`, "To change plan or cancel, go to Settings, then Your plan, then Manage billing. Cancel before tomorrow and you won't be charged."]
+        : ["Kieran here. A quick heads up that your free trial ends tomorrow.", `To keep going, pick a plan in Settings. Freelancer is ${price} a month, and you can cancel any time.${xmasFl(price)}`, "If you don't pick one, nothing is charged. Your jobs, clients, quotes and invoices stay safe until you do."],
+      cta: settings, ctaLabel: d.has_card ? "Manage my plan" : "Pick my plan" };
+  }
+  // trial_over
+  return { subject: "Your Holdsy trial has ended", preview: "Everything you added is safe. Pick a plan and carry on where you left off.",
+    paras: [`Kieran here. Your free trial for ${d.company_name || "your business"} ended yesterday.`, `Everything's still there: ${stats}`, `Pick a plan and you carry on exactly where you left off. Freelancer is ${price} a month, and you can cancel any time.${xmasFl(price)}`, "Not the right fit? Reply and tell me what was missing. I read every one."],
+    cta: settings, ctaLabel: "Pick my plan" };
+}
+
 export function render(o: Tip, appUrl: string): Rendered {
   const d = o.data || {};
   const company = d.company_name || "Holdsy";
@@ -51,7 +112,9 @@ export function render(o: Tip, appUrl: string): Rendered {
       const signHtml = `<p>Any questions, just reply. It comes straight to me.</p><p style="margin-bottom:0">Kieran<br><span style="color:#6B6B65">Holdsy</span></p>`;
       const crew = +d.crew_n || 0, jobs = +d.jobs_n || 0, asks = +d.asks_n || 0, booked = +d.booked_n || 0;
       let subject = "", preview = "", paras: string[] = [], cta = "", ctaLabel = "";
-      if (o.kind === "trial_d1") {
+      if (d.plan === "freelancer") {
+        ({ subject, preview, paras, cta, ctaLabel } = freelancerPart(o, d, app, settings));
+      } else if (o.kind === "trial_d1") {
         if (!crew) {
           subject = "Get your crew list into Holdsy in two minutes";
           preview = "Drop in the spreadsheet you already use. Holdsy sorts the columns out.";
