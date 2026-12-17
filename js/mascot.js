@@ -96,7 +96,7 @@ export function mascotWatch(S, x) {
     var quiet = (S.quotes || []).filter(function (q) { return (q.status === "sent" || q.status === "viewed") && x.daysSince(q.viewed_at || q.sent_at) >= 5; })[0];
     if (od) {
       var oc = (S.clients || []).find(function (y) { return y.id === od.client_id; }) || {}, late = x.daysSince(od.due_date);
-      mascot({ pose: "grumpy", title: "Ahem, " + (oc.name || "a client") + "…", msg: "Invoice #" + od.number + " is " + late + " day" + (late === 1 ? "" : "s") + " late. Want to send a polite reminder?", btn: "Send reminder", act: "chase-cinv", id: od.id });
+      mascot({ pose: "hmm", title: "Ahem, " + (oc.name || "a client") + "…", msg: "Invoice #" + od.number + " is " + late + " day" + (late === 1 ? "" : "s") + " late. Want to send a polite reminder?", btn: "Send reminder", act: "chase-cinv", id: od.id });
       now.nudged = today;
     } else if (quiet) {
       var qc = (S.clients || []).find(function (y) { return y.id === quiet.client_id; }) || {}, qd = x.daysSince(quiet.viewed_at || quiet.sent_at);
@@ -121,7 +121,7 @@ export function mascotDemo() {
     { pose: "sorted", title: "Signed and sealed", msg: "Mo Ahmed has signed the 1st AC deal memo." },
     { pose: "off-we-go", title: "That's a wrap", msg: "Summer Campaign is done. Ready to invoice Northlight Films?" },
     { pose: "sorted", title: "Invoice sent", msg: "£4,250 to Northlight Films, due 13 Jan. Now we wait, professionally." },
-    { pose: "grumpy", title: "Ahem, Bluewater Media…", msg: "Invoice #8 is 9 days late. Want to send a polite reminder?" },
+    { pose: "hmm", title: "Ahem, Bluewater Media…", msg: "Invoice #8 is 9 days late. Want to send a polite reminder?" },
     { pose: "big-win", title: "Paid!", msg: "£4,250 from Northlight Films just landed. That's what we like to see.", big: true }
   ].forEach(function (n) { n.demo = true; n.title += " (example)"; mascot(n); });
 }

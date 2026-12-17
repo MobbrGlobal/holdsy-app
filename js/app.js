@@ -471,7 +471,7 @@ function shell() {
   var NAV = NAV0.map(function (x) { return x[0] === "jobs" ? ["jobs", WD().Jobs] : x; });
   var nav = NAV.map(function (x) { return '<button data-go="' + x[0] + '" aria-current="' + (V.view === x[0] || (x[0] === "jobs" && V.view === "job")) + '">' + ICON[x[0]] + esc(x[1]) + (x[0] === "today" && n ? '<span class="count">' + n + "</span>" : "") + "</button>"; }).join("");
   var who = (S.member && S.member.name) || S.user.email;
-  var navTop = NAV.map(function (x) { return '<button data-go="' + x[0] + '" aria-current="' + (V.view === x[0] || (x[0] === "jobs" && V.view === "job")) + '">' + esc(x[1]) + (x[0] === "today" && n ? '<span class="count">' + n + "</span>" : "") + "</button>"; }).join("");
+  var navTop = NAV.map(function (x) { return '<button data-go="' + x[0] + '" aria-current="' + (V.view === x[0] || (x[0] === "jobs" && V.view === "job")) + '">' + ICON[x[0]] + esc(x[1]) + (x[0] === "today" && n ? '<span class="count">' + n + "</span>" : "") + "</button>"; }).join("");
   app.innerHTML = '<header class="hdr"><div class="hwrap"><button class="brand" data-go="today" aria-label="Holdsy home"><i></i>holdsy</button>' +
     '<nav class="tnav" aria-label="Main">' + navTop + '</nav>' +
     '<details class="acct"><summary aria-label="Account"><span class="av">' + esc(initials(who)) + '</span><span class="acct-n">' + esc(S.company ? S.company.name : "") + '</span></summary><div class="acct-m">' +
@@ -542,7 +542,7 @@ function checklistHTML() {
   if (n === st.length || checklistHidden()) return "";
   var next = st.findIndex(function (x) { return !x.done; });
   return '<section class="card" id="getgoing"><div class="card-h"><h2>Get Holdsy working for you</h2><span class="small muted">' + n + " of " + st.length + ' done</span></div><div class="card-b"><div class="bar" style="margin:0 0 12px"><i style="width:' + Math.round(n / st.length * 100) + '%"></i></div><ul class="rows">' +
-    st.map(function (x, i) { return '<li><span class="av" style="' + (x.done ? "background:#E9FFF4;color:#0B6B43" : "") + '">' + (x.done ? "✓" : i + 1) + '</span><div class="grow"><div class="t"' + (x.done ? ' style="text-decoration:line-through;color:var(--mut)"' : "") + ">" + esc(x.t) + "</div>" + (x.done ? "" : '<div class="small muted">' + esc(x.s) + "</div>") + "</div>" + (x.done ? "" : '<button class="btn btn-sm' + (i === next ? "" : " btn-line") + '" ' + x.btn + ">" + esc(x.b) + "</button>") + "</li>"; }).join("") +
+    st.map(function (x, i) { return '<li><span class="av" style="' + (x.done ? "background:#E6EFE8;color:#0B6B43" : "") + '">' + (x.done ? "✓" : i + 1) + '</span><div class="grow"><div class="t"' + (x.done ? ' style="text-decoration:line-through;color:var(--mut)"' : "") + ">" + esc(x.t) + "</div>" + (x.done ? "" : '<div class="small muted">' + esc(x.s) + "</div>") + "</div>" + (x.done ? "" : '<button class="btn btn-sm' + (i === next ? "" : " btn-line") + '" ' + x.btn + ">" + esc(x.b) + "</button>") + "</li>"; }).join("") +
     '</ul><p class="small" style="margin:10px 0 0"><button class="link" data-act="hide-checklist">Hide this</button></p></div></section>';
 }
 function viewToday(page, title, acts) {
@@ -554,11 +554,10 @@ function viewToday(page, title, acts) {
   var fresh = !S.crew.length && !S.jobs.length;
   var booked = S.asks.filter(function (a) { return a.status === "confirmed" && (byId(S.jobs, a.job_id) || {}).status === "live"; }).length;
   var waiting = S.asks.filter(function (a) { return a.status === "asked"; }).length;
-  page.innerHTML = dashSwitch() + checklistHTML() + dashHTML() +
-    '<div class="stats"><div class="stat hl"><b>' + (mb.length + dw.length + em.length + newApps.length + dbl.length + pq.length) + '</b><span>Need you</span></div><div class="stat"><b>' + live.length + '</b><span>' + esc(WD().Jobs) + ' asking</span></div><div class="stat"><b>' + waiting + '</b><span>Waiting on replies</span></div><div class="stat"><b>' + booked + "</b><span>Booked on live jobs</span></div></div>" +
+  page.innerHTML = dashSwitch() + todayStats(mb.length + dw.length + em.length + newApps.length + dbl.length + pq.length, waiting, booked, pq.length) + checklistHTML() + dashHTML() +
     '<div class="cols"><div>' +
     '<section class="card"><div class="card-h"><h2>Needs you</h2></div><div class="card-b">' +
-    (mb.length || dw.length || em.length || newApps.length || dbl.length || pq.length ? '<ul class="rows">' + dw.map(depRow).join("") + pq.map(function (x) { return '<li><span class="av" style="background:#FFF1D6">!</span><div class="grow"><div class="t">' + esc(x.t) + '</div><div class="small muted">' + esc(x.s) + '</div></div><button class="btn btn-sm" ' + x.btn + ">" + esc(x.b) + "</button></li>"; }).join("") + dbl.map(function (d) { var c = byId(S.crew, d.ask.crew_id) || {}; var r = byId(S.roles, d.ask.role_id) || {}; return '<li><span class="av" style="background:#FDE7E2;color:#9B2A0E">!</span><div class="grow"><div class="t">' + esc(c.name || "Someone") + " is double-booked</div><div class=\"small muted\">" + esc(r.title || "") + " on " + esc(d.job.title) + " and on " + esc(d.other.title) + " · " + esc(dates(d.job.start_date, d.job.end_date)) + '</div></div><button class="btn btn-sm" data-go="job/' + esc(d.job.id) + '">Sort it</button></li>'; }).join("") + newApps.map(function (p) { var n2 = S.apps.filter(function (x) { return x.post_id === p.id && x.status === "new"; }).length; return '<li><span class="av" style="background:#E9FFF4">📣</span><div class="grow"><div class="t">' + n2 + " new application" + (n2 === 1 ? "" : "s") + '</div><div class="small muted">' + esc(p.title) + (p.production ? " · " + esc(p.production) : "") + '</div></div><button class="btn btn-sm" data-act="open-post" data-id="' + esc(p.id) + '">Review</button></li>'; }).join("") + mb.map(maybeRow).join("") + em.map(function (r) { var j = byId(S.jobs, r.job_id) || {}; return '<li>' + '<span class="av" style="background:#FFF1D6">!</span><div class="grow"><div class="t">' + esc(r.title) + " list has run out</div><div class=\"small muted\">" + esc(j.title) + '</div></div><button class="btn btn-sm" data-go="job/' + esc(j.id) + '">Add crew</button></li>'; }).join("") + "</ul>"
+    (mb.length || dw.length || em.length || newApps.length || dbl.length || pq.length ? '<ul class="rows">' + dw.map(depRow).join("") + pq.map(function (x) { return '<li><span class="av" style="background:#FFF1D6">!</span><div class="grow"><div class="t">' + esc(x.t) + '</div><div class="small muted">' + esc(x.s) + '</div></div><button class="btn btn-sm" ' + x.btn + ">" + esc(x.b) + "</button></li>"; }).join("") + dbl.map(function (d) { var c = byId(S.crew, d.ask.crew_id) || {}; var r = byId(S.roles, d.ask.role_id) || {}; return '<li><span class="av" style="background:#FDE7E2;color:#9B2A0E">!</span><div class="grow"><div class="t">' + esc(c.name || "Someone") + " is double-booked</div><div class=\"small muted\">" + esc(r.title || "") + " on " + esc(d.job.title) + " and on " + esc(d.other.title) + " · " + esc(dates(d.job.start_date, d.job.end_date)) + '</div></div><button class="btn btn-sm" data-go="job/' + esc(d.job.id) + '">Sort it</button></li>'; }).join("") + newApps.map(function (p) { var n2 = S.apps.filter(function (x) { return x.post_id === p.id && x.status === "new"; }).length; return '<li><span class="av" style="background:#E6EFE8">📣</span><div class="grow"><div class="t">' + n2 + " new application" + (n2 === 1 ? "" : "s") + '</div><div class="small muted">' + esc(p.title) + (p.production ? " · " + esc(p.production) : "") + '</div></div><button class="btn btn-sm" data-act="open-post" data-id="' + esc(p.id) + '">Review</button></li>'; }).join("") + mb.map(maybeRow).join("") + em.map(function (r) { var j = byId(S.jobs, r.job_id) || {}; return '<li>' + '<span class="av" style="background:#FFF1D6">!</span><div class="grow"><div class="t">' + esc(r.title) + " list has run out</div><div class=\"small muted\">" + esc(j.title) + '</div></div><button class="btn btn-sm" data-go="job/' + esc(j.id) + '">Add crew</button></li>'; }).join("") + "</ul>"
       : '<div class="empty"><div class="big">✓</div>Nothing waiting on you. Holdsy is doing the asking.</div>') + "</div></section>" +
     weekCallsHTML() +
     '<section class="card"><div class="card-h"><h2>' + esc(WD().Jobs) + ' asking now</h2></div><div class="card-b">' +
@@ -566,6 +565,20 @@ function viewToday(page, title, acts) {
       : '<div class="empty">No ' + esc(WD().jobs) + ' asking crew right now. <button class="link" data-act="new-job">Add a ' + esc(WD().job) + '</button></div>') + "</div></section></div>" +
     '<section class="card"><div class="card-h"><h2>What Holdsy\'s done</h2></div><div class="card-b">' + activityHTML(S.activity.slice(0, 25)) + "</div></section></div>" +
     overviewHTML();
+}
+
+// The five numbers a production office checks first (brand pack, 17 Dec 2026). Each says what it counts in words, not colour alone.
+function todayStats(need, waiting, booked, paper) {
+  var today = todayStr();
+  var upcoming = S.jobs.filter(function (j) { return j.status !== "done" && j.status !== "cancelled" && (!j.start_date || (j.end_date || j.start_date) >= today); }).length;
+  var maybes = S.asks.filter(function (a) { return a.status === "maybe"; }).length;
+  function t(n, label, c, go) { return '<button type="button" class="stat" data-go="' + go + '"><b>' + n + '</b><span class="sd" style="--c:' + c + '">' + esc(label) + "</span></button>"; }
+  return '<div class="stats stats6"><div class="stat hl"><b>' + need + '</b><span>Need you</span></div>' +
+    t(upcoming, "Upcoming " + WD().jobs, "var(--forest)", "jobs") +
+    t(waiting, "Awaiting a reply", "var(--info)", "jobs") +
+    t(maybes, "Said maybe", "var(--amber)", "jobs") +
+    t(booked, "Booked", "var(--ok)", "jobs") +
+    t(paper, "Paperwork & invoices", "var(--warn)", "invoices") + "</div>";
 }
 
 /* ---------- live business dashboard (top of Today) ---------- */
@@ -1274,22 +1287,22 @@ function sharePost(p, fresh) {
   openDrawer(fresh ? "Your role is live" : "Share: " + p.title, '<p style="margin-top:0">Share it wherever your crew are. Applications land under <b>Jobs → Job posts</b>.</p><div class="note" style="word-break:break-all">' + esc(url) + '</div>' +
     '<div class="share"><button class="btn btn-sm" data-act="copy" data-text="' + esc(url) + '">Copy link</button><a class="btn btn-sm btn-line" target="_blank" rel="noopener" href="https://www.linkedin.com/sharing/share-offsite/?url=' + u + '">LinkedIn</a><a class="btn btn-sm btn-line" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=' + u + '">Facebook</a><a class="btn btn-sm btn-line" target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?text=' + t + "&url=" + u + '">X</a><a class="btn btn-sm btn-line" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(short + " " + url) + '">WhatsApp</a><a class="btn btn-sm btn-ghost" target="_blank" rel="noopener" href="' + esc(url) + '">Preview</a></div>' +
     '<div style="font-weight:700;margin:16px 0 6px">Instagram</div><p class="small muted" style="margin:0 0 8px">Download the image, post it with the caption, and put the link in your bio or story.</p><div class="toolbar" style="margin:0 0 8px"><button class="btn btn-sm" data-act="ig-image" data-id="' + esc(p.id) + '">Download image</button><button class="btn btn-sm btn-line" data-act="copy" data-text="' + esc(cap) + '">Copy caption</button></div><textarea readonly style="min-height:130px;font-size:13px" onclick="this.select()">' + esc(cap) + "</textarea>" +
-    '<div style="font-weight:700;margin:16px 0 6px">On your website</div><p class="small muted" style="margin:0 0 8px">Your jobs board lists every open role. Link to it from your site, or paste this button:</p><div class="toolbar" style="margin:0 0 8px"><button class="btn btn-sm btn-line" data-act="copy" data-text="' + esc(boardUrl()) + '">Copy jobs board link</button></div><textarea readonly style="font:12px monospace;min-height:70px" onclick="this.select()">&lt;a href="' + esc(boardUrl()) + '" style="display:inline-block;background:#1C3019;color:#fff;padding:12px 20px;border-radius:999px;font-weight:700;text-decoration:none"&gt;Work with us&lt;/a&gt;</textarea>',
+    '<div style="font-weight:700;margin:16px 0 6px">On your website</div><p class="small muted" style="margin:0 0 8px">Your jobs board lists every open role. Link to it from your site, or paste this button:</p><div class="toolbar" style="margin:0 0 8px"><button class="btn btn-sm btn-line" data-act="copy" data-text="' + esc(boardUrl()) + '">Copy jobs board link</button></div><textarea readonly style="font:12px monospace;min-height:70px" onclick="this.select()">&lt;a href="' + esc(boardUrl()) + '" style="display:inline-block;background:#153C35;color:#fff;padding:12px 20px;border-radius:999px;font-weight:700;text-decoration:none"&gt;Work with us&lt;/a&gt;</textarea>',
     '<button class="btn" data-close>Done</button>');
 }
 async function igImage(p) {
   var W = 1080, H = 1350, cv = document.createElement("canvas"); cv.width = W; cv.height = H; var c = cv.getContext("2d");
   try { await Promise.all(["900 120px 'Inter Tight'", "800 60px 'Inter Tight'", "600 40px Inter", "500 34px Inter"].map(function (f) { return document.fonts.load(f); })); } catch (e) { /* fallback fonts */ }
-  c.fillStyle = "#1C3019"; c.fillRect(0, 0, W, H);
-  c.fillStyle = "#2BFF9E"; c.beginPath(); c.arc(W - 120, 150, 260, 0, Math.PI * 2); c.globalAlpha = .12; c.fill(); c.globalAlpha = 1;
-  c.fillStyle = "#2BFF9E"; c.font = "800 44px 'Inter Tight', Inter, sans-serif"; c.fillText("CREW CALL", 90, 170);
+  c.fillStyle = "#153C35"; c.fillRect(0, 0, W, H);
+  c.fillStyle = "#78C99B"; c.beginPath(); c.arc(W - 120, 150, 260, 0, Math.PI * 2); c.globalAlpha = .12; c.fill(); c.globalAlpha = 1;
+  c.fillStyle = "#78C99B"; c.font = "800 44px 'Inter Tight', Inter, sans-serif"; c.fillText("CREW CALL", 90, 170);
   c.fillStyle = "#fff"; c.font = "600 40px Inter, sans-serif"; c.fillText(S.company.name.slice(0, 40), 90, 235);
   function wrap(text, font, max, y, lh, color, maxLines) { c.font = font; c.fillStyle = color; var words = String(text).split(/\s+/), line = "", lines = []; words.forEach(function (w) { var t = line ? line + " " + w : w; if (c.measureText(t).width > max && line) { lines.push(line); line = w; } else line = t; }); if (line) lines.push(line); lines = lines.slice(0, maxLines); lines.forEach(function (l, i) { c.fillText(l, 90, y + i * lh); }); return y + lines.length * lh; }
   var y = wrap(p.title, "900 132px 'Inter Tight', Inter, sans-serif", W - 180, 470, 132, "#fff", 3);
   y += 30;
   var rows = [[p.production ? "Production" : "", p.production], ["When", dates(p.start_date, p.end_date)], ["Where", p.remote ? "Remote" : p.location], ["Rate", p.show_rate && p.day_rate != null ? money(p.day_rate, cur()) + "/day" + (p.rate_note ? " " + p.rate_note : "") : ""]].filter(function (x) { return x[1]; });
-  rows.forEach(function (rw) { c.fillStyle = "#2BFF9E"; c.font = "600 30px Inter, sans-serif"; c.fillText(rw[0].toUpperCase(), 90, y + 30); c.fillStyle = "#fff"; c.font = "500 44px Inter, sans-serif"; c.fillText(String(rw[1]).slice(0, 38), 90, y + 82); y += 120; });
-  c.fillStyle = "#2BFF9E"; var bx = 90, by = H - 210, bw = 420, bh = 96; c.beginPath(); if (c.roundRect) c.roundRect(bx, by, bw, bh, 48); else c.rect(bx, by, bw, bh); c.fill();
+  rows.forEach(function (rw) { c.fillStyle = "#78C99B"; c.font = "600 30px Inter, sans-serif"; c.fillText(rw[0].toUpperCase(), 90, y + 30); c.fillStyle = "#fff"; c.font = "500 44px Inter, sans-serif"; c.fillText(String(rw[1]).slice(0, 38), 90, y + 82); y += 120; });
+  c.fillStyle = "#78C99B"; var bx = 90, by = H - 210, bw = 420, bh = 96; c.beginPath(); if (c.roundRect) c.roundRect(bx, by, bw, bh, 48); else c.rect(bx, by, bw, bh); c.fill();
   c.fillStyle = "#101010"; c.font = "800 42px 'Inter Tight', Inter, sans-serif"; c.fillText("Apply: link in bio", bx + 36, by + 62);
   c.fillStyle = "rgba(255,255,255,.55)"; c.font = "600 28px Inter, sans-serif"; c.fillText(p.closes_on ? "Applications close " + dates(p.closes_on) : "", 90, H - 70);
   var a = document.createElement("a"); a.download = "crew-call-" + p.title.toLowerCase().replace(/[^a-z0-9]+/g, "-") + ".png"; a.href = cv.toDataURL("image/png"); document.body.appendChild(a); a.click(); a.remove();
@@ -1627,7 +1640,7 @@ function trafficChart(series) {
     var v = +d.visitors, h = v ? Math.max(3, (v / max) * (H - 34)) : 0, x = pad + i * step + (step - bw) / 2, y = H - 20 - h;
     var dt = new Date(d.day), lab = dt.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
     return '<g><rect x="' + (pad + i * step) + '" y="0" width="' + step + '" height="' + (H - 20) + '" fill="transparent"><title>' + esc(lab) + ": " + v + " visitor" + (v === 1 ? "" : "s") + ", " + d.views + " page view" + (+d.views === 1 ? "" : "s") + "</title></rect>" +
-      (h ? '<rect x="' + x + '" y="' + y + '" width="' + bw + '" height="' + h + '" rx="3" fill="#1C3019" pointer-events="none"/>' : "") +
+      (h ? '<rect x="' + x + '" y="' + y + '" width="' + bw + '" height="' + h + '" rx="3" fill="#153C35" pointer-events="none"/>' : "") +
       (i % every === 0 ? '<text x="' + (x + bw / 2) + '" y="' + (H - 4) + '" font-size="11" text-anchor="middle" fill="#55554f">' + esc(lab) + "</text>" : "") + "</g>";
   }).join("");
   return '<svg viewBox="0 0 ' + W + " " + H + '" style="width:100%;height:auto;display:block" role="img" aria-label="Visitors per day">' + grid + bars + "</svg>";
