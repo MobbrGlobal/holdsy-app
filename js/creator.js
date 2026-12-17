@@ -71,6 +71,7 @@ export function viewHome(page, title, acts) {
   var due = [];
   items().forEach(function (i) { if (i.stage === "published") return; if (i.edit_due && i.edit_due <= wk) due.push([i.edit_due, "Edit due: " + i.title, 'data-act="cr-item" data-id="' + i.id + '"']); if (i.approval_due && i.approval_due <= wk && ["approved", "scheduled"].indexOf(i.stage) < 0) due.push([i.approval_due, "Approval due: " + i.title, 'data-act="cr-item" data-id="' + i.id + '"']); });
   camps().forEach(function (c) { if (c.follow_up_on && c.follow_up_on <= wk && ["paid", "lost"].indexOf(c.stage) < 0) due.push([c.follow_up_on, "Follow up: " + brandOf(c), 'data-go="campaign/' + c.id + '"']); if (c.end_date && c.end_date >= today && c.end_date <= wk && ["paid", "lost", "delivered", "invoiced"].indexOf(c.stage) < 0) due.push([c.end_date, "Campaign deadline: " + c.title, 'data-go="campaign/' + c.id + '"']); });
+  camps().forEach(function (c) { var two = addDays(today, 14); if (c.usage_until && c.usage_until >= today && c.usage_until <= two) due.push([c.usage_until, "Usage rights end: " + brandOf(c), 'data-go="campaign/' + c.id + '"']); if (c.exclusivity_until && c.exclusivity_until >= today && c.exclusivity_until <= two) due.push([c.exclusivity_until, "Exclusivity ends: " + brandOf(c), 'data-go="campaign/' + c.id + '"']); });
   list("reminders").forEach(function (r) { if (!r.done && r.on_date <= wk) due.push([r.on_date, (r.kind === "meeting" ? "Meeting: " : "") + r.title, 'data-act="cr-rem" data-id="' + r.id + '"']); });
   due.sort(function (a, b) { return a[0] < b[0] ? -1 : 1; });
   var openTasks = (s.tasks || []).filter(function (t) { var j = X.byId(s.jobs, t.job_id); return !t.done && j && j.status !== "cancelled" && (!j.start_date || j.start_date >= addDays(today, -14)); }).length;
@@ -156,6 +157,7 @@ export function itemForm(it, def) {
     '<label>Caption<textarea name="caption" rows="3" maxlength="4000">' + esc(it.caption || "") + "</textarea></label>" +
     '<label>References <span class="muted" style="font-weight:400">(links or notes, one per line)</span><textarea name="refs" rows="3" maxlength="4000">' + esc(it.refs || "") + "</textarea></label>" +
     '<label>Published link<input name="published_url" type="url" value="' + esc(it.published_url || "") + '" placeholder="https://"></label>' +
+    '<fieldset class="cr-appr"><legend>Results</legend><div class="f cr-stats">' + STATS.map(function (k) { return '<label>' + k[1] + '<input name="' + k[0] + '" type="number" min="0" step="1" inputmode="numeric" value="' + esc(it[k[0]] == null ? "" : it[k[0]]) + '"></label>'; }).join("") + "</div></fieldset>" +
     '<fieldset class="cr-appr"><legend>Approval</legend>' + (it.approved_at ? '<p class="small" style="margin:0 0 6px">Approved by <b>' + esc(it.approved_by || "") + "</b> on " + esc(d(it.approved_at)) + "</p>" : "") +
     '<div class="f"><label>Approved by<input name="approved_by" maxlength="120" value="' + esc(it.approved_by || "") + '" placeholder="Name at the brand"></label><label>Approval note<input name="approval_note" maxlength="500" value="' + esc(it.approval_note || "") + '"></label></div></fieldset>' +
     '<p class="err"></p></form>',
@@ -165,6 +167,7 @@ export function itemForm(it, def) {
     var data = { title: val(f, "title"), channel: val(f, "channel"), format: val(f, "format"), stage: val(f, "stage"), campaign_id: val(f, "campaign_id") || null, job_id: val(f, "job_id") || null,
       edit_due: val(f, "edit_due") || null, approval_due: val(f, "approval_due") || null, publish_on: val(f, "publish_on") || null, hook: val(f, "hook") || null, script: val(f, "script") || null, caption: val(f, "caption") || null,
       refs: val(f, "refs") || null, published_url: val(f, "published_url") || null, approved_by: val(f, "approved_by") || null, approval_note: val(f, "approval_note") || null };
+    STATS.forEach(function (k) { var v = num(f, k[0]); data[k[0]] = v == null || !(v >= 0) ? null : Math.round(v); });
     if (!data.title) { err.textContent = "Give it a title."; return; }
     if (!isUrl(data.published_url)) { err.textContent = "The published link needs to start with https://"; return; }
     if (data.stage === "approved" || data.stage === "scheduled" || data.stage === "published") { if (!it.approved_at) data.approved_at = new Date().toISOString(); if (!data.approved_by) data.approved_by = "Marked by you"; }
@@ -190,6 +193,8 @@ function events() {
   camps().forEach(function (c) {
     var base = { camp: c.id, client: c.client_id || "", attr: 'data-go="campaign/' + c.id + '"' };
     if (c.end_date) ev.push(Object.assign({ date: c.end_date, kind: "campaign", label: "Campaign deadline", title: brandOf(c) + " · " + c.title, done: ["delivered", "invoiced", "paid", "lost"].indexOf(c.stage) > -1 }, base));
+    if (c.usage_until) ev.push(Object.assign({ date: c.usage_until, kind: "campaign", label: "Usage ends", title: brandOf(c) + " · " + c.title, done: false }, base));
+    if (c.exclusivity_until) ev.push(Object.assign({ date: c.exclusivity_until, kind: "campaign", label: "Exclusivity ends", title: brandOf(c) + " · " + c.title, done: false }, base));
     if (c.follow_up_on) ev.push(Object.assign({ date: c.follow_up_on, kind: "meeting", label: "Follow up", title: brandOf(c), done: ["paid", "lost"].indexOf(c.stage) > -1 }, base));
   });
   list("reminders").forEach(function (r) { var c = r.campaign_id ? X.byId(camps(), r.campaign_id) : null; ev.push({ date: r.on_date, kind: "meeting", label: r.kind === "meeting" ? "Meeting" + (r.at_time ? " " + String(r.at_time).slice(0, 5) : "") : "Reminder", title: r.title, camp: r.campaign_id || "", client: c ? c.client_id || "" : "", done: r.done, attr: 'data-act="cr-rem" data-id="' + r.id + '"' }); });
@@ -260,12 +265,14 @@ export function campaignForm(c, def) {
     '<div class="f"><label>Starts<input type="date" name="start_date" value="' + esc(c.start_date || "") + '"></label><label>Deadline<input type="date" name="end_date" value="' + esc(c.end_date || "") + '"></label><label>Follow up on<input type="date" name="follow_up_on" value="' + esc(c.follow_up_on || "") + '"></label></div>' +
     '<label>Campaign brief<textarea name="brief" rows="4" maxlength="8000">' + esc(c.brief || "") + "</textarea></label>" +
     '<label>Negotiation notes <span class="muted" style="font-weight:400">(offers, counter-offers, usage, exclusivity)</span><textarea name="negotiation" rows="3" maxlength="8000">' + esc(c.negotiation || "") + "</textarea></label>" +
+    '<label>Usage rights <span class="muted" style="font-weight:400">(where and how the brand can use your content)</span><input name="usage_terms" maxlength="2000" value="' + esc(c.usage_terms || "") + '" placeholder="e.g. Organic and paid social, UK, 6 months"></label>' +
+    '<div class="f"><label>Usage ends<input type="date" name="usage_until" value="' + esc(c.usage_until || "") + '"></label><label>Exclusivity ends<input type="date" name="exclusivity_until" value="' + esc(c.exclusivity_until || "") + '"></label></div>' +
     '<div class="f"><label>Contract link<input name="contract_url" type="url" value="' + esc(c.contract_url || "") + '" placeholder="https://"></label><label>Contract<select name="contract_status">' + opts([["none", "Not yet"], ["sent", "Sent"], ["signed", "Signed"]], c.contract_status) + "</select></label></div>" +
     '<label>Notes<textarea name="notes" rows="2" maxlength="4000">' + esc(c.notes || "") + '</textarea></label><p class="err"></p></form>',
     (c.id ? '<button class="btn btn-ghost danger" data-act="cr-camp-del" data-id="' + c.id + '">Delete</button>' : "") + '<span class="sp"></span><button class="btn btn-line" data-close>Cancel</button><button class="btn" id="crcsave">Save</button>');
   X.$("#crcsave").addEventListener("click", async function () {
     var f = X.$("#crcf"), err = f.querySelector(".err");
-    var data = { client_id: val(f, "client_id") || null, brand_name: val(f, "brand_name") || null, title: val(f, "title"), stage: val(f, "stage"), fee: num(f, "fee"), start_date: val(f, "start_date") || null, end_date: val(f, "end_date") || null, follow_up_on: val(f, "follow_up_on") || null, brief: val(f, "brief") || null, negotiation: val(f, "negotiation") || null, contract_url: val(f, "contract_url") || null, contract_status: val(f, "contract_status"), notes: val(f, "notes") || null };
+    var data = { client_id: val(f, "client_id") || null, brand_name: val(f, "brand_name") || null, title: val(f, "title"), stage: val(f, "stage"), fee: num(f, "fee"), start_date: val(f, "start_date") || null, end_date: val(f, "end_date") || null, follow_up_on: val(f, "follow_up_on") || null, brief: val(f, "brief") || null, negotiation: val(f, "negotiation") || null, contract_url: val(f, "contract_url") || null, contract_status: val(f, "contract_status"), notes: val(f, "notes") || null, usage_terms: val(f, "usage_terms") || null, usage_until: val(f, "usage_until") || null, exclusivity_until: val(f, "exclusivity_until") || null };
     if (!data.title) { err.textContent = "Give the campaign a name."; return; }
     if (!data.client_id && !data.brand_name) { err.textContent = "Pick a client or type the brand's name."; return; }
     if (!isUrl(data.contract_url)) { err.textContent = "The contract link needs to start with https://"; return; }
@@ -290,10 +297,12 @@ export function viewCampaign(page, title, acts, id) {
       return '<li data-act="cr-item" data-id="' + i.id + '" style="cursor:pointer"><div class="grow"><div class="t">' + esc(i.title) + '</div><div class="small muted">' + esc(L(CHANNELS, i.channel)) + " · " + esc(L(FORMATS, i.format)) + (i.publish_on ? " · due " + esc(d(i.publish_on)) : i.approval_due ? " · approval " + esc(d(i.approval_due)) : "") +
         (i.approved_at ? " · approved by " + esc(i.approved_by || "") + " " + esc(d(i.approved_at)) : "") + "</div>" + (i.published_url ? '<div class="small">' + link(i.published_url) + "</div>" : "") + "</div>" + X.pill(SPILL[i.stage], L(STAGES, i.stage)) + "</li>";
     }).join("") + "</ul>" : '<p class="muted">Add what you\'ve agreed to deliver, for example 2 Instagram reels, 5 stories and 1 TikTok. Each one gets its own deadline, approval and published link.</p>') +
-    '<div class="toolbar" style="margin:12px 0 0"><button class="btn btn-sm" data-act="cr-deliv" data-id="' + c.id + '">+ Add deliverables</button><button class="btn btn-sm btn-line" data-act="new-job" >+ Shoot for this campaign</button></div>' +
+    resultsLine(its) +
+    '<div class="toolbar" style="margin:12px 0 0"><button class="btn btn-sm" data-act="cr-deliv" data-id="' + c.id + '">+ Add deliverables</button><button class="btn btn-sm btn-line" data-act="cr-report" data-id="' + c.id + '">Copy results report</button><button class="btn btn-sm btn-line" data-act="new-job" >+ Shoot for this campaign</button></div>' +
     (shoots.length ? '<p class="small" style="margin:12px 0 0"><b>Shoots:</b> ' + shoots.map(function (j) { return '<a class="link" href="#job/' + j.id + '">' + esc(j.title) + "</a>"; }).join(", ") + "</p>" : "") + "</div></section>" +
     '<section class="card"><div class="card-h"><h2>The deal</h2></div><div class="card-b small">' +
     '<p style="margin-top:0"><b>Fee:</b> ' + (c.fee ? esc(money0(c.fee)) : "not agreed yet") + " · <b>Contract:</b> " + esc(L([["none", "not yet"], ["sent", "sent"], ["signed", "signed"]], c.contract_status)) + (c.contract_url ? " · " + link(c.contract_url) : "") + "</p>" +
+    (c.usage_terms || c.usage_until || c.exclusivity_until ? '<p><b>Usage:</b> ' + esc(c.usage_terms || "terms not noted") + (c.usage_until ? " · ends " + esc(d(c.usage_until)) : "") + (c.exclusivity_until ? " · <b>exclusivity</b> ends " + esc(d(c.exclusivity_until)) : "") + "</p>" : '<p class="muted">Usage rights not noted yet. <button class="link" data-act="cr-camp-edit" data-id="' + c.id + '">Add them</button></p>') +
     '<p><b>Dates:</b> ' + (c.start_date ? esc(d(c.start_date)) : "start not set") + " to " + (c.end_date ? esc(d(c.end_date)) : "no deadline") + (c.follow_up_on ? " · <b>Follow up</b> " + esc(d(c.follow_up_on)) : "") + "</p>" +
     (cl ? '<p><b>Brand contact:</b> ' + esc(cl.contact_name || cl.name) + (cl.email ? ' · <a class="link" href="mailto:' + esc(cl.email) + '">' + esc(cl.email) + "</a>" : "") + (cl.phone ? " · " + esc(cl.phone) : "") + ' <button class="link" data-act="edit-client" data-id="' + cl.id + '">Edit</button></p>' : '<p class="muted">Pick or add the brand as a client to keep their contact details and send quotes and invoices.</p>') +
     (c.brief ? '<p><b>Brief</b></p><p style="white-space:pre-wrap">' + esc(c.brief) + "</p>" : "") + (c.negotiation ? '<p><b>Negotiation</b></p><p style="white-space:pre-wrap">' + esc(c.negotiation) + "</p>" : "") + (c.notes ? '<p style="white-space:pre-wrap">' + esc(c.notes) + "</p>" : "") +
@@ -302,6 +311,23 @@ export function viewCampaign(page, title, acts, id) {
     (spent.length ? '<p style="margin:10px 0 0"><b>Expenses:</b> ' + esc(money0(spent.reduce(function (t, e) { return t + Number(e.amount); }, 0))) + "</p>" : "") +
     (others.length ? '<p style="margin:12px 0 0"><b>Campaign history with ' + esc(brandOf(c)) + ":</b> " + others.map(function (x) { return '<a class="link" href="#campaign/' + x.id + '">' + esc(x.title) + "</a> (" + esc(L(CSTAGES, x.stage)) + ")"; }).join(", ") + "</p>" : "") +
     "</div></section></div>";
+}
+var STATS = [["views", "Views"], ["likes", "Likes"], ["comments", "Comments"], ["shares", "Shares"], ["saves", "Saves"]];
+function totals(its) { var t = {}; STATS.forEach(function (k) { t[k[0]] = its.reduce(function (a, i) { return a + (Number(i[k[0]]) || 0); }, 0); }); return t; }
+function nf(n) { return Number(n || 0).toLocaleString("en-GB"); }
+function resultsLine(its) {
+  var t = totals(its); if (!STATS.some(function (k) { return t[k[0]]; })) return "";
+  return '<p class="small" style="margin:10px 0 0"><b>Results so far:</b> ' + STATS.filter(function (k) { return t[k[0]]; }).map(function (k) { return nf(t[k[0]]) + " " + k[1].toLowerCase(); }).join(" · ") + "</p>";
+}
+// Plain-text campaign report for the brand: deliverables, links and results
+function report(c) {
+  var its = campItems(c), t = totals(its), live = its.filter(function (i) { return i.stage === "published"; });
+  var lines = [brandOf(c) + " x " + (S().company && S().company.name ? S().company.name : "me") + ": " + c.title, ""];
+  lines.push("Delivered: " + live.length + " of " + its.length);
+  its.forEach(function (i) { lines.push("- " + i.title + " (" + L(CHANNELS, i.channel) + ")" + (i.stage === "published" ? (i.published_url ? ": " + i.published_url : ": live") : ": " + L(STAGES, i.stage).toLowerCase()) + (STATS.some(function (k) { return i[k[0]]; }) ? " | " + STATS.filter(function (k) { return i[k[0]]; }).map(function (k) { return nf(i[k[0]]) + " " + k[1].toLowerCase(); }).join(", ") : "")); });
+  if (STATS.some(function (k) { return t[k[0]]; })) { lines.push(""); lines.push("Total: " + STATS.filter(function (k) { return t[k[0]]; }).map(function (k) { return nf(t[k[0]]) + " " + k[1].toLowerCase(); }).join(", ")); }
+  if (c.usage_terms || c.usage_until) { lines.push(""); lines.push("Usage: " + (c.usage_terms || "") + (c.usage_until ? " (until " + d(c.usage_until) + ")" : "")); }
+  return lines.join("\n");
 }
 function delivForm(c) {
   X.openDrawer("Add deliverables",
@@ -421,7 +447,25 @@ export async function act(a, id, b) {
     var rows2 = t2.deliver.map(function (x) { return { company_id: s.cid, job_id: j2.id, campaign_id: j2.campaign_id || null, title: x[2], channel: x[0], format: x[1], stage: "planning" }; });
     await X.run(async function () { X.q(await sb.from("content_items").insert(rows2)); await X.refresh(); X.toast(rows2.length + " deliverables added"); }); return true;
   }
+  if (a === "cr-report") { var rc = X.byId(camps(), id), txt = report(rc); try { await navigator.clipboard.writeText(txt); X.toast("Results report copied. Paste it into an email to the brand."); } catch (e) { prompt("Copy this report:", txt); } return true; }
   if (a === "cr-cview") { X.V.cview = b.getAttribute("data-p"); X.render(); return true; }
   if (a === "cr-month") { var k = +b.getAttribute("data-p"); if (!k) X.V.cmonth = X.todayStr().slice(0, 7); else { var t3 = new Date(X.V.cmonth + "-15T12:00:00Z"); t3.setUTCMonth(t3.getUTCMonth() + k); X.V.cmonth = t3.toISOString().slice(0, 7); } X.render(); return true; }
   return false;
 }
+
+// New shoot (17 Dec 2026): set it up from a saved template, or from its type's checklist and usual deliverables.
+export async function seedShoot(job, tpl) {
+  var s = S(), t = TPL[job.kind] || null, rows = [], dl = [];
+  if (tpl && (tpl.items || []).length) tpl.items.forEach(function (x, i) { rows.push({ company_id: s.cid, job_id: job.id, list: x.list, title: x.title, url: x.url || null, pos: i }); });
+  else if (t) ["kit", "props", "wardrobe", "docs"].forEach(function (l) { (t[l] || []).forEach(function (title, i) { rows.push({ company_id: s.cid, job_id: job.id, list: l, title: title, pos: i }); }); });
+  if (tpl && (tpl.deliver || []).length) tpl.deliver.forEach(function (x) { dl.push({ company_id: s.cid, job_id: job.id, campaign_id: job.campaign_id || null, title: x.title, channel: x.channel, format: x.format, stage: "planning" }); });
+  else if (t) t.deliver.forEach(function (x) { dl.push({ company_id: s.cid, job_id: job.id, campaign_id: job.campaign_id || null, title: x[2], channel: x[0], format: x[1], stage: "planning" }); });
+  try { if (rows.length) await sb.from("shoot_items").insert(rows); if (dl.length) await sb.from("content_items").insert(dl); if (tpl && tpl.brief) await sb.from("jobs").update({ brief: tpl.brief }).eq("id", job.id); } catch (e) { console.warn(e); }
+}
+// What a saved shoot template keeps, on top of the usual job template
+export function templateExtras(j) {
+  return { kind: j.kind || null, brief: j.brief || null,
+    items: list("shoot_items").filter(function (x) { return x.job_id === j.id; }).map(function (x) { return { list: x.list, title: x.title, url: x.url || null }; }),
+    deliver: items().filter(function (i) { return i.job_id === j.id; }).map(function (i) { return { title: i.title, channel: i.channel, format: i.format }; }) };
+}
+

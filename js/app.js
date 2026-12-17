@@ -783,10 +783,11 @@ function jobForm(j) {
     box.innerHTML = roles.map(function (r, i) { return '<div class="f" style="grid-template-columns:2fr 1fr 1fr auto;align-items:end"><label>Role<input data-ri="' + i + '" data-k="title" list="rolelist" value="' + esc(r.title) + '" placeholder="e.g. Gaffer"></label><label>How many<input data-ri="' + i + '" data-k="positions" type="number" min="1" max="50" value="' + esc(r.positions) + '"></label><label>Day rate<input data-ri="' + i + '" data-k="day_rate" type="number" min="0" step="1" value="' + esc(r.day_rate) + '"></label><button type="button" class="btn btn-ghost btn-sm" data-rdel="' + i + '" style="margin-bottom:12px" aria-label="Remove">✕</button></div>'; }).join("") + roleList();
   }
   drawRoles();
-  var jt = $("#jtpl");
+  var jt = $("#jtpl"), tplCreator = null;
   if (jt) jt.addEventListener("change", function () {
     var t = (S.templates || []).find(function (x) { return x.id === jt.value; }); if (!t) return;
     var el = $("#jf").elements, d = t.data || {};
+    tplCreator = d.creator || null; if (tplCreator && tplCreator.kind && el.kind) el.kind.value = tplCreator.kind;
     if (!el.title.value.trim()) el.title.value = t.name;
     el.location.value = d.location || ""; el.notes.value = d.notes || "";
     if (d.chase) el.chase.value = d.chase; if (d.giveup) el.giveup.value = d.giveup;
@@ -815,6 +816,7 @@ function jobForm(j) {
       var nj = q(await sb.from("jobs").insert(Object.assign({ company_id: S.cid }, data)).select().single());
       var rr = roles.filter(function (r) { return String(r.title).trim(); }).map(function (r) { return { job_id: nj.id, title: String(r.title).trim(), positions: Math.max(1, Math.min(50, +r.positions || 1)), day_rate: r.day_rate === "" ? null : Number(r.day_rate) }; });
       if (rr.length) q(await sb.from("job_roles").insert(rr));
+      if (CR.on()) await CR.seedShoot(nj, tplCreator);
       if (j._quote) await sb.from("quotes").update({ job_id: nj.id }).eq("id", j._quote);
       closeDrawer(); await refresh();
       if (IND().tools.calls) { V.id = nj.id; V.jtab = "schedule"; go("job/" + nj.id); schedForm(nj.id); return; }
@@ -2472,7 +2474,7 @@ function saveJobTemplate(j) {
     '<button class="btn btn-line" data-close>Cancel</button><button class="btn" type="submit" form="tf">Save template</button>');
   $("#tf").addEventListener("submit", async function (e) {
     e.preventDefault(); var nm = e.target.elements.name.value.trim(); if (!nm) return;
-    await run(async function () { q(await sb.from("templates").insert({ company_id: S.cid, kind: "job", name: nm, data: { location: j.location, notes: j.notes, chase: j.chase_after_hours, giveup: j.give_up_after_hours, auto: j.auto_next, release: j.release_when_full, roles: rs.map(function (r) { return { title: r.title, positions: r.positions, day_rate: r.day_rate }; }) } })); closeDrawer(); await refresh(); toast("Template saved. Use it from + New job"); }, document.querySelector('[form="tf"]')).catch(function () { });
+    await run(async function () { q(await sb.from("templates").insert({ company_id: S.cid, kind: "job", name: nm, data: { location: j.location, notes: j.notes, chase: j.chase_after_hours, giveup: j.give_up_after_hours, auto: j.auto_next, release: j.release_when_full, roles: rs.map(function (r) { return { title: r.title, positions: r.positions, day_rate: r.day_rate }; }), creator: CR.on() ? CR.templateExtras(j) : undefined } })); closeDrawer(); await refresh(); toast("Template saved. Use it from + New job"); }, document.querySelector('[form="tf"]')).catch(function () { });
   });
 }
 function memoTemplateForm(t) {

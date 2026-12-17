@@ -568,3 +568,4 @@ button.cr-tile:hover{border-color:var(--ink)}
 .cr-appr{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:6px 0}.cr-appr legend{font-weight:700;font-size:13px;padding:0 4px}
 @media(max-width:900px){.cr-lists{grid-template-columns:1fr 1fr}.cr-tiles3{grid-template-columns:1fr}.cr-day{min-height:70px}.cr-ev span{display:none}}
 @media(max-width:560px){.cr-lists{grid-template-columns:1fr}.cr-board{grid-auto-columns:78%}.cr-ev{font-size:0;height:6px;padding:0;border-left-width:0;background:var(--k)}.cr-day{min-height:56px}}
+.cr-stats{grid-template-columns:repeat(5,minmax(0,1fr))}@media(max-width:560px){.cr-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}

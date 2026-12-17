@@ -69,6 +69,8 @@ export function buildIcs(kind, data) {
     const desc = [j.client ? "Client: " + j.client : "", booked.length ? "Booked: " + booked.map((x) => x.name + " (" + x.role + ")").join(", ") : "No crew booked yet", pen.length ? "Pencilled: " + pen.map((x) => x.name + " (" + x.role + ")").join(", ") : "", j.status === "draft" ? "Not asking crew yet" : ""].filter(Boolean).join("\n");
     ev("job-" + j.id, j.start, j.end, j.title + (j.client ? " · " + j.client : ""), desc, j.location);
   });
+  // Creator dates (17 Dec 2026): publishing, deadlines, follow-ups, usage ends, meetings
+  if (kind === "c") (data.extra || []).forEach((x) => ev(x.uid, x.date, x.date, x.title, "From your Holdsy content calendar", ""));
   else (data.bookings || []).forEach((b) => ev("ask-" + b.id, b.start, b.end, (b.status === "confirmed" ? "Booked: " : "Pencilled: ") + b.job + " · " + b.role, (b.status === "confirmed" ? "You're booked as " : "You're pencilled in as ") + b.role + " by " + data.company + ".", b.location));
   L.push("END:VCALENDAR");
   return L.map(icsFold).join("\r\n") + "\r\n";
@@ -76,6 +78,9 @@ export function buildIcs(kind, data) {
 async function calFeed(kind, token) {
   const r = await fetch(SB_URL + "/rest/v1/rpc/" + (kind === "c" ? "cal_company" : "cal_crew"), { method: "POST", headers: { apikey: SB_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ p_token: token }) });
   const data = r.ok ? await r.json() : null;
+  if (data && kind === "c") {
+    try { const x = await fetch(SB_URL + "/rest/v1/rpc/cal_company_extra", { method: "POST", headers: { apikey: SB_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ p_token: token }) }); if (x.ok) data.extra = await x.json(); } catch (e) { /* shoots still show */ }
+  }
   if (!data) return new Response("Calendar not found", { status: 404, headers: { "content-type": "text/plain", "cache-control": "no-store" } });
   return new Response(buildIcs(kind, data), { headers: { "content-type": "text/calendar; charset=utf-8", "cache-control": "private, max-age=300", "x-robots-tag": "noindex", "content-disposition": 'inline; filename="holdsy.ics"' } });
 }
