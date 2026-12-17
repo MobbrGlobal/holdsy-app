@@ -250,15 +250,29 @@ function jobStats(j) {
 function authView(mode, msg, good) {
   mode = mode || "in";
   var inv = !!pendingInvite();
-  app.innerHTML = '<div class="auth"><div class="box"><div class="brand"><i></i>holdsy</div>' +
+  if (mode === "up") {
+    app.innerHTML = obShell(1,
+      '<h1 class="ob-h">Let\u2019s get you set up</h1><p class="ob-sub">14 days free with every tool switched on. No card needed.</p>' +
+      (inv ? '<p class="note" style="margin:0 0 14px">You\'ve been invited to a team. Use <b>the email the invite went to</b>.</p>' : "") +
+      '<form id="af"><label>Your name<input name="name" required autocomplete="name" placeholder="e.g. Sam Taylor"></label>' +
+      '<label>Work email<input name="email" type="email" required autocomplete="email" placeholder="you@yourcompany.com"></label>' +
+      '<label>Password<span class="pw"><input name="password" type="password" required minlength="10" autocomplete="new-password" aria-describedby="pw-help"><button type="button" class="pw-eye" aria-label="Show password">Show</button></span></label>' +
+      '<p class="small muted" id="pw-help" style="margin:-6px 0 12px">At least 10 characters.</p>' +
+      '<label class="tick-opt"><input type="checkbox" name="news"> <span>Send me the occasional Holdsy update: new features and tips. No spam, unsubscribe any time.</span></label>' +
+      '<p class="err' + (good ? " ok" : "") + '">' + esc(msg || "") + '</p><button class="btn ob-go">Create my account</button>' +
+      '<p class="small muted ob-fine">By creating an account you agree to our <a class="link" href="/terms.html" target="_blank">terms</a> and <a class="link" href="/privacy.html" target="_blank">privacy policy</a>.</p>' +
+      '<p class="small ob-alt">Already on Holdsy? <button type="button" class="link" data-auth="in">Sign in</button></p></form>',
+      obArt("off-we-go", OB_TAGS.production,
+        "<b>Here\u2019s how it works</b><ol class=\"ob-list\"><li><b>Create your account</b><span>Takes 30 seconds.</span></li><li><b>Tell us about your company</b><span>So Holdsy uses your roles and your words.</span></li><li><b>Pick the plan to try</b><span>Free for 14 days. Nothing to cancel if it\u2019s not for you.</span></li></ol>"));
+    var eye = app.querySelector(".pw-eye");
+    eye.addEventListener("click", function () { var p = app.querySelector("[name=password]"), s = p.type === "password"; p.type = s ? "text" : "password"; eye.textContent = s ? "Hide" : "Show"; eye.setAttribute("aria-label", s ? "Hide password" : "Show password"); });
+  } else app.innerHTML = '<div class="auth"><div class="box"><div class="brand"><i></i>holdsy</div>' +
     (inv ? '<p class="muted" style="margin-top:0">You\'ve been invited to a team on Holdsy. Sign in or create an account <b>with the email the invite went to</b>.</p>' : "") +
-    '<div class="tabs" role="tablist"><button data-auth="in" aria-selected="' + (mode === "in") + '">Sign in</button><button data-auth="up" aria-selected="' + (mode === "up") + '">Create account</button></div>' +
+    '<div class="tabs" role="tablist"><button data-auth="in" aria-selected="' + (mode === "in") + '">Sign in</button><button data-auth="up" aria-selected="false">Create account</button></div>' +
     (mode === "reset" ? '<form id="af"><p class="muted" style="margin-top:0">We\'ll email you a link to set a new password.</p><label>Email<input name="email" type="email" required autocomplete="email"></label><p class="err"></p><button class="btn" style="width:100%">Send reset link</button><p class="small" style="text-align:center"><button type="button" class="link" data-auth="in">Back to sign in</button></p></form>'
-      : '<form id="af">' + (mode === "up" ? '<label>Your name<input name="name" required autocomplete="name"></label>' : "") +
-      '<label>Email<input name="email" type="email" required autocomplete="email"></label><label>Password<input name="password" type="password" required minlength="' + (mode === "up" ? 10 : 6) + '" autocomplete="' + (mode === "up" ? "new-password" : "current-password") + '"></label>' +
-      (mode === "up" ? '<label class="tick-opt"><input type="checkbox" name="news"> <span>Send me the occasional Holdsy update: new features and tips. No spam, unsubscribe any time.</span></label>' : "") +
-      '<p class="err' + (good ? " ok" : "") + '">' + esc(msg || "") + '</p><button class="btn" style="width:100%">' + (mode === "up" ? "Create account" : "Sign in") + "</button>" +
-      (mode === "in" ? '<p class="small" style="text-align:center"><button type="button" class="link" data-auth="reset">Forgotten your password?</button></p>' : '<p class="small muted" style="text-align:center">14 days free, every tool switched on. No card needed.<br>By creating an account you agree to our <a class="link" href="/terms.html" target="_blank">terms</a> and <a class="link" href="/privacy.html" target="_blank">privacy policy</a>.</p>') + "</form>") +
+      : '<form id="af"><label>Email<input name="email" type="email" required autocomplete="email"></label><label>Password<input name="password" type="password" required minlength="6" autocomplete="current-password"></label>' +
+      '<p class="err' + (good ? " ok" : "") + '">' + esc(msg || "") + '</p><button class="btn" style="width:100%">Sign in</button>' +
+      '<p class="small" style="text-align:center"><button type="button" class="link" data-auth="reset">Forgotten your password?</button></p><p class="small muted" style="text-align:center">New to Holdsy? <button type="button" class="link" data-auth="up">Start your 14 days free</button></p></form>') +
     "</div></div>";
   if (mode === "up" && !inv) funnel("signup_started");
   var f = $("#af");
@@ -297,6 +311,42 @@ function resetView() {
   $("#rf").addEventListener("submit", async function (e) { e.preventDefault(); try { q(await sb.auth.updateUser({ password: e.target.elements.p.value })); history.replaceState(null, "", "/app.html"); boot(); } catch (x) { e.target.querySelector(".err").textContent = friendly(x); } });
 }
 
+/* ---------- guided sign-up (17 Dec 2026) ----------
+   Three steps, each with a side panel that says why we ask: 1 account, 2 company, 3 plan to try (monthly or yearly).
+   Nothing is charged at sign-up; the plan and billing period they pick here are what Settings offers when the trial ends. */
+var OB_STEPS = ["Your account", "Your company", "Your plan"];
+function obSteps(n) {
+  return '<ol class="ob-steps" aria-label="Step ' + n + ' of 3">' + OB_STEPS.map(function (t, i) { var k = i + 1; return '<li class="' + (k < n ? "done" : k === n ? "on" : "") + '"' + (k === n ? ' aria-current="step"' : "") + "><span>" + (k < n ? "✓" : k) + "</span>" + t + "</li>"; }).join("") + "</ol>";
+}
+function obShell(n, left, right, wide) {
+  return '<div class="ob' + (wide ? " ob-wide" : "") + '"><div class="ob-l"><div class="ob-in"><div class="brand"><i></i>holdsy</div>' + obSteps(n) + left + "</div></div>" + (right ? '<aside class="ob-r">' + right + "</aside>" : "") + "</div>";
+}
+function obArt(pose, tags, cap) {
+  return '<div class="ob-art" aria-hidden="true"><div class="ob-blob"></div>' + tags.map(function (t, i) { return '<span class="ob-tag t' + i + '">' + esc(t) + "</span>"; }).join("") +
+    '<img src="/media/mascot/' + pose + '.webp" alt="" width="200" height="240"></div><div class="ob-cap">' + cap + "</div>";
+}
+var OB_TAGS = {
+  production: ["DoP", "Gaffer", "Sound", "Stage Manager", "Runner"],
+  tv: ["Floor Manager", "Vision Mixer", "Researcher", "Self-shooting PD", "Sound"],
+  film: ["DoP", "1st AC", "Gaffer", "Key Grip", "Script Supervisor"],
+  theatre: ["Stage Manager", "DSM", "Head of LX", "Flys", "Wardrobe"]
+};
+var OB_IND = [["tv", "TV", "📺"], ["film", "Film", "🎬"], ["theatre", "Theatre", "🎭"], ["production", "A mix", "✨"]];
+var OB_FEAT = {
+  solo: ["1 user", "Unlimited crew of your own", "\u201cWho\u2019s free?\u201d to several crew at once", "1st and 2nd holds, call sheets, crew files"],
+  production: ["Up to 5 users", "Everything in Solo PM", "Urgent call-outs to all your crew", "Deal memos, e-sign and start forms", "Crew invoices and payment runs", "Enquiry to paid: quotes, client invoices, portal"],
+  studio: ["Unlimited users", "Everything in Production company", "We move your crew list over for you", "Priority support"]
+};
+function fmtAmt(v, c) { return SYM[c || "GBP"] + (v % 1 ? v.toFixed(2) : v.toLocaleString("en-GB")); }
+// Yearly is ten months' price (two months free), the same as the yearly prices in Stripe.
+function yearOf(p, c) { return fmtAmt(PLANS[p].price[c || "GBP"] * 10, c); }
+function perMonthYearly(p, c) { return fmtAmt(Math.round(PLANS[p].price[c || "GBP"] * 1000 / 12) / 100, c); }
+function wantedInterval() { try { return localStorage.getItem("holdsy-interval") === "year" ? "year" : "month"; } catch (e) { return "month"; } }
+function setWantedInterval(v) { try { localStorage.setItem("holdsy-interval", v === "year" ? "year" : "month"); } catch (e) { /* storage off */ } }
+function intervalSwitch(cur, act) {
+  return '<div class="ob-int" role="radiogroup" aria-label="Billing period">' + [["month", "Monthly"], ["year", "Yearly"]].map(function (x) { return '<button type="button" role="radio" aria-checked="' + (cur === x[0]) + '" data-' + act + '="' + x[0] + '">' + x[1] + (x[0] === "year" ? " <em>2 months free</em>" : "") + "</button>"; }).join("") + "</div>";
+}
+
 /* ---------- onboarding ---------- */
 // US time zones for US accounts. The browser's own zone if it's one of them, otherwise Eastern.
 var US_ZONES = [["America/New_York", "Eastern (New York)"], ["America/Chicago", "Central (Chicago)"], ["America/Denver", "Mountain (Denver)"], ["America/Phoenix", "Arizona (Phoenix)"], ["America/Los_Angeles", "Pacific (Los Angeles)"], ["America/Anchorage", "Alaska (Anchorage)"], ["Pacific/Honolulu", "Hawaii (Honolulu)"]];
@@ -324,33 +374,77 @@ function signupUS() {
 function trialPrice(k, c) { return '<span class="tp-free">Free for 14 days</span><span class="tp-then">then ' + esc(priceOf(k, c)) + "/mo</span>"; }
 function onboardView() {
   if (S.inviteMsg) { setTimeout(function () { toast(S.inviteMsg, S.inviteBad); S.inviteMsg = ""; S.inviteBad = false; }, 50); }
-  var nm = (S.user.user_metadata && S.user.user_metadata.name) || "";
-  app.innerHTML = '<div class="auth"><div class="box"><div class="brand"><i></i>holdsy</div><h2 class="d up" style="font-size:22px;margin-bottom:6px">Start your free 14-day trial</h2><p class="muted" style="margin-top:0">No card needed. You won\'t be charged unless you pick a plan.</p>' +
-    '<form id="of"><label>Company name<input name="name" required maxlength="120" placeholder="e.g. Northern Lights Productions" aria-describedby="co-help"></label><p class="small muted" id="co-help" style="margin:-6px 0 12px">This is the name crew see when Holdsy asks if they\'re free.</p><label>Your name<input name="me" required value="' + esc(nm) + '"></label>' +
-    '<label>What do you mostly crew?<select name="ind"><option value="production">A mix</option><option value="tv">TV</option><option value="film">Film</option><option value="theatre"' + (/theatre/i.test(location.search + location.hash) ? " selected" : "") + '>Theatre</option></select></label>' +
-    '<div class="f"><label>Country<select name="country"><option value="GB">United Kingdom</option><option value="US"' + (signupUS() ? " selected" : "") + '>United States</option><option value="GB">Somewhere else</option></select></label>' +
-    '<label>Currency<select name="cur"><option value="GBP">£ GBP</option><option value="EUR">€ EUR</option><option value="USD"' + (signupUS() ? " selected" : "") + '>$ USD</option></select></label></div>' +
-    '<div style="font-weight:700;font-size:13px;margin:4px 0 6px">Which plan do you want to try? <span class="muted" style="font-weight:400">You can switch any time.</span></div><div class="plans-pick">' + ["solo", "production"].map(function (k) { return '<label class="plan-opt"><input type="radio" name="plan" value="' + k + '"' + (wantedPlan() === k ? " checked" : "") + '><span><b>' + esc(PLANS[k].name) + (k === "production" ? ' <em>Popular</em>' : "") + '</b><span class="small muted">' + esc(PLANS[k].blurb) + ' ' + (k === "solo" ? "Just you." : "Up to 5 people.") + '</span></span><span class="pp" data-plan="' + k + '">' + trialPrice(k, signupUS() ? "USD" : "GBP") + '</span></label>'; }).join("") + "</div>" +
-    '<p class="small muted" style="margin:6px 0 0">Bigger team? <a class="link" href="mailto:hello@holdsy.app?subject=Holdsy%20Studio">Talk to us about Studio</a>.</p><p class="err"></p><button class="btn" style="width:100%">Start free trial</button></form>' + (xmasOn() ? '<div style="margin-top:14px">' + xmasStrip() + '<p class="small muted" style="margin:6px 0 0">Start your trial, then go to Settings → Your plan and pay any time before Christmas Day to lock in half price.</p></div>' : "") +
-    '<p class="small muted" style="text-align:center;margin-top:14px">Been invited to a team? Use the link in your invite email.<br><button class="link" data-act="signout">Sign out</button></p></div></div>';
-  $("#of [name=cur]").addEventListener("change", function (e) { document.querySelectorAll("#of .pp").forEach(function (x) { x.innerHTML = trialPrice(x.dataset.plan, e.target.value); }); });
-  $("#of [name=country]").addEventListener("change", function (e) { var cs = $("#of [name=cur]"); var v = e.target.value === "US" ? "USD" : "GBP"; if (cs.value !== v) { cs.value = v; cs.dispatchEvent(new Event("change")); } });
-  $("#of").addEventListener("submit", async function (e) {
-    e.preventDefault(); var el = e.target.elements, b = e.target.querySelector(".btn"); b.disabled = true;
+  var nm = (S.user.user_metadata && S.user.user_metadata.name) || "", us = signupUS();
+  var ob = S.ob || (S.ob = { step: 2, name: "", me: nm, ind: /theatre/i.test(location.search + location.hash) ? "theatre" : "", country: us ? "US" : "GB", cur: us ? "USD" : "GBP", plan: wantedPlan(), interval: wantedInterval() });
+  if (ob.step === 3) return obPlanStep(ob);
+  var ind = ob.ind || "production";
+  app.innerHTML = obShell(2,
+    '<h1 class="ob-h">Set up your company</h1><p class="ob-sub">We use this to tailor Holdsy to the way you crew. You can change all of it later in Settings.</p>' +
+    '<form id="of"><label>Company name<input name="name" required maxlength="120" value="' + esc(ob.name) + '" placeholder="e.g. Northern Lights Productions" aria-describedby="co-help"></label><p class="small muted" id="co-help" style="margin:-6px 0 12px">Crew see this name when Holdsy asks if they\'re free.</p>' +
+    '<label>Your name<input name="me" required value="' + esc(ob.me) + '"></label>' +
+    '<fieldset class="ob-ind"><legend>What do you mostly crew?</legend><div>' + OB_IND.map(function (x) { return '<label><input type="radio" name="ind" value="' + x[0] + '"' + (ind === x[0] ? " checked" : "") + '><span><i aria-hidden="true">' + x[2] + "</i>" + x[1] + "</span></label>"; }).join("") + "</div></fieldset>" +
+    '<div class="f"><label>Country<select name="country"><option value="GB">United Kingdom</option><option value="US"' + (ob.country === "US" ? " selected" : "") + '>United States</option><option value="XX"' + (ob.country === "XX" ? " selected" : "") + '>Somewhere else</option></select></label>' +
+    '<label>Currency<select name="cur"><option value="GBP">£ GBP</option><option value="EUR"' + (ob.cur === "EUR" ? " selected" : "") + '>€ EUR</option><option value="USD"' + (ob.cur === "USD" ? " selected" : "") + '>$ USD</option></select></label></div>' +
+    '<p class="small muted" style="margin:-4px 0 14px">Currency is used for your crew rates, quotes and invoices, and for your plan price.</p>' +
+    '<p class="err"></p><button class="btn ob-go">Continue</button></form>' +
+    '<p class="small muted ob-alt">Been invited to a team? Use the link in your invite email. <button class="link" data-act="signout">Sign out</button></p>',
+    obArt("star-eyes", OB_TAGS[ind], obIndCap(ind)));
+  var f = $("#of");
+  function keep() { var el = f.elements; ob.name = el.name.value; ob.me = el.me.value; var r = f.querySelector("[name=ind]:checked"); ob.ind = r ? r.value : ""; ob.country = el.country.value; ob.cur = el.cur.value; }
+  f.querySelectorAll("[name=ind]").forEach(function (r) {
+    r.addEventListener("change", function () {
+      var k = r.value, tags = app.querySelectorAll(".ob-tag");
+      OB_TAGS[k].forEach(function (t, i) { if (tags[i]) { tags[i].textContent = t; tags[i].classList.remove("pop"); void tags[i].offsetWidth; tags[i].classList.add("pop"); } });
+      var cap = app.querySelector(".ob-cap"); if (cap) cap.innerHTML = obIndCap(k);
+    });
+  });
+  f.elements.country.addEventListener("change", function (e) { if (e.target.value === "US") f.elements.cur.value = "USD"; else if (e.target.value === "GB") f.elements.cur.value = "GBP"; });
+  f.addEventListener("submit", function (e) { e.preventDefault(); keep(); ob.name = ob.name.trim(); ob.me = ob.me.trim(); ob.step = 3; obPlanStep(ob); window.scrollTo(0, 0); });
+}
+function obIndCap(k) {
+  var words = { production: ["shoot day", "all types of production"], tv: ["record day", "TV"], film: ["shoot day", "film"], theatre: ["show and rehearsal", "theatre"] }[k] || ["shoot day", "production"];
+  return "<b>Holdsy, set up for " + esc(words[1]) + "</b><p>Your role list starts with " + esc(OB_TAGS[k].slice(0, 3).join(", ")) + " and more, and crew messages talk about the " + esc(words[0]) + ".</p><p>Prices, quotes and invoices use your currency. Type any role you like; nothing is fixed.</p>";
+}
+function obPlanStep(ob) {
+  var cur = ob.cur || "GBP", xm = xmasOn();
+  function price(k) {
+    if (ob.interval === "year") return '<span class="tp-free">Free for 14 days</span><span class="tp-then">then <b>' + yearOf(k, cur) + "/year</b></span><span class=\"tp-note\">Works out at " + perMonthYearly(k, cur) + "/month</span>";
+    return '<span class="tp-free">Free for 14 days</span><span class="tp-then">then <b>' + priceOf(k, cur) + "/month</b></span>" + (xm ? '<span class="tp-note">Christmas: ' + halfOf(k, cur) + "/month for 12 months if you pay by 8 Jan</span>" : '<span class="tp-note">Cancel any time</span>');
+  }
+  app.innerHTML = obShell(3,
+    '<div class="ob-plan-h"><div><h1 class="ob-h">Pick the plan to try</h1><p class="ob-sub">Free for 14 days with no card. Switch plans any time while you try it.</p></div><img src="/media/mascot/sorted.webp" alt="" width="85" height="100"></div>' +
+    (xm && ob.interval !== "year" ? xmasStrip() : "") +
+    '<form id="of">' + intervalSwitch(ob.interval, "int") + (xm && ob.interval === "year" ? '<p class="small muted" style="margin:-8px 0 14px">The Christmas half-price offer is on monthly plans only.</p>' : "") +
+    '<div class="ob-plans">' + ["solo", "production"].map(function (k) {
+      return '<label class="ob-plan"><input type="radio" name="plan" value="' + k + '"' + (ob.plan === k ? " checked" : "") + ">" + (k === "production" ? '<em class="ob-pop">Most teams</em>' : "") +
+        "<b>" + esc(PLANS[k].name) + '</b><span class="small muted">' + esc(PLANS[k].blurb) + '</span><span class="pp">' + price(k) + "</span>" +
+        "<ul>" + OB_FEAT[k].map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul></label>";
+    }).join("") +
+    '<div class="ob-plan ob-studio"><b>Studio</b><span class="small muted">' + esc(PLANS.studio.blurb) + '</span><span class="pp"><span class="tp-free">From ' + priceOf("studio", cur) + '/month</span><span class="tp-note">Set up with our team</span></span><ul>' + OB_FEAT.studio.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + '</ul><a class="btn btn-line btn-sm" href="mailto:hello@holdsy.app?subject=Holdsy%20Studio">Talk to us</a></div></div>' +
+    '<div class="ob-foot"><button type="button" class="btn btn-ghost" data-ob-back>← Back</button><div><p class="err"></p><button class="btn ob-go">Start my free trial</button></div></div>' +
+    '<p class="small muted ob-fine" style="text-align:right">Nothing is taken today. Near the end of your trial we\'ll ask if you want to carry on' + (ob.interval === "year" ? ", paying yearly" : "") + '. Prices exclude VAT where it applies.</p></form>',
+    null, true);
+  var f = $("#of");
+  app.querySelectorAll("[data-int]").forEach(function (b) { b.addEventListener("click", function () { var p = f.querySelector("[name=plan]:checked"); if (p) ob.plan = p.value; ob.interval = b.getAttribute("data-int"); obPlanStep(ob); }); });
+  app.querySelector("[data-ob-back]").addEventListener("click", function () { var p = f.querySelector("[name=plan]:checked"); if (p) ob.plan = p.value; ob.step = 2; onboardView(); });
+  f.addEventListener("submit", async function (e) {
+    e.preventDefault(); var b = f.querySelector(".ob-go"); b.disabled = true;
     try {
       var tz = "Europe/London"; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || tz; } catch (x) { /* default */ }
-      var args = { p_name: el.name.value.trim(), p_my_name: el.me.value.trim(), p_currency: el.cur.value, p_timezone: tz, p_plan: (e.target.querySelector("[name=plan]:checked") || {}).value || "production" };
-      if (el.country.value === "US") args.p_timezone = usZone(tz); // UK sign-ups send exactly what they always have
+      var plan = (f.querySelector("[name=plan]:checked") || {}).value || "production";
+      var args = { p_name: ob.name, p_my_name: ob.me, p_currency: cur, p_timezone: tz, p_plan: plan };
+      if (ob.country === "US") args.p_timezone = usZone(tz); // UK sign-ups send exactly what they always have
       var cid = q(await sb.rpc("create_company", args));
-      if (el.country.value === "US") q(await sb.from("companies").update({ country: "US" }).eq("id", cid));
-      if (el.ind && el.ind.value !== "production") { try { q(await sb.from("companies").update({ industry: el.ind.value }).eq("id", cid)); } catch (x) { console.warn(x); } }
+      if (ob.country === "US") q(await sb.from("companies").update({ country: "US" }).eq("id", cid));
+      if (ob.ind && ob.ind !== "production") { try { q(await sb.from("companies").update({ industry: ob.ind }).eq("id", cid)); } catch (x) { console.warn(x); } }
+      setWantedInterval(ob.interval);
       try { localStorage.removeItem("holdsy-plan"); } catch (x) { /* storage off */ }
       try { localStorage.setItem("holdsy-company", cid); } catch (x) { /* storage off */ }
-      S.cid = cid;
+      S.cid = cid; S.ob = null;
       S.inviteMsg = "You're in! Your 14-day free trial has started. No card needed."; S.inviteBad = false;
       try { history.replaceState(null, "", "/app.html#today"); } catch (x) { /* old browser */ }
       await boot();
-    } catch (x) { e.target.querySelector(".err").textContent = friendly(x); b.disabled = false; }
+    } catch (x) { f.querySelector(".err").textContent = friendly(x); b.disabled = false; }
   });
 }
 function pendingInvite() {
@@ -1659,8 +1753,10 @@ function billingBlock(c, cur) {
     out += '<p class="small" style="margin:10px 0 6px"><b>' + (live ? "Choose your plan" : "Choose a plan to keep going") + "</b>" + (trial && !xmasOn() ? " · you won't be charged until your trial ends" : "") + "</p>";
     var xm = xmasOn();
     if (xm) out += xmasStrip();
-    out += '<div class="toolbar" style="margin:0">' + ["solo", "production"].map(function (p) { return '<button class="btn btn-sm' + (p === planKey() ? "" : " btn-line") + '" data-act="billing-checkout" data-plan="' + p + '">' + esc(PLANS[p].name) + " · " + (xm ? "<s>" + priceOf(p, cur) + "</s> " + halfOf(p, cur) : priceOf(p, cur)) + "/mo</button>"; }).join("") + '<a class="btn btn-sm btn-ghost" href="mailto:hello@holdsy.app?subject=Holdsy%20Studio">Studio: talk to us</a></div>';
-    out += '<p class="small muted" style="margin:6px 0 0">' + (xm ? "Half price for your first 12 months, then the full monthly price. Paid today, so the offer is yours even if your trial has days left. " : "") + "Secure checkout by Stripe. Cancel any time.</p>";
+    var yr = wantedInterval() === "year";
+    out += intervalSwitch(yr ? "year" : "month", "act=\"bill-int\" data-int");
+    out += '<div class="toolbar" style="margin:0">' + ["solo", "production"].map(function (p) { return '<button class="btn btn-sm' + (p === planKey() ? "" : " btn-line") + '" data-act="billing-checkout" data-plan="' + p + '">' + esc(PLANS[p].name) + " · " + (yr ? yearOf(p, cur) + "/yr" : (xm ? "<s>" + priceOf(p, cur) + "</s> " + halfOf(p, cur) : priceOf(p, cur)) + "/mo") + "</button>"; }).join("") + '<a class="btn btn-sm btn-ghost" href="mailto:hello@holdsy.app?subject=Holdsy%20Studio">Studio: talk to us</a></div>';
+    out += '<p class="small muted" style="margin:6px 0 0">' + (yr ? "Paid once a year: two months free compared with monthly." + (trial ? " Your trial days are kept, so nothing is taken until it ends. " : " ") + (xm ? "The Christmas half-price offer is on monthly plans only. " : "") : xm ? "Half price for your first 12 months, then the full monthly price. Paid today, so the offer is yours even if your trial has days left. " : "") + "Secure checkout by Stripe. Cancel any time.</p>";
   }
   return out + "</div>";
 }
@@ -1673,7 +1769,7 @@ function billingBanner() {
 }
 async function billingGo(action, plan, b, from) {
   await run(async function () {
-    var r = await sb.functions.invoke("holdsy-billing", { body: { action: action, company_id: S.cid, plan: plan, interval: "month", from: from || "" } });
+    var r = await sb.functions.invoke("holdsy-billing", { body: { action: action, company_id: S.cid, plan: plan, interval: wantedInterval(), from: from || "" } });
     if (r.error) { var m = ""; try { m = (await r.error.context.json()).error; } catch (x) { /* no body */ } throw new Error(m || "Billing isn't available right now. Please try again."); }
     if (!r.data || !r.data.url) throw new Error("Billing isn't available right now. Please try again.");
     location.href = r.data.url;
@@ -2546,6 +2642,7 @@ document.addEventListener("click", async function (e) {
     else if (a === "give-export") { await run(async function () { var rows = q(await sb.rpc("admin_giveaway_entries")) || []; if (!rows.length) { toast("No giveaway entries yet"); return; } var F = { under_20: "Under 20", "20_100": "20-100", "100_plus": "100+" }; var csv = "Entered,Name,Role,Email,Company,Website,Freelancers a year,Books crew by,Other,Most annoying part,Mobbr listing,Holdsy updates,Status\n" + rows.map(function (r) { return [r.created_at ? r.created_at.slice(0, 16).replace("T", " ") : "", r.name, r.role, r.email, r.company_name, r.website, F[r.freelancers_per_year] || r.freelancers_per_year, (r.booking_methods || []).join("; "), r.booking_other, r.pain_point, r.list_on_crewandco ? "Yes" : "No", r.marketing_opt_in ? "Yes" : "No", r.status].map(csvCell).join(","); }).join("\n"); var a2 = document.createElement("a"); a2.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a2.download = "holdsy-giveaway-entries.csv"; a2.click(); toast(rows.length + " entr" + (rows.length === 1 ? "y" : "ies") + " exported"); }, b); }
     else if (a === "mkt-export") { await run(async function () { var rows = q(await sb.rpc("admin_marketing_list")) || []; if (!rows.length) { toast("Nobody has signed up for updates yet"); return; } var csv = "Email,Name,Company,Source,Agreed on\n" + rows.map(function (r) { return [r.email, r.name, r.company_name, r.source, r.consent_at ? r.consent_at.slice(0, 10) : ""].map(csvCell).join(","); }).join("\n"); var a2 = document.createElement("a"); a2.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a2.download = "holdsy-marketing-list.csv"; a2.click(); toast(rows.length + " contact" + (rows.length === 1 ? "" : "s") + " exported"); }, b); }
     else if (a === "card-go") { var cp = (document.querySelector("[name=cplan]:checked") || {}).value || "production"; try { await billingGo("checkout", cp, b, "signup"); } catch (x) { var er = document.querySelector(".box .err"); if (er) er.textContent = friendly(x); } }
+    else if (a === "bill-int") { setWantedInterval(b.getAttribute("data-int")); render(); }
     else if (a === "billing-checkout" || a === "billing-portal") { await billingGo(a === "billing-portal" ? "portal" : "checkout", b.getAttribute("data-plan"), b); }
     else if (a === "set-plan") { var np = b.getAttribute("data-plan"); if (!confirm("Switch to " + PLANS[np].name + "?")) return; await run(async function () { q(await sb.rpc("set_plan", { p_company: S.cid, p_plan: np })); await refresh(); toast("You're now trying " + PLANS[np].name); }, b); }
     else if (a === "view-as") { try { var vv = b.getAttribute("data-plan"); if (vv) localStorage.setItem("holdsy-view-as", vv); else localStorage.removeItem("holdsy-view-as"); } catch (x) { /* storage off */ } render(); toast(b.getAttribute("data-plan") ? "Previewing " + PLANS[b.getAttribute("data-plan")].name : "Back to your real plan"); }
