@@ -15,6 +15,7 @@
 <meta property="og:image" content="https://holdsy.app/icons/holdsy-512.png">
 <meta property="og:locale" content="en_GB">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoObject","name":"How Holdsy for Creators works","description":"A 3-minute walk through Holdsy for Creators: brand deals, shoot plans, the content planner, calendar, quotes and invoices, collaborators and your media kit.","thumbnailUrl":"https://holdsy.app/media/creators-how-it-works-poster.jpg","contentUrl":"https://holdsy.app/media/creators-how-it-works.mp4","uploadDate":"2026-12-17","duration":"PT3M1S"}</script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"SoftwareApplication","name":"Holdsy","url":"https://holdsy.app/creators","applicationCategory":"BusinessApplication","applicationSubCategory":"Content planning, brand deals and shoots for content creators","operatingSystem":"Web","offers":[{"@type":"Offer","name":"Creator","price":"19","priceCurrency":"GBP","url":"https://holdsy.app/creators#pricing"}]}
 </script>
@@ -486,6 +487,19 @@ footer a{color:var(--k)}
 .ptoggles{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
 .price-top .ptoggles .cur.ival{margin-right:0}
 @media (max-width:760px){.ptoggles{justify-content:flex-start}}
+/* How it works video (17 Dec 2026) */
+.watch-line{margin-top:18px}
+.watch-link{display:inline-flex;align-items:center;gap:8px;color:#fff;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.watch .sec-head{margin-left:auto;margin-right:auto;text-align:center}
+.watch-box{position:relative;max-width:1040px;margin:0 auto;border-radius:18px;overflow:hidden;background:#1C3019;box-shadow:0 30px 80px rgba(16,16,16,.18)}
+.watch-box video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#1C3019}
+.watch-play{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);width:84px;height:84px;border-radius:50%;border:0;background:var(--m);color:var(--g);display:grid;place-items:center;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.3);transition:transform .15s}
+.watch-play:hover{transform:translate(-50%,-50%) scale(1.06)}
+.watch-play svg{margin-left:4px}
+.watch-box.on .watch-play{display:none}
+.watch-fail{text-align:center;margin-top:12px}
+.watch-cta{display:flex;justify-content:center;margin-top:28px}
+@media (max-width:640px){.watch-play{width:64px;height:64px}}
 </style>
 <style>
 .hero.fl-hero{background:radial-gradient(1200px 600px at 85% 20%,#1f3b2a 0%,#101a14 60%)!important}.fl-hero::before{display:none}
@@ -503,6 +517,7 @@ footer a{color:var(--k)}
 <div class="wrap">
 <a href="/" class="logo" aria-label="Holdsy home"><svg class="badge-mark" viewBox="0 0 400 400" aria-hidden="true" focusable="false"><circle cx="200" cy="200" r="196" fill="#1C3019"/><g transform="translate(100 100)" fill="none" stroke="#2BFF9E" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><line x1="45" y1="30" x2="45" y2="170"/><line x1="155" y1="30" x2="155" y2="170"/><polyline points="70,108 98,136 150,80"/></g></svg>Holdsy</a>
 <nav class="links" aria-label="Main">
+<a href="#watch">How it works</a>
 <a href="#tools">Tools</a>
 <a href="#jobs">Shoot types</a>
 <a href="#pricing">Pricing</a>
@@ -525,6 +540,7 @@ footer a{color:var(--k)}
 <a href="/app.html#signup-creator" class="btn">Start your free trial</a>
 <a href="#pricing" class="btn btn-line"><span data-xmas>&pound;15 a month this Christmas</span><span class="no-xmas">&pound;19 a month after</span></a>
 </div>
+<p class="watch-line"><a href="#watch" class="watch-link" data-watch><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg> Watch how it works (3 minutes)</a></p>
 <ul class="checks">
 <li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>14 days free. No card needed</li>
 <li><span class="tick" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,6.5 5,9 10,3"/></svg></span>No commission, ever</li>
@@ -554,6 +570,21 @@ footer a{color:var(--k)}
 <p class="app-foot">&pound;1,200 fee &middot; invoice goes out when all 3 are live</p>
 </div>
 </div>
+</div>
+</section>
+
+<section class="sec watch" id="watch" aria-labelledby="watch-t">
+<div class="wrap">
+<div class="sec-head tc"><span class="eyebrow">See it in action</span><h2 id="watch-t">How Holdsy for Creators works.</h2><p>A 3-minute walk through the real app: brand deals, shoots, content, your calendar, getting paid and your media kit.</p></div>
+<div class="watch-box">
+<video controls playsinline preload="none" poster="/media/creators-how-it-works-poster.jpg" aria-label="How Holdsy for Creators works, 3-minute video">
+<source src="/media/creators-how-it-works.mp4" type="video/mp4">
+<track kind="captions" src="/media/creators-how-it-works.vtt" srclang="en" label="English">
+</video>
+<button type="button" class="watch-play" aria-label="Play the video"><svg viewBox="0 0 16 16" width="30" height="30" aria-hidden="true"><path d="M4.5 2.5v11l9-5.5z" fill="currentColor"/></svg></button>
+</div>
+<p class="watch-fail" hidden>This browser couldn't play the video. <a href="/media/creators-how-it-works.mp4" target="_blank" rel="noopener">Open it in a new tab</a>.</p>
+<div class="watch-cta"><a href="/app.html#signup-creator" class="btn">Start your free trial</a></div>
 </div>
 </section>
 
@@ -635,5 +666,14 @@ footer a{color:var(--k)}
 </div>
 </footer>
 <script>if(Date.now()>=Date.parse("2027-01-09T00:00:00Z")){document.querySelectorAll("[data-xmas]").forEach(function(e){e.remove();});document.querySelectorAll(".no-xmas").forEach(function(e){e.classList.remove("no-xmas");});}</script>
+<script>
+/* How it works video: big play button, hero link scrolls to it and starts it */
+(function(){var box=document.querySelector('.watch-box');if(!box)return;var v=box.querySelector('video'),b=box.querySelector('.watch-play');
+function play(){box.classList.add('on');try{var p=v.play();if(p&&p.catch)p.catch(function(){});}catch(e){}}
+b.addEventListener('click',play);v.addEventListener('play',function(){box.classList.add('on');});
+v.addEventListener('error',function(){document.querySelector('.watch-fail').hidden=false;},true);
+[].forEach.call(document.querySelectorAll('[data-watch]'),function(a){a.addEventListener('click',function(e){e.preventDefault();document.getElementById('watch').scrollIntoView({behavior:'smooth',block:'start'});history.replaceState(null,'','#watch');setTimeout(play,500);});});
+})();
+</script>
 </body>
 </html>
