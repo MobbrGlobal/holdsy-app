@@ -924,12 +924,31 @@ function availBlock(c) {
     '<p class="small muted" style="margin:0 0 10px">' + esc(first(c.name) || "They") + "'s private link lets them mark days they can't work. Holdsy won't ask them about those dates. Their emails from Holdsy include it too.</p>" +
     (c.cal_token ? '<p class="small muted" style="margin:0 0 10px">Their link also lets them add their bookings with you to their phone calendar. <button type="button" class="link" data-act="copy" data-text="' + esc(calUrl("k", c.cal_token)) + '">Copy their calendar link</button></p>' : "") + '<div class="toolbar" style="margin:0"><button type="button" class="btn btn-sm" data-act="avail-send" data-id="' + esc(c.id) + '">Email them the link</button><button type="button" class="btn btn-sm btn-line" data-act="avail-copy" data-id="' + esc(c.id) + '">Copy link</button><a class="btn btn-sm btn-ghost" href="' + esc(availLink(c)) + '" target="_blank" rel="noopener">Open calendar</a></div></div></div>';
 }
-// People worth asking: have an email and haven't updated in the last 30 days.
-function availTargets() { var cut = Date.now() - 30 * 864e5; return S.crew.filter(function (c) { return c.email && (!c.avail_updated_at || new Date(c.avail_updated_at).getTime() < cut); }); }
+// People worth asking: have an email and haven't updated in the last 30 days. These start ticked.
+function availStale(c) { return !c.avail_updated_at || new Date(c.avail_updated_at).getTime() < Date.now() - 30 * 864e5; }
 function availAllForm() {
-  var t = availTargets();
-  openDrawer("Ask crew for their availability", t.length ? '<p style="margin-top:0">Holdsy will email <b>' + t.length + "</b> " + (t.length === 1 ? "person" : "people") + " their private link to mark the days they can't work. Anyone who's updated in the last 30 days is left out.</p>" + '<ul class="rows">' + t.slice(0, 50).map(function (c) { return "<li>" + av(c.name) + '<div class="grow"><b>' + esc(c.name) + '</b><div class="small muted">' + esc(c.email) + "</div></div></li>"; }).join("") + "</ul>" + (t.length > 50 ? '<p class="small muted">and ' + (t.length - 50) + " more</p>" : "") : '<div class="empty">Everyone\'s updated their availability in the last 30 days.</div>',
-    '<button class="btn btn-line" data-close>Cancel</button>' + (t.length ? '<button class="btn" data-act="avail-all-go">Send ' + t.length + " link" + (t.length === 1 ? "" : "s") + "</button>" : ""));
+  var norm = function (s) { return String(s || "").toLowerCase(); };
+  var list = S.crew.filter(function (c) { return c.email; }).sort(function (a, b) { return (availStale(b) - availStale(a)) || String(a.name).localeCompare(b.name); });
+  var noEmail = S.crew.length - list.length;
+  if (!list.length) { openDrawer("Ask crew for their availability", '<div class="empty">None of your crew have an email address yet. Add one to their profile and you can send them their link.</div>', '<button class="btn btn-line" data-close>Close</button>'); return; }
+  openDrawer("Ask crew for their availability", '<p style="margin-top:0">Tick who to email. Each person gets their private link to mark the days they can\'t work. Anyone who hasn\'t updated in the last 30 days is ticked to start with.</p>' +
+    (list.length > 8 ? '<input id="avq" class="search" placeholder="Search your crew" style="margin-bottom:10px">' : "") +
+    '<div class="toolbar" style="margin:0 0 8px"><label class="inline" style="margin:0;cursor:pointer"><input type="checkbox" id="avall"> <b>Select all</b></label><span class="sp"></span><button type="button" class="link small" id="avnone">Clear</button></div>' +
+    '<ul class="rows" id="avlist">' + list.map(function (c) { return '<li data-s="' + esc(norm(c.name + " " + c.role + " " + c.town)) + '"><label class="inline grow" style="margin:0;cursor:pointer"><input type="checkbox" class="avsel" value="' + esc(c.id) + '"' + (availStale(c) ? " checked" : "") + ">" + av(c.name) + '<span class="grow"><b>' + esc(c.name) + '</b><br><span class="small muted">' + esc([c.role, c.avail_updated_at ? "Updated " + ago(c.avail_updated_at) : "Never shared"].filter(Boolean).join(" · ")) + "</span></span></label></li>"; }).join("") + "</ul>" +
+    (noEmail ? '<p class="small muted">' + noEmail + (noEmail === 1 ? " person isn't" : " people aren't") + " shown because they have no email address.</p>" : "") + '<p class="err"></p>',
+    '<button class="btn btn-line" data-close>Cancel</button><button class="btn" data-act="avail-all-go" id="avgo">Send</button>');
+  var ul = $("#avlist"), all = $("#avall"), go = $("#avgo");
+  var shown = function () { return Array.prototype.filter.call(ul.querySelectorAll(".avsel"), function (x) { return x.closest("li").style.display !== "none"; }); };
+  var sync = function () {
+    var n = ul.querySelectorAll(".avsel:checked").length, v = shown(), on = v.filter(function (x) { return x.checked; }).length;
+    all.checked = v.length > 0 && on === v.length; all.indeterminate = on > 0 && on < v.length;
+    go.disabled = !n; go.textContent = n ? "Send " + n + " link" + (n === 1 ? "" : "s") : "Tick someone to send";
+  };
+  all.addEventListener("change", function () { shown().forEach(function (x) { x.checked = all.checked; }); sync(); });
+  $("#avnone").addEventListener("click", function () { ul.querySelectorAll(".avsel").forEach(function (x) { x.checked = false; }); sync(); });
+  ul.addEventListener("change", sync);
+  var sq = $("#avq"); if (sq) sq.addEventListener("input", function () { var v = norm(sq.value); ul.querySelectorAll("li").forEach(function (li) { li.style.display = li.dataset.s.indexOf(v) > -1 ? "" : "none"; }); sync(); });
+  sync();
 }
 // Fill the open crew form from a CV. Only empty fields are filled; nothing is saved until they press Save.
 async function fillFromCv(file) {
@@ -2674,8 +2693,8 @@ document.addEventListener("click", async function (e) {
     if (a === "avail-copy") { var cc = byId(S.crew, id); try { await navigator.clipboard.writeText(availLink(cc)); toast("Link copied"); } catch (x) { prompt("Copy this link", availLink(cc)); } return; }
     if (a === "avail-all") { availAllForm(); return; }
     if (a === "avail-all-go") {
-      var list = availTargets(), ok = 0, fail = 0; b.disabled = true; b.textContent = "Sending…";
-      for (var i = 0; i < list.length; i++) { var r0 = await sb.rpc("send_avail_link", { p_crew: list[i].id }); if (r0.error) fail++; else ok++; }
+      var list = Array.prototype.map.call(document.querySelectorAll("#avlist .avsel:checked"), function (x) { return x.value; }), ok = 0, fail = 0; if (!list.length) return; b.disabled = true; b.textContent = "Sending…";
+      for (var i = 0; i < list.length; i++) { var r0 = await sb.rpc("send_avail_link", { p_crew: list[i] }); if (r0.error) fail++; else ok++; }
       closeDrawer(); toast(ok + " link" + (ok === 1 ? "" : "s") + " sent" + (fail ? ", " + fail + " skipped" : "")); return;
     }
     if (a === "pwa-install") { if (await pwaInstall()) toast("Holdsy is on your home screen"); return; }
