@@ -547,6 +547,147 @@ h1,h2,h3{font-family:Manrope,Inter,sans-serif;font-weight:800;letter-spacing:-.0
 }
 @media (max-width:480px){.hx-tab-stats b{font-size:22px}.hx-tab-stats{gap:6px}.hx-tab-stats>div{padding:9px}.hero2 .ctas .btn{width:100%}}
 
+/* ===== Homepage v3 (17 Dec 2026): full brief, 13 sections ===== */
+body{background:var(--warm)}
+.sec{background:var(--warm)}.sec.sage{background:var(--mt)}
+.sec-head.mid{text-align:center;margin-left:auto;margin-right:auto;max-width:760px}
+.sec-head h2 .g{color:var(--accent)}
+.eyebrow{color:var(--accent)}
+.bframe{margin:0;background:#fff;border:1px solid #DCE3DD;border-radius:18px;overflow:hidden;box-shadow:0 30px 70px -34px rgba(21,60,53,.45)}
+.bbar{display:flex;align-items:center;gap:6px;height:32px;padding:0 14px;background:#EEF2EE;border-bottom:1px solid #DCE3DD}
+.bbar i{width:9px;height:9px;border-radius:50%;background:#C9D3CC}.bbar em{margin:0 auto;font-style:normal;font-size:11.5px;color:var(--mut);background:#fff;border-radius:6px;padding:2px 26px}
+.bframe img{display:block;width:100%;height:auto}
+/* 1 hero */
+.h3{position:relative;overflow:hidden;background:radial-gradient(800px 520px at 85% 15%,rgba(120,201,155,.30),transparent 62%),var(--warm);padding:76px 0 46px}
+.h3g{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:40px;align-items:center}
+.h3 h1{font-size:clamp(44px,5.6vw,78px);line-height:1;letter-spacing:-.045em;color:var(--g);margin:18px 0 22px}
+.h3 .lead{font-size:20px;color:#3E4A46;max-width:500px;margin:0 0 30px}
+.h3 .ctas{display:flex;gap:12px;flex-wrap:wrap}.h3 .ctas .btn{min-height:56px;padding:0 26px;font-size:16px}
+.h3 .pill-tag{background:#fff;border:1px solid #DDE3DE;color:var(--g)}
+.chips4{list-style:none;padding:0;margin:28px 0 0;display:grid;grid-template-columns:repeat(2,max-content);gap:10px 22px;font-size:14.5px;color:#3E4A46}
+.chips4 li{display:flex;align-items:center;gap:8px}
+.chips4 li::before{content:"";width:18px;height:18px;border-radius:50%;flex:none;background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='2.5,6.5 5,9 9.5,3.5'/%3E%3C/svg%3E") center/11px no-repeat}
+.h3v{position:relative;padding:30px 0 40px}
+.h3shot{transform:perspective(1600px) rotateY(-8deg) rotateX(2deg);transform-origin:left center;margin-right:-60px}
+.h3m{position:absolute;right:-10px;bottom:-14px;width:min(300px,40%);height:auto;filter:drop-shadow(0 22px 26px rgba(21,60,53,.35));animation:bob 5s ease-in-out infinite}
+.hfloat{position:absolute;display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #E1E7E2;border-radius:14px;padding:10px 12px;box-shadow:0 16px 34px -18px rgba(21,60,53,.45);font-size:13px;line-height:1.25}
+.hfloat small{display:block;color:var(--mut);font-size:11.5px}
+.hfloat.f1{left:-28px;top:52%;animation:bob 6s ease-in-out infinite}.hfloat.f2{left:14%;bottom:-6px;animation:bob 7s ease-in-out -2s infinite}
+.hav{width:32px;height:32px;border-radius:50%;background:var(--mt);color:var(--g);display:grid;place-items:center;font-weight:700;font-size:12px;flex:none}
+.htg{font-size:11.5px;font-weight:700;border-radius:999px;padding:4px 10px;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
+.htg::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.htg.ok{background:#DFF1E5;color:#2B7A47}.htg.am{background:#FFF0D4;color:#8A5300}.htg.gy{background:#EDF0EE;color:#5C6670}
+.sample{max-width:1240px;margin:26px auto 0;padding:0 24px;font-size:12.5px;color:var(--mut);text-align:right}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+/* 2 problem */
+.pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:40px}
+.pc{background:#fff;border:1px solid #DCE6DF;border-radius:18px;padding:24px;box-shadow:0 12px 30px -24px rgba(21,60,53,.4)}
+.pc h3{font-size:19px;margin:14px 0 6px;color:var(--g)}.pc p{margin:0;color:#4A5651;font-size:15.5px}
+.pi{width:46px;height:46px;border-radius:14px;background:var(--mt);display:grid;place-items:center}
+.pi svg{width:24px;height:24px;fill:none;stroke:var(--g);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* 3 intro */
+.flow{display:grid;grid-template-columns:minmax(0,.75fr) minmax(0,1.25fr);gap:36px;align-items:center;margin-top:40px}
+.flow-steps{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.flow-steps button{width:100%;display:flex;gap:14px;align-items:flex-start;text-align:left;background:transparent;border:1px solid transparent;border-radius:16px;padding:14px 16px;font:inherit;color:var(--k);cursor:pointer;transition:background .2s,border-color .2s}
+.flow-steps button:hover{background:#fff;border-color:#E1E7E2}
+.flow-steps button[aria-selected=true]{background:#fff;border-color:#CFE0D5;box-shadow:0 14px 30px -22px rgba(21,60,53,.5)}
+.flow-steps b{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--mt);color:var(--g);font-size:14px}
+.flow-steps button[aria-selected=true] b{background:var(--g);color:#fff}
+.flow-steps span{font-weight:700;font-size:16px}.flow-steps small{display:block;font-weight:400;color:var(--mut);font-size:14px;margin-top:2px}
+.flow-shot img{transition:opacity .25s}
+.flow-shot.phone{max-width:340px;margin:0 auto;border-radius:30px}.flow-shot.phone .bbar{display:none}
+/* 4 how */
+.steps4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:40px;counter-reset:s}
+.hst{background:#fff;border:1px solid #DCE6DF;border-radius:18px;padding:22px 20px 20px;display:flex;flex-direction:column;position:relative}
+.hst h3{font-size:18px;color:var(--g);margin:12px 0 6px}.hst p{margin:0 0 16px;color:#4A5651;font-size:15px;flex:1}
+.hsn{width:34px;height:34px;border-radius:10px;background:var(--g);color:#fff;font-weight:800;display:grid;place-items:center}
+.hcrop{aspect-ratio:16/10;border-radius:12px;border:1px solid #E1E7E2;background:var(--img) var(--x,50%) var(--y,50%)/240% auto no-repeat,#F7F8F5}
+/* 5 crew */
+.crewband{background:var(--g);color:#fff}
+.crewband h2{color:#fff}.crewband .eyebrow{color:#78C99B}.crewband .lead{color:#D5E4DC;font-size:19px}
+.cbg{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:56px;align-items:center}
+.cpts{list-style:none;padding:0;margin:26px 0 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.cpts li{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:14px 16px}
+.cpts b{display:block;color:#fff}.cpts span{color:#BFD3CA;font-size:14.5px}
+.cfig{margin:0;position:relative;padding-top:96px}
+.cpeek{position:absolute;top:0;left:50%;transform:translateX(-50%);width:min(260px,70%);height:auto;z-index:1}
+.ccard{background:#fff;color:var(--k);border-radius:20px;padding:18px;box-shadow:0 30px 60px -30px rgba(0,0,0,.6);position:relative}
+.ccard .cr{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid #EEF1EE;font-size:14px}.ccard .cr>div{flex:1}
+.ccard .cr small{display:block;color:var(--mut);font-size:12px}
+.ccard p{margin:10px 4px 0;font-size:12.5px;color:var(--mut)}
+/* 6 industries */
+.ind{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:40px}
+.indc{border-radius:22px;padding:28px;color:#fff;position:relative;overflow:hidden;min-height:330px;display:flex;flex-direction:column}
+.indc.tv{background:linear-gradient(150deg,#1E5446,#153C35)}.indc.film{background:linear-gradient(150deg,#2B3A3F,#1B2427)}.indc.theatre{background:linear-gradient(150deg,#2E6B4F,#1E5446)}
+.indc h3{font-size:34px;color:#fff;margin:auto 0 4px}.indc .ss{color:#78C99B;font-weight:700;margin:0 0 10px}.indc p{color:#D2E0D9;font-size:15px;margin:0}
+.ii{width:72px;height:72px}.ii svg{width:100%;height:100%;fill:none;stroke:#78C99B;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.indc::after{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(120,201,155,.25),transparent 70%)}
+/* 7 features */
+.fgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:40px}
+.fc{background:#fff;border:1px solid #DCE6DF;border-radius:18px;padding:22px;position:relative;display:flex;flex-direction:column;transition:transform .2s,box-shadow .2s}
+.fc:hover{transform:translateY(-3px);box-shadow:0 20px 40px -28px rgba(21,60,53,.5)}
+.fc h3{font-size:18px;color:var(--g);margin:0 0 6px}.fc p{margin:0;color:#4A5651;font-size:15px}
+.fc .bn{margin-top:10px;font-weight:600;color:var(--accent);font-size:14px}
+.fc.big .hcrop{margin-top:16px}
+.fc .pb{position:absolute;top:18px;right:18px}.fc .pb+.pb{right:auto;top:18px;left:auto;margin-right:96px;right:18px;transform:translateX(-100%)}
+.fc .pb~h3{padding-right:100px}
+.pb{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.02em;background:var(--g);color:#fff;border-radius:999px;padding:3px 9px}
+.pb.uk{background:#EDF0EE;color:#5C6670}
+/* 8 meet */
+.meet{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:center}
+.mfig{display:flex;align-items:flex-end;justify-content:center;gap:6px;background:radial-gradient(circle at 50% 70%,#DDEBE2,transparent 70%);border-radius:28px;padding:30px 10px 20px}
+.mfig img{width:30%;height:auto}.mfig img.mid{width:36%;animation:bob 4.5s ease-in-out infinite}
+.meet h2{font-size:clamp(34px,4vw,52px);color:var(--g)}
+.meet .lead{font-size:19px;color:#3E4A46}
+.mlist{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:8px}
+.mlist li{display:flex;gap:10px;align-items:center}.mlist li::before{content:"✓";width:24px;height:24px;border-radius:50%;background:var(--mt);color:var(--g);display:grid;place-items:center;font-weight:800;font-size:13px;flex:none}
+/* 11 trust */
+.tgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:36px}
+.tc{background:#fff;border:1px solid #DCE6DF;border-radius:16px;padding:20px}.tc b{display:block;color:var(--g);font-size:16.5px;margin-bottom:4px}.tc span{color:#4A5651;font-size:14.5px}
+.tlinks{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:26px 0 0}
+.tlinks a{background:#fff;border:1px solid #CFDCD3;border-radius:999px;padding:9px 16px;font-weight:600;color:var(--g);text-decoration:none}.tlinks a:hover{border-color:var(--g)}
+/* 13 cta */
+.cta-mascot.wave{width:128px;transform-origin:50% 90%;animation:wave 3.4s ease-in-out infinite}
+@keyframes wave{0%,60%,100%{transform:rotate(0)}70%{transform:rotate(-6deg)}80%{transform:rotate(5deg)}90%{transform:rotate(-3deg)}}
+.cta-line{background:transparent!important;color:#fff!important;border-color:rgba(255,255,255,.5)!important}
+.faq{background:var(--warm)}
+/* reveal on scroll */
+.rv{opacity:0;transform:translateY(18px);transition:opacity .6s ease,transform .6s ease}
+.rv.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}.h3m,.hfloat,.mfig img.mid,.cta-mascot.wave{animation:none}.h3shot{transform:none}}
+@media (max-width:1100px){.steps4{grid-template-columns:repeat(2,minmax(0,1fr))}.fgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:980px){
+  .h3{padding:40px 0 30px}.h3g,.flow,.cbg,.meet{grid-template-columns:1fr}
+  .h3shot{transform:none;margin-right:0}.h3m{width:min(200px,42%);right:-6px;bottom:-20px}
+  .hfloat.f1{left:6px;top:auto;bottom:40%}.hfloat.f2{display:none}
+  .pgrid,.ind,.tgrid{grid-template-columns:1fr 1fr}
+  .flow-steps{grid-template-columns:1fr 1fr}.flow-steps small{display:none}
+  .indc{min-height:260px}
+}
+@media (max-width:620px){
+  .h3 h1{font-size:44px}.h3 .ctas .btn{width:100%}.chips4{grid-template-columns:1fr 1fr;font-size:13.5px;gap:8px 12px}
+  .pgrid,.ind,.tgrid,.steps4,.fgrid,.cpts{grid-template-columns:1fr}
+  .flow-steps{grid-template-columns:1fr}.flow-steps button{padding:10px 12px}
+  .sample{text-align:left}
+}
+
+/* v3 fixes */
+.h3 h1{font-size:clamp(40px,4.3vw,66px)}
+@media (min-width:981px){.h3 .ctas{flex-wrap:nowrap}.h3 .ctas .btn{padding:0 22px;font-size:15.5px}}
+.snip{display:block;width:100%;height:auto;border-radius:12px;border:1px solid #E1E7E2;box-shadow:0 10px 24px -18px rgba(21,60,53,.45);background:#fff}
+.hst .snip{margin-top:auto;max-height:200px;object-fit:cover;object-position:top}
+.fc.big .snip{margin-top:16px;max-height:210px;object-fit:cover;object-position:top}
+.pbs{display:flex;gap:6px;margin-bottom:10px}.fc .pb{position:static;transform:none;margin:0}.fc .pb~h3{padding-right:0}
+.fc.wide{grid-column:1/-1}
+.cfig{padding-top:120px}.cpeek{top:0;width:min(250px,64%)}.ccard{padding-top:28px}
+
+@media (min-width:981px){.h3g{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.btn{white-space:nowrap}
+.fc .pb+.pb{transform:none;margin:0;right:auto;left:auto}
+@media (min-width:621px){.steps4{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}}
+.hst{padding:24px}
+.hst .snip{max-height:240px}
+@media (max-width:620px){.steps4{grid-template-columns:1fr}.btn{white-space:normal}}
 </style>
 </head>
 <body>
@@ -562,11 +703,10 @@ h1,h2,h3{font-family:Manrope,Inter,sans-serif;font-weight:800;letter-spacing:-.0
 <div class="wrap">
 <a href="#top" class="logo" aria-label="Holdsy home"><svg class="badge-mark" viewBox="0 0 400 400" aria-hidden="true" focusable="false"><circle cx="200" cy="200" r="196" fill="#1C3019"/><g transform="translate(100 100)" fill="none" stroke="#2BFF9E" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><line x1="45" y1="30" x2="45" y2="170"/><line x1="155" y1="30" x2="155" y2="170"/><polyline points="70,108 98,136 150,80"/></g></svg>Holdsy</a>
 <nav class="links" aria-label="Main">
-<a href="#see-it">See it</a>
 <a href="#how">How it works</a>
-<a href="#tools">Tools</a>
 <a href="#features">Features</a>
 <a href="#pricing">Pricing</a>
+<a href="#trust">Security</a>
 <a href="/app.html" class="login">Log in</a>
 <a href="/app.html#signup" class="btn">Start free trial</a>
 </nav>
@@ -575,105 +715,70 @@ h1,h2,h3{font-family:Manrope,Inter,sans-serif;font-weight:800;letter-spacing:-.0
 
 <main id="top">
 
-<section class="hero2">
-<div class="wrap h2g">
-<div class="h2c">
-<span class="pill-tag"><i aria-hidden="true"></i>For TV, film &amp; theatre production</span>
-<h1>Your production office, <span class="hx-sw">sorted.<svg viewBox="0 0 220 18" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M4 12 C 60 4, 150 2, 216 9" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg></span></h1>
-<p class="lead">From crew availability and holds to confirmed bookings, paperwork and invoices. Holdsy keeps your production bookings organised, without the endless chasing.</p>
+<section class="h3" aria-labelledby="h3t">
+<div class="wrap h3g">
+<div class="h3c">
+<span class="pill-tag"><i aria-hidden="true"></i>Crew booking for TV, film &amp; theatre</span>
+<h1 id="h3t">Less chasing.<br><span class="hx-sw">Better bookings.<svg viewBox="0 0 220 18" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M4 12 C 60 4, 150 2, 216 9" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg></span></h1>
+<p class="lead">Your crew availability, holds, bookings, paperwork and invoices, all in one place.</p>
 <div class="ctas">
 <a href="/app.html#signup" class="btn btn-grad">Start your free 14-day trial</a>
 <button type="button" class="btn btn-pill tour-open">See how Holdsy works <span aria-hidden="true">›</span></button>
 </div>
-<ul class="checks2">
-<li>No commission on any booking</li>
-<li>14 days free, no card needed</li>
-<li><a href="#setup">Free set-up: we&rsquo;ll import your crew</a></li>
+<ul class="chips4">
+<li>No commission on bookings</li><li>14 days free</li><li>No card required</li><li>Your crew never pay</li>
 </ul>
 </div>
-<div class="h2v">
-<div class="h2bg" aria-hidden="true"></div>
-<div class="hx-tab" role="img" aria-label="Example of Holdsy's Today page: upcoming jobs with their booking status, crew awaiting a reply, paperwork and invoices to check">
-<img class="hx-peek" src="/media/mascot/psst.webp" alt="" width="356" height="224">
-<div class="hx-tab-in" aria-hidden="true">
-<div class="hx-tab-side"><b>holdsy</b><span class="on">Today</span><span>Jobs</span><span>Crew</span><span>Invoices</span><span>Clients</span><span>Settings</span></div>
-<div class="hx-tab-main">
-<div class="hx-tab-h"><strong>Upcoming jobs</strong><em>Today</em></div>
-<div class="hx-tab-list">
-<div><i class="hx-ic b">▣</i><b>The Lighthouse</b><small>Mon 12 Jan</small><span class="hx-tp ok">3 of 3 booked</span></div>
-<div><i class="hx-ic y">▣</i><b>City Lights</b><small>Thu 15 Jan</small><span class="hx-tp am">2 holds</span></div>
-<div><i class="hx-ic g">▣</i><b>The Next Chapter</b><small>Fri 16 Jan</small><span class="hx-tp bl">Asking crew</span></div>
-</div>
-<div class="hx-tab-stats">
-<div><small>Crew replies</small><b>24</b><span class="hx-d bl">Awaiting a reply</span></div>
-<div><small>Paperwork</small><b>3</b><span class="hx-d am">To check</span></div>
-<div><small>Crew invoices</small><b>2</b><span class="hx-d rd">Don&rsquo;t match</span></div>
+<div class="h3v">
+<figure class="bframe h3shot"><div class="bbar" aria-hidden="true"><i></i><i></i><i></i><em>holdsy.app</em></div><img src="/media/shots/today.webp" alt="Holdsy's Today page: six numbers to check first, then what needs you and what Holdsy has done" width="1600" height="1000" fetchpriority="high"></figure>
+<div class="hfloat f1" aria-hidden="true"><span class="hav">JH</span><div><b>Jess Hartley</b><small>DoP · The Lighthouse</small></div><span class="htg ok">Booked</span></div>
+<div class="hfloat f2" aria-hidden="true"><span class="hav">MA</span><div><b>Mo Ahmed</b><small>1st AC · 1st hold</small></div><span class="htg am">Maybe</span></div>
+<img class="h3m" src="/media/mascot/sorted.webp" alt="The Holdsy mascot giving a thumbs-up" width="300" height="380">
 </div>
 </div>
-</div>
-</div>
-</div>
-</div>
+<p class="sample">Screens show the real Holdsy app with sample crew and jobs.</p>
 </section>
 
-<section class="facts" aria-label="The basics">
+<section class="sec sage" id="problem" aria-labelledby="pt">
 <div class="wrap">
-<div class="fact"><span class="fact-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 16L16 8"/><circle cx="9" cy="9" r="1"/><circle cx="15" cy="15" r="1"/></svg></span><div>0% commission<small>You pay for the tool, never per booking</small></div></div>
-<div class="fact"><span class="fact-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 010 7M18 14.8c2 .7 3.2 2.4 3.6 5.2"/></svg></span><div>Crew never pay<small>Not a penny, members or not</small></div></div>
-<div class="fact"><span class="fact-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg></span><div>Bring your own crew list<small>Your people stay yours</small></div></div>
+<div class="sec-head mid"><span class="eyebrow">Sound familiar?</span><h2 id="pt">Production is chaotic enough. <span class="g">Holdsy isn&rsquo;t.</span></h2><p>The booking side of the job, as most production offices know it.</p></div>
+<div class="pgrid">
+<div class="pc rv"><span class="pi" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/><path d="M8 9h8M8 12h5"/></svg></span><h3>Chasing availability</h3><p>Forty messages to find out who&rsquo;s free on the Tuesday.</p></div>
+<div class="pc rv"><span class="pi" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></span><h3>Losing track of holds</h3><p>Who&rsquo;s your first hold, who&rsquo;s a second, and who said maybe last week?</p></div>
+<div class="pc rv"><span class="pi" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4M12 16h.01"/></svg></span><h3>Not knowing who&rsquo;s confirmed</h3><p>A thumbs-up in a group chat isn&rsquo;t a booking.</p></div>
+<div class="pc rv"><span class="pi" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9z"/><path d="M14 3v6h6"/></svg></span><h3>Searching for paperwork</h3><p>Start forms and insurance certificates in someone&rsquo;s downloads folder.</p></div>
+<div class="pc rv"><span class="pi" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></span><h3>Chasing invoices</h3><p>Crew invoices arriving anywhere, and the overdue one you hear about by phone.</p></div>
+<div class="pc rv"><span class="pi" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="7" rx="1.5"/><rect x="13" y="4" width="8" height="7" rx="1.5"/><rect x="3" y="13" width="8" height="7" rx="1.5"/><rect x="13" y="13" width="8" height="7" rx="1.5"/></svg></span><h3>Everything everywhere</h3><p>WhatsApp, email, spreadsheets and your memory, all holding a piece of it.</p></div>
+</div>
 </div>
 </section>
 
-<section class="sec setup-sec" id="setup">
+<section class="sec" id="intro" aria-labelledby="it">
 <div class="wrap">
-<div class="setup">
-<div>
-<span class="eyebrow">Free set-up</span>
-<h2>No time to set it up? We&rsquo;ll do it for you.</h2>
-<p>Send us your crew list, in whatever shape it&rsquo;s in: a spreadsheet, a Google Sheet or a phone contacts export. We&rsquo;ll import everyone, set up your account and invite your production manager. Then you get 14 days free to use it on a real job. No card needed.</p>
-<ul class="setup-steps">
-<li><b>1</b><span>Email us your crew list</span></li>
-<li><b>2</b><span>We set it all up, usually within a working day</span></li>
-<li><b>3</b><span>Use it free for 14 days, then pick a plan or walk away</span></li>
-</ul>
-</div>
-<div class="setup-cta"><img class="setup-mascot" src="/media/mascot/done.webp" alt="" width="158" height="240">
-<a href="mailto:hello@holdsy.app?subject=Set%20up%20Holdsy%20for%20me&amp;body=Hi%20Kieran%2C%0A%0APlease%20set%20Holdsy%20up%20for%20us.%0A%0ACompany%3A%20%0AMy%20name%20and%20role%3A%20%0AProduction%20manager%20to%20invite%20(name%20and%20email)%3A%20%0A%0AI%27ve%20attached%20our%20crew%20list%20(any%20spreadsheet%20or%20phone%20contacts%20export%20is%20fine).%0A" class="btn btn-mint">Set it up for me</a>
-<a href="/app.html#signup" class="btn btn-line-dark">Or start it yourself</a>
-<p class="small">We never ask for logins to your old systems. Your crew list stays private to your company. <a href="/security.html">How we keep it safe</a>.</p>
-</div>
+<div class="sec-head mid"><span class="eyebrow">Introducing Holdsy</span><h2 id="it">Everything your production office needs. In one place.</h2></div>
+<div class="flow">
+<ol class="flow-steps" role="tablist" aria-label="The Holdsy workflow">
+<li><button role="tab" aria-selected="true" data-shot="crew"><b>1</b><span>Build your own crew list<small>Import your spreadsheet: people, roles, rates and notes.</small></span></button></li>
+<li><button role="tab" aria-selected="false" data-shot="ask"><b>2</b><span>Send availability requests<small>Tick who to ask, in order. Holdsy does the chasing.</small></span></button></li>
+<li><button role="tab" aria-selected="false" data-shot="job"><b>3</b><span>Manage first and second holds<small>See every maybe, pencil and clash on every job.</small></span></button></li>
+<li><button role="tab" aria-selected="false" data-shot="phone-job"><b>4</b><span>Confirm bookings<small>Book in one tap, from your desk or your phone.</small></span></button></li>
+<li><button role="tab" aria-selected="false" data-shot="paperwork"><b>5</b><span>Send paperwork and deal memos<small>Start forms and deal memos, signed on crew&rsquo;s phones.</small></span></button></li>
+<li><button role="tab" aria-selected="false" data-shot="invoices"><b>6</b><span>Manage crew invoices<small>One inbox, each invoice checked against the booking.</small></span></button></li>
+</ol>
+<figure class="bframe flow-shot" role="tabpanel" aria-live="polite"><div class="bbar" aria-hidden="true"><i></i><i></i><i></i><em>holdsy.app</em></div><img id="flow-img" src="/media/shots/crew.webp" alt="The crew list in Holdsy" width="1600" height="1000" loading="lazy"></figure>
 </div>
 </div>
 </section>
 
-<section class="sec sec-alt" id="who">
+<section class="sec sage" id="how" aria-labelledby="ht">
 <div class="wrap">
-<div class="sec-head">
-<span class="eyebrow">Who it's for</span>
-<h2>Made for TV, film and theatre.</h2>
-<p>Different calendars, same crew headaches. Holdsy works whether it's a one-day commercial, a twelve-week series or a six-month run.</p>
+<div class="sec-head mid"><span class="eyebrow">How it works</span><h2 id="ht">From who&rsquo;s free to all sorted, in four steps.</h2></div>
+<div class="steps4">
+<div class="hst rv"><span class="hsn">1</span><h3>Check availability</h3><p>Select your crew and send one availability request. See every reply in one place.</p><img class="snip" src="/media/shots/el-ask.webp" alt="Choosing crew to ask, in order" loading="lazy"></div>
+<div class="hst rv"><span class="hsn">2</span><h3>Manage holds</h3><p>Keep track of first and second holds. See who&rsquo;s pencilled, held and confirmed.</p><img class="snip" src="/media/shots/el-holds.webp" alt="A 1st AC who said maybe, shown as first hold, with Book and Pass buttons" loading="lazy"></div>
+<div class="hst rv"><span class="hsn">3</span><h3>Confirm bookings</h3><p>Confirm crew and their start form goes out automatically.</p><img class="snip" src="/media/shots/el-booked.webp" alt="A DoP booked and the other option released" loading="lazy"></div>
+<div class="hst rv"><span class="hsn">4</span><h3>Sort the admin</h3><p>Start forms, deal memos and invoices come back to one place.</p><img class="snip" src="/media/shots/el-paper.webp" alt="Booked crew with start form, deal memo signed and invoice to check" loading="lazy"></div>
 </div>
-<div class="grid3">
-<div class="card"><div class="num">TV</div><h3>Series, studio and location days</h3><p>Book the same camera and sound teams across a whole series, hold crew for studio and location days, and keep start forms and invoices tidy, episode after episode.</p></div>
-<div class="card"><div class="num">Film</div><h3>Features, shorts and commercials</h3><p>Pencil your heads of department early, confirm the rest as prep firms up, and send deal memos and call sheets without another spreadsheet.</p></div>
-<div class="card"><div class="num">Theatre</div><h3>Rehearsals, tech and the run</h3><p>Book stage management, LX, sound, crew and wardrobe for rehearsals, tech week and the run. Someone off sick? Send an urgent call-out and the first yes gets it.</p></div>
-</div>
-</div>
-</section>
-
-<section class="sec" id="your-crew">
-<div class="wrap crew-yours">
-<div>
-<span class="eyebrow">Your crew stays your crew</span>
-<h2>Keep the people you already book.</h2>
-<p class="lead">Holdsy isn't a marketplace. You bring your own crew list and keep your own relationships. We just take the chasing off your hands.</p>
-<ul>
-<li><span class="ck" aria-hidden="true">✓</span><div><b>No account for crew</b><span>They reply from a link in their email: yes, maybe or no. No app, no password.</span></div></li>
-<li><span class="ck" aria-hidden="true">✓</span><div><b>Crew never pay</b><span>Not a penny, and we never take a cut of anyone's rate.</span></div></li>
-<li><span class="ck" aria-hidden="true">✓</span><div><b>Your list is private</b><span>Only your team sees your crew, their details and their paperwork.</span></div></li>
-</ul>
-</div>
-<figure aria-hidden="true"><img src="/media/mascot/sorted.webp" alt="" width="300" height="380"><figcaption>Your crew. Your bookings. All sorted.</figcaption></figure>
 </div>
 </section>
 
@@ -779,66 +884,52 @@ h1,h2,h3{font-family:Manrope,Inter,sans-serif;font-weight:800;letter-spacing:-.0
 </div>
 </div>
 </section>
-<section class="sec">
-<div class="wrap">
-<div class="sec-head">
-<span class="eyebrow">Every booking, one place</span>
-<h2>See where everyone stands, on every job.</h2>
-<p>From the first pencil to the last invoice. No spreadsheets, no group chats, no "did anyone hear back from sound?"</p>
+
+<section class="sec crewband" id="your-crew" aria-labelledby="ct">
+<div class="wrap cbg">
+<div>
+<span class="eyebrow">Your crew stay your crew</span>
+<h2 id="ct">Your crew. Your relationships. Your way.</h2>
+<p class="lead">Holdsy isn&rsquo;t asking you to change who you work with. Bring your existing crew list into Holdsy and your trusted crew stay your crew.</p>
+<ul class="cpts">
+<li><b>No account for crew</b><span>They reply from a link in their email.</span></li>
+<li><b>No app to download</b><span>Yes, maybe or no, from any phone.</span></li>
+<li><b>Crew never pay</b><span>Not to reply, not to be booked, not ever.</span></li>
+<li><b>Your list is private</b><span>Only your team sees your crew and their details.</span></li>
+</ul>
 </div>
-<ol class="stages">
-<li class="stage"><h3>Pencilled</h3><p>One availability check to everyone you pick. Replies land in one place.</p></li>
-<li class="stage"><h3>Held</h3><p>1st and 2nd holds, with one-tap replies from crew.</p></li>
-<li class="stage"><h3>Confirmed</h3><p>Start forms and paperwork go out automatically.</p></li>
-<li class="stage"><h3>Wrapped</h3><p>Crew invoices land in one inbox, matched to the booking.</p></li>
-</ol>
+<figure class="cfig" aria-hidden="true"><img class="cpeek" src="/media/mascot/psst.webp" alt="" width="356" height="224"><div class="ccard"><div class="cr"><span class="hav">PN</span><div><b>Priya Nair</b><small>Gaffer · your crew</small></div><span class="htg ok">Yes, I&rsquo;m free</span></div><div class="cr"><span class="hav">TP</span><div><b>Tom Price</b><small>Spark · your crew</small></div><span class="htg am">Maybe</span></div><div class="cr"><span class="hav">LM</span><div><b>Leah Moss</b><small>Spark · your crew</small></div><span class="htg gy">Can&rsquo;t do it</span></div><p>Replied from a link. No login.</p></div></figure>
 </div>
 </section>
 
-<section class="sec sec-alt">
+<section class="sec" id="who" aria-labelledby="wt">
 <div class="wrap">
-<div class="sec-head">
-<span class="eyebrow">The bit nobody misses</span>
-<h2>Sound familiar?</h2>
-</div>
-<div class="grid3">
-<div class="card"><div class="num">40</div><h3>WhatsApps to find one spark</h3><p>Availability checks scattered across texts, emails and voice notes, and you still don't know who's free on the Tuesday.</p></div>
-<div class="card"><div class="num">11pm</div><h3>Chasing paperwork the night before</h3><p>Start forms, insurance certs and right-to-work checks living in someone's downloads folder.</p></div>
-<div class="card"><div class="num">5</div><h3>Inboxes your crew invoices land in</h3><p>Crew sending invoices wherever they like, and you finding out one's overdue when they ring you.</p></div>
-</div>
-</div>
-</section>
-
-<section class="sec" id="how">
-<div class="wrap">
-<div class="sec-head">
-<span class="eyebrow">How it works</span>
-<h2>Three steps. No new habits.</h2>
-</div>
-<div class="grid3">
-<div class="card"><span class="step-n">1</span><h3>Bring your crew list</h3><p>Drop in the spreadsheet you already use. Your people, your rates, your notes. It stays yours.</p></div>
-<div class="card"><span class="step-n">2</span><h3>Pencil, hold, confirm</h3><p>One availability check goes out to everyone you pick. Replies land in one place, and confirmed crew get their start form automatically.</p></div>
-<div class="card"><span class="step-n">3</span><h3>Paperwork sorts itself</h3><p>Start forms, call sheets and deal memos go out from Holdsy. Crew fill them in on their phone and you can see who's done what.</p></div>
+<div class="sec-head mid"><span class="eyebrow">Who it&rsquo;s for</span><h2 id="wt">Made for the people who make things happen.</h2></div>
+<div class="ind">
+<article class="indc tv rv"><div class="ii" aria-hidden="true"><svg viewBox="0 0 64 64"><rect x="8" y="16" width="48" height="32" rx="5"/><path d="M24 56h16M32 48v8M24 8l8 8 8-8"/></svg></div><h3>TV</h3><p class="ss">Series, studio productions and location shoots.</p><p>Book the same camera and sound teams across a series, hold crew for studio and location days, and keep start forms and invoices tidy, episode after episode.</p></article>
+<article class="indc film rv"><div class="ii" aria-hidden="true"><svg viewBox="0 0 64 64"><rect x="8" y="24" width="48" height="30" rx="4"/><path d="M8 24l44-12 3 9M18 21l6 7M30 18l6 7M42 15l6 7"/></svg></div><h3>Film</h3><p class="ss">Features, shorts, commercials and independent productions.</p><p>Pencil your heads of department early, confirm the rest as prep firms up, and send deal memos and call sheets without another spreadsheet.</p></article>
+<article class="indc theatre rv"><div class="ii" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M6 10h52M6 54h52"/><path d="M10 10c0 14 6 27 16 32M54 10c0 14-6 27-16 32"/><path d="M26 42v12M38 42v12"/><circle cx="32" cy="30" r="5"/></svg></div><h3>Theatre</h3><p class="ss">Rehearsals, technical weeks, stage management and live productions.</p><p>Book stage management, LX, sound, crew and wardrobe for rehearsals, tech and the run. Someone off sick? Send an urgent call-out and the first yes gets it.</p></article>
 </div>
 </div>
 </section>
 
-<section class="sec sec-alt" id="features">
+<section class="sec sage" id="features" aria-labelledby="ft">
 <div class="wrap">
-<div class="sec-head">
-<span class="eyebrow">Features</span>
-<h2>Everything that usually lives in your head.</h2>
-</div>
-<div class="grid3">
-<div class="card"><span class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 010 7M18 14.8c2 .7 3.2 2.4 3.6 5.2"/></svg></span><h3>Your crew list</h3><p>Everyone you've worked with, by role and region, with rates, notes and who they work well with.</p></div>
-<div class="card"><span class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M9 15l2 2 4-4"/></svg></span><h3>Holds &amp; bookings</h3><p>Who's pencilled, who's confirmed, who's gone quiet. At a glance, for every job.</p></div>
-<div class="card"><span class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9z"/><path d="M14 3v6h6"/><path d="M9 15l2 2 4-4"/></svg></span><h3>Start forms</h3><p>Sent the moment someone's confirmed, filled in on a phone, filed against the job.</p></div>
-<div class="card"><span class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></span><h3>Insurance &amp; right to work <span class="uk" title="Built for UK productions">UK</span></h3><p>We watch the expiry dates so you don't have to, and nudge crew before anything runs out.</p></div>
-<div class="card"><span class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16l-3-2-3 2-3-2-3 2-3-2z"/><path d="M8 9h8M8 13h5"/></svg></span><h3>Crew invoices</h3><p>One inbox for every crew invoice, matched to the booking, with mismatches flagged.</p></div>
-<div class="card"><span class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M12 13v5M9.5 15.5h5"/></svg></span><h3>In your calendar</h3><p>Every job, with who&rsquo;s booked and pencilled, in Google, Outlook or Apple Calendar. Crew get their own bookings in their phone calendar too. Updates on its own.</p></div>
-<div class="card"><span class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/><path d="M12 14.5v2.5"/></svg></span><h3>Safe, and kept in London</h3><p>Stored in the UK, encrypted, and private to your team. Bank and NI details get an extra layer of encryption. <a href="/security.html" style="font-weight:600">Security and GDPR</a></p></div>
-<div class="card"><span class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg></span><h3>Set up for you</h3><p>Send us your crew list in any shape and we&rsquo;ll import it, set up your first job and invite your team. Free. <a href="#setup" style="font-weight:600">How it works</a></p></div>
-<div class="card dark"><span class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.8-4.8"/><path d="M10.5 7.5v6M7.5 10.5h6"/></svg></span><h3>Urgent call-outs</h3><p>Need a spark for tomorrow? Ask everyone who's free at once. The first yes gets it and everyone else is told, politely.</p><a href="/app.html#signup">Try it free →</a></div>
+<div class="sec-head mid"><span class="eyebrow">Features</span><h2 id="ft">Everything that usually lives in your head.</h2><p>Every plan gets the essentials. Tools marked <span class="pb">Production</span> come with Production company and Studio.</p></div>
+<div class="fgrid">
+<article class="fc big rv"><h3>Your crew list</h3><p>Everyone you&rsquo;ve worked with, by role and town, with rates, notes and paperwork status.</p><p class="bn">Find the right person in seconds.</p><img class="snip" src="/media/shots/el-crew.webp" alt="The crew list with roles, towns, day rates and paperwork status" loading="lazy"></article>
+<article class="fc big rv"><h3>Availability requests</h3><p>Tick who to ask, in order. Holdsy asks, chases and moves on for you.</p><p class="bn">No more one-by-one texts.</p><img class="snip" src="/media/shots/el-ask.webp" alt="Choosing crew to ask, in order" loading="lazy"></article>
+<article class="fc big rv"><h3>First and second holds</h3><p>See every pencil, maybe and clash across all your jobs at once.</p><p class="bn">Know exactly where everyone stands.</p><img class="snip" src="/media/shots/el-holds.webp" alt="A maybe shown as first hold" loading="lazy"></article>
+<article class="fc rv"><h3>Confirmed bookings</h3><p>Book in one tap and the role shows as filled on every screen.</p><p class="bn">A booking is a booking, not a thumbs-up.</p></article>
+<article class="fc rv"><div class="pbs"><span class="pb">Production</span></div><h3>Urgent call-outs</h3><p>Need a spark for tomorrow? Ask everyone at once. The first yes gets it.</p><p class="bn">Fill a last-minute gap in minutes.</p></article>
+<article class="fc rv"><div class="pbs"><span class="pb">Production</span></div><h3>Deal memos</h3><p>Your own contracts and deal memos, e-signed by crew on their phone.</p><p class="bn">Signed without printing a thing.</p></article>
+<article class="fc rv"><div class="pbs"><span class="pb">Production</span></div><h3>Start forms</h3><p>Sent the moment someone&rsquo;s confirmed, filled in on a phone, filed against the job.</p><p class="bn">No more forms the night before.</p></article>
+<article class="fc rv"><h3>Crew documents and CVs</h3><p>CVs and files in one place. Drop in a CV and Holdsy fills in the details for you to check.</p><p class="bn">Everything about someone, together.</p></article>
+<article class="fc rv"><div class="pbs"><span class="pb">Production</span><span class="pb uk">UK</span></div><h3>Insurance and right to work</h3><p>Expiry dates watched and crew nudged before anything runs out.</p><p class="bn">Fewer surprises on the day.</p></article>
+<article class="fc rv"><div class="pbs"><span class="pb">Production</span></div><h3>Crew invoices</h3><p>One inbox for every crew invoice, matched to the booking, with mismatches flagged.</p><p class="bn">Pay the right amount, on time.</p></article>
+<article class="fc rv"><h3>Calendar feeds</h3><p>Every job, with who&rsquo;s booked and pencilled, in Google, Outlook or Apple Calendar.</p><p class="bn">Updates on its own.</p></article>
+<article class="fc rv"><div class="pbs"><span class="pb">Production</span><span class="pb uk">UK</span></div><h3>Payment runs</h3><p>Turn approved crew invoices into a bank file for your bank.</p><p class="bn">One upload instead of twenty payments.</p></article>
+<article class="fc wide rv"><div class="pbs"><span class="pb">Production</span></div><h3>Clients, quotes and invoices</h3><p>Enquiry to paid in one place: pipeline, quotes, client invoices and a client view.</p><p class="bn">The whole job, not just the crew.</p></article>
 </div>
 </div>
 </section>
@@ -847,7 +938,7 @@ h1,h2,h3{font-family:Manrope,Inter,sans-serif;font-weight:800;letter-spacing:-.0
 <div class="wrap">
 <div class="sec-head" style="margin-left:auto;margin-right:auto;text-align:center">
 <span class="eyebrow">The tools inside</span>
-<h2>Built in, not bolted on.</h2>
+<h2>See three of them in action.</h2>
 <p>Three more things Holdsy does for you, in under a minute. Example shoot and names.</p>
 </div>
 <div class="player vp" id="vp-tools" data-vo="https://static.wixstatic.com/mp3/01b407_64d7270fa697441eab7248f5eb0a7240.mp3" data-seg="[[0,14.37],[15.87,6.55],[23.92,5.74]]">
@@ -929,6 +1020,41 @@ h1,h2,h3{font-family:Manrope,Inter,sans-serif;font-weight:800;letter-spacing:-.0
 </div>
 </div>
 </section>
+
+<section class="sec" id="meet" aria-labelledby="mt">
+<div class="wrap meet">
+<div class="mfig" aria-hidden="true">
+<img src="/media/mascot/done.webp" alt="" width="170" height="206">
+<img src="/media/mascot/big-win.webp" alt="" width="170" height="224" class="mid">
+<img src="/media/mascot/brew.webp" alt="" width="166" height="208">
+</div>
+<div>
+<span class="eyebrow">Meet Holdsy</span>
+<h2 id="mt">&ldquo;Leave the chasing to me.&rdquo;</h2>
+<p class="lead">Holdsy takes care of the booking admin, so you can concentrate on making great productions.</p>
+<ul class="mlist"><li>Asks your crew in the order you choose</li><li>Chases the quiet ones and moves on when you say</li><li>Sends the paperwork the moment someone&rsquo;s booked</li><li>Gives you a little cheer when the crew&rsquo;s complete</li></ul>
+</div>
+</div>
+</section>
+
+<section class="sec setup-sec" id="setup">
+<div class="wrap">
+<div class="setup">
+<div>
+<span class="eyebrow">Free set-up</span>
+<h2>Don&rsquo;t have time to set it up? We&rsquo;ll do it for you.</h2>
+<p>Send us your crew list, in whatever shape it&rsquo;s in: a spreadsheet, a Google Sheet or a phone contacts export. We&rsquo;ll import everyone, set up your account and invite your production manager. Then you get 14 days free to use it on a real job. No card needed.</p>
+<ul class="setup-steps"><li><b>1</b><span>Send us your crew list</span></li><li><b>2</b><span>We set up your account, free</span></li><li><b>3</b><span>Start your free 14-day trial</span></li></ul>
+</div>
+<div class="setup-cta"><img class="setup-mascot" src="/media/mascot/done.webp" alt="" width="158" height="240">
+<a href="mailto:hello@holdsy.app?subject=Set%20up%20Holdsy%20for%20me&amp;body=Hi%20Kieran%2C%0A%0APlease%20set%20Holdsy%20up%20for%20us.%0A%0ACompany%3A%20%0AMy%20name%20and%20role%3A%20%0AProduction%20manager%20to%20invite%20(name%20and%20email)%3A%20%0A%0AI%27ve%20attached%20our%20crew%20list%20(any%20spreadsheet%20or%20phone%20contacts%20export%20is%20fine).%0A" class="btn btn-mint">Set it up for me</a>
+<a href="/app.html#signup" class="btn btn-line-dark">Or start it yourself</a>
+<p class="small">We never ask for logins to your old systems. Your crew list stays private to your company. <a href="/security.html">How we keep it safe</a>.</p>
+</div>
+</div>
+</div>
+</section>
+
 <section class="sec" id="pricing">
 <div class="wrap">
 <div class="price-top">
@@ -1005,18 +1131,37 @@ h1,h2,h3{font-family:Manrope,Inter,sans-serif;font-weight:800;letter-spacing:-.0
 </div>
 </section>
 
+<section class="sec sage" id="trust" aria-labelledby="tt">
+<div class="wrap">
+<div class="sec-head mid"><span class="eyebrow">Trust and security</span><h2 id="tt">Your crew data. Your business. Your control.</h2><p>Plain English on where your data lives and who can see it.</p></div>
+<div class="tgrid">
+<div class="tc rv"><b>Stored in London</b><span>Your database and files are held in the UK.</span></div>
+<div class="tc rv"><b>Encrypted</b><span>In transit and at rest. Bank, NI and UTR numbers get an extra layer of AES-256 encryption.</span></div>
+<div class="tc rv"><b>Walled off by company</b><span>The database itself only shows your crew, jobs and paperwork to your team.</span></div>
+<div class="tc rv"><b>You decide who&rsquo;s in</b><span>The account owner adds and removes team members at any time.</span></div>
+<div class="tc rv"><b>UK GDPR</b><span>You stay in control of your crew list. We act as your processor.</span></div>
+<div class="tc rv"><b>Take it or delete it</b><span>Download everything or delete your company from Settings.</span></div>
+</div>
+<p class="tlinks"><a href="/security.html">Security and GDPR</a><a href="/privacy.html">Privacy policy</a><a href="/terms.html">Terms of use</a></p>
+</div>
+</section>
+
 <section class="sec sec-alt faq">
 <div class="wrap">
 <div class="sec-head"><span class="eyebrow">Fair questions</span><h2>Ask away.</h2><p>Anything else, drop us a line at <a href="mailto:hello@holdsy.app">hello@holdsy.app</a>.</p></div>
 <div>
 <details open><summary>Do my crew need an account?</summary><p>No. They reply, fill in their start form, confirm call sheets and sign deal memos from a link in their email. No app, no password.</p></details>
-<details><summary>I already use other software. Can you move me over?</summary><p>Yes, and it's free. Most people just drop their crew list and client list into Holdsy as a spreadsheet (Excel, Google Sheets, Numbers or CSV) and it's done in a couple of minutes. If you're coming from another system, or you'd just rather we did it, export your data and email it to <a href="mailto:hello@holdsy.app?subject=Move%20me%20over">hello@holdsy.app</a>. We'll set it up for you for free, during your trial too. We never ask for your login to your old system.</p></details>
+<details><summary>Can I import my existing crew list?</summary><p>Yes, and it's free. Most people just drop their crew list and client list into Holdsy as a spreadsheet (Excel, Google Sheets, Numbers or CSV) and it's done in a couple of minutes. If you're coming from another system, or you'd just rather we did it, export your data and email it to <a href="mailto:hello@holdsy.app?subject=Move%20me%20over">hello@holdsy.app</a>. We'll set it up for you for free, during your trial too. We never ask for your login to your old system.</p></details>
 <details><summary>Do I need a card for the free trial?</summary><p>No. You get 14 days with every tool switched on and no card. When you're ready, pick a plan in Settings. If you don't, nothing is charged: your crew list and jobs stay safe and Holdsy just stops sending asks.</p></details>
 <details><summary>Is our crew data safe?</summary><p>Yes. It's stored in London, encrypted, and walled off so only your team can see it. Bank, NI and UTR numbers get an extra layer of encryption. Under GDPR you stay in control of your crew list and we act as your processor. The details are on our <a href="/security.html">security and GDPR page</a>.</p></details>
 <details><summary>Does it work for theatre as well as TV and film?</summary><p>Yes. Holds, bookings, start forms, deal memos, call sheets, urgent call-outs and crew invoices work the same for a stage show as for a shoot. The role list includes stage management, LX, sound, flys, wardrobe and wigs, and you can add any role of your own.</p></details>
-<details><summary>Do you take a cut when I book someone?</summary><p>Never. Not from you, not from the crew. That's been the Mobbr rule from day one.</p></details>
-<details><summary>Can I use Holdsy outside the UK?</summary><p>Yes. Your crew list, holds, call-outs, deal memos, call sheets and crew invoices work wherever you are, and you can pay in pounds, dollars or euros. A few features are built for UK productions for now: right-to-work checks and bank-file payment runs. They're marked UK on this page.</p></details>
+<details><summary>Does Holdsy take commission?</summary><p>Never. Not from you, not from the crew. That's been the Mobbr rule from day one.</p></details>
+<details><summary>Can I use Holdsy internationally?</summary><p>Yes. Your crew list, holds, call-outs, deal memos, call sheets and crew invoices work wherever you are, and you can pay in pounds, dollars or euros. A few features are built for UK productions for now: right-to-work checks and bank-file payment runs. They're marked UK on this page.</p></details>
 <details><summary>Who's behind Holdsy?</summary><p>The team behind Mobbr, a network built by freelancers for freelancers. We've been on the other end of the 11pm availability text, and we built the thing we wanted.</p></details>
+<details><summary>Do crew pay anything?</summary><p>No. Crew never pay to reply, to be booked or to use their links. Holdsy is paid for by the production company, per company, never per booking.</p></details>
+<details><summary>What happens after the free trial?</summary><p>Pick a plan in Settings, monthly or yearly, whenever you&rsquo;re ready. If you don&rsquo;t, nothing is charged: your crew list and jobs stay safe and Holdsy just stops sending asks.</p></details>
+<details><summary>Can my team use the same account?</summary><p>Yes, on Production company (up to 5 people) and Studio (unlimited). Everyone shares the same crew list, jobs and paperwork, and the account owner decides who&rsquo;s in. Solo PM is for one person.</p></details>
+
 </div>
 </div>
 </section>
@@ -1028,9 +1173,9 @@ h1,h2,h3{font-family:Manrope,Inter,sans-serif;font-weight:800;letter-spacing:-.0
 <div>
 <span class="eyebrow">Production is chaotic enough. Holdsy isn&rsquo;t.</span>
 <h2>Ready to get your production office sorted?</h2>
-<p>Sign up, drop in your crew list and send your first ask. 14 days free, no card needed. Or <a href="#setup" style="color:inherit;text-decoration:underline">let us set it up for you</a>. If it doesn't save you time, walk away, no hard feelings.</p>
+<p>Bring your crew list, send your first availability request and see how much easier production bookings can be.</p>
 </div>
-<div class="cta-btns"><img class="cta-mascot" src="/media/mascot/big-win.webp" alt="" width="200" height="240"><a href="/app.html#signup" class="btn btn-mint">Start your free 14-day trial</a><button type="button" class="btn btn-line tour-open" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.5)">See how Holdsy works</button></div>
+<div class="cta-btns"><img class="cta-mascot wave" src="/media/mascot/off-we-go.webp" alt="" width="187" height="240"><a href="/app.html#signup" class="btn btn-mint">Start your free 14-day trial</a><a href="#setup" class="btn btn-line cta-line">Let us set it up for you</a></div>
 </div>
 <form class="keep" id="keep" novalidate>
 <div><h3>Not ready yet?</h3><p>Leave your email and we'll send the occasional Holdsy update. No spam, unsubscribe any time. <a href="/privacy.html">Privacy policy</a>.</p></div>
@@ -1042,7 +1187,7 @@ h1,h2,h3{font-family:Manrope,Inter,sans-serif;font-weight:800;letter-spacing:-.0
 
 </main>
 
-<section class="band" aria-label="Holdsy in short"><div class="wrap"><strong>Production is chaotic enough. <span>Holdsy isn&rsquo;t.</span></strong><ul><li>Your crew stays yours</li><li>No commission</li><li>Crew never pay</li><li>14 days free</li></ul></div></section>
+<section class="band" aria-label="Holdsy in short"><div class="wrap"><strong>Your production office, <span>sorted.</span></strong><ul><li>Your crew stays yours</li><li>No commission</li><li>Crew never pay</li><li>14 days free</li></ul></div></section>
 <footer>
 <div class="wrap">
 <a href="#top" class="logo" aria-label="Back to top"><svg class="badge-mark" viewBox="0 0 400 400" aria-hidden="true" focusable="false"><circle cx="200" cy="200" r="196" fill="#1C3019"/><g transform="translate(100 100)" fill="none" stroke="#2BFF9E" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"><line x1="45" y1="30" x2="45" y2="170"/><line x1="155" y1="30" x2="155" y2="170"/><polyline points="70,108 98,136 150,80"/></g></svg>Holdsy</a>
@@ -1264,6 +1409,18 @@ d.querySelector('.hi-x').onclick=bye;
 d.querySelector('.hi-go').onclick=function(){bye();var o=document.querySelector('.tour-open');if(o)o.click();};
 d.onmouseenter=function(){clearTimeout(t);};d.onmouseleave=function(){t=setTimeout(bye,4000);};
 setTimeout(function(){document.body.appendChild(d);requestAnimationFrame(function(){requestAnimationFrame(function(){d.classList.add('on');});});t=setTimeout(bye,11000);},2500);
+})();
+</script>
+<script>
+(function(){
+var tabs=document.querySelectorAll('.flow-steps [role=tab]'),img=document.getElementById('flow-img'),fig=document.querySelector('.flow-shot');
+var alt={crew:'The crew list in Holdsy',ask:'Choosing who to ask for a role, in order',job:'A job with booked crew, a maybe on first hold and replies',"phone-job":'Booking crew from a phone',paperwork:'Paperwork for booked crew: start form, deal memo and invoice',invoices:'Crew invoices to check against each booking'};
+function pick(b){tabs.forEach(function(t){t.setAttribute('aria-selected',t===b?'true':'false');});var k=b.getAttribute('data-shot');img.style.opacity=0;setTimeout(function(){img.src='/media/shots/'+k+'.webp';img.alt=alt[k]||'';fig.classList.toggle('phone',k.indexOf('phone')===0);img.onload=function(){img.style.opacity=1;};},150);}
+tabs.forEach(function(t,i){t.addEventListener('click',function(){pick(t);});t.addEventListener('keydown',function(e){var n=e.key==='ArrowDown'||e.key==='ArrowRight'?1:e.key==='ArrowUp'||e.key==='ArrowLeft'?-1:0;if(n){e.preventDefault();var x=tabs[(i+n+tabs.length)%tabs.length];x.focus();pick(x);}});});
+var rv=document.querySelectorAll('.rv');
+if(!('IntersectionObserver' in window)||matchMedia('(prefers-reduced-motion: reduce)').matches){rv.forEach(function(e){e.classList.add('in');});return;}
+var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});},{rootMargin:'0px 0px -8% 0px'});
+rv.forEach(function(e,i){e.style.transitionDelay=(i%3)*80+'ms';io.observe(e);});
 })();
 </script>
 </body>
