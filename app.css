@@ -510,3 +510,4 @@ label.big-chk input{width:20px;height:20px}
 .tadd{display:flex;gap:8px;padding:8px 0 10px}.tadd input{margin:0;flex:1;min-height:38px}
 @media (prefers-reduced-motion:reduce){.tseg i{transition:none}}
 .tstage .shot{padding:8px 0;align-items:center}.tstage .shot-move{display:flex;flex-direction:row;gap:2px}.tstage .shot-move .btn{min-height:30px;padding:0 8px}
+.tmini{border-top:1px solid var(--line);margin-top:10px;padding-top:8px}.tmini .tbar.mini{margin:2px 0 6px}

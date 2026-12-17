@@ -738,7 +738,7 @@ function viewJobs(page, title, acts) {
   var F = { active: ["draft", "live"], done: ["done"], all: ["draft", "live", "done", "cancelled"] };
   var js = S.jobs.filter(function (j) { return F[V.jobsF].indexOf(j.status) > -1; });
   page.innerHTML = jobsTabs() +
-    (js.length ? '<div class="jobs">' + js.map(function (j) { var st = jobStats(j); return '<div class="job" data-go="job/' + esc(j.id) + '"><div style="display:flex;gap:8px;align-items:center"><h3 class="d up grow">' + esc(j.title) + "</h3>" + pill(j.status, JOB_LABEL[j.status]) + '</div>' + (jobClashCount(j) ? '<div class="chips"><span class="chip bad">' + jobClashCount(j) + " double-booked</span></div>" : "") + miniTaskBar(j) + '<div class="small muted">' + esc(dates(j.start_date, j.end_date)) + (j.location ? " · " + esc(j.location) : "") + '</div>' + (jobCalls(j).length ? '<div class="small muted">' + esc(kindsSummary(jobCalls(j))) + (jobStops(j).length ? " · " + jobStops(j).length + " venues" : "") + "</div>" : "") + '<div class="bar"><i style="width:' + st.pct + '%"></i></div><div class="small">' + st.booked + " of " + st.need + " booked · " + st.roles + " role" + (st.roles === 1 ? "" : "s") + "</div></div>"; }).join("") + "</div>"
+    (js.length ? '<div class="jobs">' + js.map(function (j) { var st = jobStats(j); return '<div class="job" data-go="job/' + esc(j.id) + '"><div style="display:flex;gap:8px;align-items:center"><h3 class="d up grow">' + esc(j.title) + "</h3>" + pill(j.status, JOB_LABEL[j.status]) + '</div>' + (jobClashCount(j) ? '<div class="chips"><span class="chip bad">' + jobClashCount(j) + " double-booked</span></div>" : "") + '<div class="small muted">' + esc(dates(j.start_date, j.end_date)) + (j.location ? " · " + esc(j.location) : "") + '</div>' + (jobCalls(j).length ? '<div class="small muted">' + esc(kindsSummary(jobCalls(j))) + (jobStops(j).length ? " · " + jobStops(j).length + " venues" : "") + "</div>" : "") + '<div class="bar"><i style="width:' + st.pct + '%"></i></div><div class="small">' + st.booked + " of " + st.need + " booked · " + st.roles + " role" + (st.roles === 1 ? "" : "s") + "</div>" + miniTaskBar(j) + "</div>"; }).join("") + "</div>"
       : '<div class="card empty"><div class="big">' + IND().emptyIcon + '</div><p>' + (S.jobs.length ? "Nothing here." : esc(IND().emptyJobs)) + '</p><button class="btn" data-act="new-job">+ New ' + esc(WD().job) + '</button></div>') +
     (S.company && S.company.cal_token ? '<p class="small muted" style="margin:16px 0 0">&#128197; See every job, with who\'s booked and pencilled, in Google, Outlook or Apple Calendar. <button type="button" class="link" data-go="settings">Add Holdsy to your calendar</button></p>' : "");
 }
@@ -2112,7 +2112,7 @@ function taskBarCard(j) {
 }
 function miniTaskBar(j) {
   if (!S.tasksOn) return ""; var t = taskStats(j); if (!t.total) return "";
-  return '<div class="tbar mini' + (t.complete ? " complete" : "") + '" title="' + t.done + " of " + t.total + " tasks done" + (t.cur ? " · now: " + esc(TLABEL(t.cur)) : "") + '">' + taskSegs(t) + "</div>";
+  return '<div class="tmini"><div class="tbar mini' + (t.complete ? " complete" : "") + '">' + taskSegs(t) + '</div><div class="small">' + (t.complete ? "Tasks complete ✓" : "Tasks " + t.done + " of " + t.total + " · now " + esc(TLABEL(t.cur))) + "</div></div>";
 }
 function tasksHTML(j) {
   var all = jobTasks(j);
